@@ -18,6 +18,7 @@
 pub mod actions;
 pub mod batch;
 pub mod bot;
+pub mod card_attrs;
 pub mod cards;
 pub mod combat;
 pub mod compat;
