@@ -244,7 +244,10 @@ fn illidan_second_attack_only_by_the_original_right_most() {
         .take(2)
         .collect();
     assert_eq!(soc_attacks.len(), 2, "{log:?}");
-    assert!(soc_attacks.iter().all(|l| l.contains("p0's")), "{soc_attacks:?}");
+    assert!(
+        soc_attacks.iter().all(|l| l.contains("p0's")),
+        "{soc_attacks:?}"
+    );
     // One minion: +2/+1 once and one attack.
     let mut g = game(10_801);
     g.cfg.record_log = true;
@@ -277,4 +280,17 @@ fn hero_powers_start_of_combat_by_kind_then_side() {
     set_board(&mut g, 1, &["BG35_155"]);
     fight(&mut g);
     assert_eq!(soc_order(&g), ["p1", "p0"]);
+}
+
+#[test]
+fn cariel_stops_offering_more_minions_at_seven() {
+    // Conviction already buffs 7 minions: only +1 Attack / +1 Health are offered.
+    for (more, options) in [(5, 3), (6, 2)] {
+        let mut g = game(11_000 + more as u64);
+        g.set_hero_power(0, 0, cid("BG21_HERO_000p"));
+        g.players[0].powers[0].values = vec![more, 0, 0];
+        end_turn_all(&mut g);
+        let top = g.players[0].pending.last().expect("the improvement choice");
+        assert_eq!(top.len(), options, "{} minions", more + 1);
+    }
 }
