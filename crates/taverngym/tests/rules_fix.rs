@@ -313,7 +313,10 @@ fn invariant_paid_trinket_offer_only_on_trinket_turns() {
     let open = |turn: u32, power: Option<&str>| {
         let mut g = game(11_200);
         g.turn = turn;
-        if let Some(hp) = power {
+        if power == Some("swap") {
+            g.players[0].hero = Some(cid("BG20_HERO_202"));
+        }
+        if let Some(hp) = power.filter(|x| *x != "swap") {
             g.set_hero_power(0, 0, cid(hp));
         }
         let t = g.trinket_universe[0];
@@ -333,6 +336,8 @@ fn invariant_paid_trinket_offer_only_on_trinket_turns() {
     assert!(!open(5, Some("BG30_HERO_304p"))); // Marin
     assert!(!open(8, Some("BG32_HERO_002p"))); // Buttons
     assert!(open(8, Some("BG30_HERO_304p")));
+    // A hero whose power changes each turn may have made it with the power it had.
+    assert!(!open(5, Some("swap")) && !open(8, Some("swap")) && open(7, Some("swap")));
 }
 
 #[test]
