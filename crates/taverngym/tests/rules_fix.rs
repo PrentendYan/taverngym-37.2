@@ -35,7 +35,10 @@ fn first_attacker_ignores_tavern_tier() {
             other => panic!("no first attack: {other:?}"),
         }
     }
-    assert!(seen[0] > 0 && seen[1] > 0, "both sides go first sometimes: {seen:?}");
+    assert!(
+        seen[0] > 0 && seen[1] > 0,
+        "both sides go first sometimes: {seen:?}"
+    );
 }
 
 #[test]
@@ -44,7 +47,11 @@ fn minion_start_of_combat_alternates_sides() {
     // A minion without Start of Combat takes no turn. (Hopebringer: Start of Combat buff.)
     let mut g = game(10_100);
     g.cfg.record_log = true;
-    set_board(&mut g, 0, &["BG36_364", "BG36_345", "BG36_364", "BG36_364", "BG36_345"]);
+    set_board(
+        &mut g,
+        0,
+        &["BG36_364", "BG36_345", "BG36_364", "BG36_364", "BG36_345"],
+    );
     set_board(&mut g, 1, &["BG36_364", "BG36_364"]);
     fight(&mut g);
     let order: Vec<String> = combat_log(&g)
@@ -83,13 +90,20 @@ fn marin_and_buttons_ban_only_in_their_extra_offer() {
     // Souvenir Stand / Trip Vouchers / Ornate Clock: out of Marin's Turn 5 and Buttons' Turn 8
     // offers, offered as usual in the regular ones.
     for hero in ["BG30_HERO_304", "BG32_HERO_002"] {
-        for id in ["BG30_MagicItem_888", "BG30_MagicItem_891", "BG32_MagicItem_271"] {
+        for id in [
+            "BG30_MagicItem_888",
+            "BG30_MagicItem_891",
+            "BG32_MagicItem_271",
+        ] {
             let mut g = game(10_300);
             g.players[0].hero = Some(cid(hero));
             g.players[1].hero = Some(cid(hero));
             g.players[1].hero_trinket_offer = true;
             assert!(g.trinket_eligible(0, cid(id)), "{hero} {id}: regular offer");
-            assert!(!g.trinket_eligible(1, cid(id)), "{hero} {id}: hero's extra offer");
+            assert!(
+                !g.trinket_eligible(1, cid(id)),
+                "{hero} {id}: hero's extra offer"
+            );
         }
     }
 }
@@ -127,8 +141,14 @@ fn redemption_comes_after_deathrattle_and_reborn() {
     c.resolve_deaths();
     let b = ids(&c, 0);
     assert_eq!(b.len(), 5, "{b:?}");
-    assert_eq!([&b[0], &b[2], &b[3], &b[4]], ["BG36_345", SEWER_RAT, SEWER_RAT, "BG35_155"]);
-    assert_ne!(b[1], SEWER_RAT, "the Deathrattle's summon is left of both: {b:?}");
+    assert_eq!(
+        [&b[0], &b[2], &b[3], &b[4]],
+        ["BG36_345", SEWER_RAT, SEWER_RAT, "BG35_155"]
+    );
+    assert_ne!(
+        b[1], SEWER_RAT,
+        "the Deathrattle's summon is left of both: {b:?}"
+    );
     assert!(!c.boards[0][2].has(Kw::REBORN) && !c.boards[0][3].has(Kw::REBORN));
     drop(c);
     assert!(g.players[0].secrets.is_empty());

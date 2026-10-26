@@ -273,7 +273,8 @@ fn secret_on_death() -> Script {
                 redeem(c, me, eid, card);
                 return;
             }
-            if matches!(id, "TB_Bacon_Secrets_05" | "TB_Bacon_Secrets_11") && c.board_full(me.side) {
+            if matches!(id, "TB_Bacon_Secrets_05" | "TB_Bacon_Secrets_11") && c.board_full(me.side)
+            {
                 return;
             }
             if !c.use_secret(me.side, me.card) {
@@ -325,7 +326,9 @@ fn redeem(c: &mut Ctx, me: Me, eid: EntityId, card: CardId) {
     if queued || !in_play {
         return;
     }
-    let Some((atk, max_hp, pos)) = c.dead_record(me.side, eid).map(|d| (d.atk, d.max_hp, d.pos))
+    let Some((atk, max_hp, pos)) = c
+        .dead_record(me.side, eid)
+        .map(|d| (d.atk, d.max_hp, d.pos))
     else {
         return;
     };
@@ -338,5 +341,8 @@ fn redeem(c: &mut Ctx, me: Me, eid: EntityId, card: CardId) {
     }
     m.combat_only = true;
     let right = c.boards[me.side].get(pos).map_or(0, |x| x.eid);
-    c.when_space(me.side, crate::engine::SpaceReq::Redeem(m, right, pos, me.card));
+    c.when_space(
+        me.side,
+        crate::engine::SpaceReq::Redeem(m, right, pos, me.card),
+    );
 }
