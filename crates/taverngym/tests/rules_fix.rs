@@ -217,3 +217,42 @@ fn summoning_secret_waits_on_a_full_board() {
     drop(c);
     assert_eq!(g.players[0].secrets, vec![cid(REDEMPTION)]);
 }
+
+/// Who ran each Start of Combat of the last simulated combat, in order ("p0" / "p1").
+fn soc_order(g: &Game) -> Vec<String> {
+    combat_log(g)
+        .iter()
+        .filter(|l| l.contains(" Start of Combat: "))
+        .map(|l| l.split_whitespace().nth(1).unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn illidan_second_attack_only_by_the_original_right_most() {
+    // Left- and right-most get +2/+1, the left-most attacks, then the original right-most.
+    let mut g = game(10_800);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_069"));
+    set_board(&mut g, 0, &["BG36_345", "BG35_155", "BG36_345"]);
+    set_board(&mut g, 1, &["BG35_155"]);
+    fight(&mut g);
+    let log = combat_log(&g);
+    let soc_attacks: Vec<&String> = log
+        .iter()
+        .skip_while(|l| !l.contains("Start of Combat: "))
+        .filter(|l| l.contains(" attacks "))
+        .take(2)
+        .collect();
+    assert_eq!(soc_attacks.len(), 2, "{log:?}");
+    assert!(soc_attacks.iter().all(|l| l.contains("p0's")), "{soc_attacks:?}");
+    // One minion: +2/+1 once and one attack.
+    let mut g = game(10_801);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_069"));
+    set_board(&mut g, 0, &["BG36_345"]);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.simulate_combat(0, Some(1), None);
+    // 3/3 + 2/1 = 5/4 attacks the enemy 3/3 once and wins at 5/1.
+    let last = g.last_frames.last().unwrap();
+    assert_eq!((last.boards[0][0].atk, last.boards[0][0].hp), (5, 1));
+}
