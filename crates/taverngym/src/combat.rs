@@ -355,23 +355,26 @@ fn start_of_combat(ctx: &mut Ctx) {
             }
         }
     }
-    for s in order {
-        let powers: Vec<_> = ctx
-            .player_ref(s)
-            .map(|p| p.power_cards().collect())
-            .unwrap_or_default();
-        for hp in powers {
-            let Some(fx) = script(hp).and_then(|sc| sc.start_of_combat) else {
-                continue;
-            };
-            let who = ctx.who(s);
-            let name = &crate::cards::db().get(hp).name;
-            ctx.g.log(|| format!("{who} Start of Combat: {name}"));
-            let prev_src = ctx.src.replace(hp);
-            fx(ctx, me0(s, hp));
-            ctx.src = prev_src;
-            ctx.resolve_deaths();
+    // fork: Hero Powers go by kind first (Bru'kan, Al'Akir, Illidan, then the rest), each kind
+    // the first attacker's side first (user ruling 10-26); upstream ran each side as a block.
+    let mut powers: Vec<(u8, usize, Side, crate::cards::CardId)> = Vec::new();
+    for (k, s) in order.into_iter().enumerate() {
+        if let Some(p) = ctx.player_ref(s) {
+            powers.extend(p.power_cards().map(|hp| (power_rank(hp), k, s, hp)));
         }
+    }
+    powers.sort_by_key(|x| (x.0, x.1));
+    for (_, _, s, hp) in powers {
+        let Some(fx) = script(hp).and_then(|sc| sc.start_of_combat) else {
+            continue;
+        };
+        let who = ctx.who(s);
+        let name = &crate::cards::db().get(hp).name;
+        ctx.g.log(|| format!("{who} Start of Combat: {name}"));
+        let prev_src = ctx.src.replace(hp);
+        fx(ctx, me0(s, hp));
+        ctx.src = prev_src;
+        ctx.resolve_deaths();
     }
     // Player effects with Start of Combat ("Start of Combat:" Tavern spells). NEXT_COMBAT
     // effects run once per stack and are used up; others run once with `data` = stacks.
@@ -481,6 +484,16 @@ fn start_of_combat_minions(snapshot: Vec<HookEntry>) -> Vec<Vec<HookEntry>> {
             .any(|e| script(e.1).is_some_and(|sc| sc.start_of_combat.is_some()))
     });
     out
+}
+
+/// Start of Combat order of a Hero Power among the kinds the user ruled on.
+fn power_rank(hp: crate::cards::CardId) -> u8 {
+    match crate::cards::db().get(hp).id.as_str() {
+        "BG22_HERO_001p" => 0,      // Bru'kan
+        "TB_BaconShop_HP_086" => 1, // Al'Akir
+        "TB_BaconShop_HP_069" => 2, // Illidan
+        _ => 3,
+    }
 }
 
 fn me0(side: Side, card: crate::cards::CardId) -> Me {

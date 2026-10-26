@@ -256,3 +256,25 @@ fn illidan_second_attack_only_by_the_original_right_most() {
     let last = g.last_frames.last().unwrap();
     assert_eq!((last.boards[0][0].atk, last.boards[0][0].hp), (5, 1));
 }
+
+#[test]
+fn hero_powers_start_of_combat_by_kind_then_side() {
+    // Bru'kan, then Al'Akir, then Illidan, whichever side attacks first (p0 has more minions).
+    let mut g = game(10_900);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_069")); // Illidan
+    g.set_hero_power(1, 0, cid("TB_BaconShop_HP_086")); // Al'Akir
+    set_board(&mut g, 0, &["BG35_155", "BG35_155"]);
+    set_board(&mut g, 1, &["BG35_155"]);
+    fight(&mut g);
+    assert_eq!(soc_order(&g), ["p1", "p0"]);
+    let mut g = game(10_901);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_086")); // Al'Akir
+    g.set_hero_power(1, 0, cid("BG22_HERO_001p")); // Bru'kan, Fire chosen
+    g.players[1].powers[0].counter = 2;
+    set_board(&mut g, 0, &["BG35_155", "BG35_155"]);
+    set_board(&mut g, 1, &["BG35_155"]);
+    fight(&mut g);
+    assert_eq!(soc_order(&g), ["p1", "p0"]);
+}
