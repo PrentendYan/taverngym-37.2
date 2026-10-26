@@ -390,3 +390,54 @@ fn marin_or_buttons_power_bans_in_its_extra_offer_whatever_the_hero() {
         }
     }
 }
+
+/// The state as JSON without what only `record_log` writes (log lines, per-turn events, combat
+/// frames, minion stat histories) and the flag itself.
+fn without_log(g: &Game) -> String {
+    fn strip(v: &mut serde_json::Value) {
+        match v {
+            serde_json::Value::Object(m) => {
+                for k in ["log", "turn_events", "frames", "mods", "record_log"] {
+                    m.remove(k);
+                }
+                m.values_mut().for_each(strip);
+            }
+            serde_json::Value::Array(a) => a.iter_mut().for_each(strip),
+            _ => {}
+        }
+    }
+    let mut v = serde_json::to_value(g).unwrap();
+    strip(&mut v);
+    v.to_string()
+}
+
+#[test]
+fn record_log_does_not_change_the_game() {
+    // Card BD samples 3000000005 / 3000000001 among them: same seed, same (bot) actions.
+    for seed in [3_000_000_005u64, 3_000_000_001, 1, 2] {
+        let mut a = Game::new(seed, RulesConfig::default());
+        let mut b = Game::new(
+            seed,
+            RulesConfig {
+                record_log: true,
+                ..RulesConfig::default()
+            },
+        );
+        while !a.is_over() {
+            let mut moved = false;
+            for p in 0..8 {
+                if a.is_over() || !a.needs_action(p) {
+                    continue;
+                }
+                let x = taverngym::bot::choose_action(&mut a, p).encode();
+                let y = taverngym::bot::choose_action(&mut b, p).encode();
+                assert_eq!(x, y, "seed {seed} turn {} p{p}", a.turn);
+                a.apply_index(p, x).unwrap();
+                b.apply_index(p, x).unwrap();
+                moved = true;
+            }
+            assert!(moved);
+        }
+        assert_eq!(without_log(&a), without_log(&b), "seed {seed}");
+    }
+}
