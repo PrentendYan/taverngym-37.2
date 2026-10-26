@@ -309,7 +309,7 @@ fn inject_sets_the_hero_extra_offer_flag() {
 
 #[test]
 fn invariant_paid_trinket_offer_only_on_trinket_turns() {
-    // Card AH: Turns 6 / 9, Marin's Turn 5, Buttons' Turn 8.
+    // Card AH: Turns 6 / 9, plus Turns 5 / 8 (Marin's / Buttons' extra offer).
     let open = |turn: u32, power: Option<&str>| {
         let mut g = game(11_200);
         g.turn = turn;
@@ -332,10 +332,13 @@ fn invariant_paid_trinket_offer_only_on_trinket_turns() {
     assert!(!open(6, None));
     assert!(!open(9, None));
     assert!(open(7, None));
-    assert!(open(5, None));
+    assert!(
+        !open(5, None) && !open(8, None),
+        "Turns 5 / 8: the offering power may be gone"
+    );
+    assert!(open(4, None) && open(10, None));
     assert!(!open(5, Some("BG30_HERO_304p"))); // Marin
     assert!(!open(8, Some("BG32_HERO_002p"))); // Buttons
-    assert!(open(8, Some("BG30_HERO_304p")));
     // A hero whose power changes each turn may have made it with the power it had.
     assert!(!open(5, Some("swap")) && !open(8, Some("swap")) && open(7, Some("swap")));
 }

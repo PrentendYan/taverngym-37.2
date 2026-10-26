@@ -115,13 +115,11 @@ fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
     }
     // fork: AH "Trinkets on Turns 6 and 9 only, plus the hero's extra offer" (Marin's power on
     // Turn 5, Buttons' on Turn 8): a paid offer open on another turn. A Greater turn moved by
-    // Ornate Clock and the Boutique Rewards (an offer on a turn of their own) are allowed, and so
-    // is Turn 5 / 8 for the heroes whose power changes during the turn (BG20_HERO_202, Genn): the
-    // Marin / Buttons power held when the turn began made the offer, then was swapped.
+    // Ornate Clock and the Boutique Rewards (an offer on a turn of their own) are allowed. Turns 5
+    // and 8 are allowed for everyone: the power that made the offer may be swapped right after
+    // (Nguyen, Genn, Hero Power Discovers...), which the state no longer shows.
     if p.pending.iter().any(Pending::paid_trinket_offer) {
         let t = g.turn;
-        let swaps = p.hero_is("BG20_HERO_202") || p.hero_is("BG35_HERO_001");
-        let has_power = |id: &str| swaps || p.powers.iter().any(|h| db().get(h.card).id == id);
         let boutique = p.rewards.iter().any(|r| {
             matches!(
                 db().get(*r).id.as_str(),
@@ -131,8 +129,8 @@ fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
         let allowed = t == g.cfg.lesser_trinket_turn
             || t == g.cfg.greater_trinket_turn
             || (p.greater_turn > 0 && t == p.greater_turn)
-            || (t == 5 && has_power("BG30_HERO_304p"))
-            || (t == 8 && has_power("BG32_HERO_002p"))
+            || t == 5
+            || t == 8
             || boutique;
         if !allowed {
             bad.push(format!("p{who}: trinket offer on turn {t}"));
