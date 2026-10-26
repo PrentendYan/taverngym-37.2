@@ -54,3 +54,26 @@ fn minion_start_of_combat_alternates_sides() {
         .collect();
     assert_eq!(order, ["p0", "p1", "p0", "p1", "p0"]);
 }
+
+#[test]
+fn unaffordable_trinket_costs_the_gold_you_have() {
+    // A paid offer with too little Gold for every option still opens; each option costs
+    // min(price, Gold).
+    use taverngym::cards::CardKind;
+    let mut g = game(10_200);
+    g.turn = 6;
+    g.players[0].gold = 1;
+    g.offer_trinkets(0, CardKind::TrinketLesser);
+    let Some(Pending::Trinket { options, .. }) = g.players[0].pending.last().cloned() else {
+        panic!("the offer opens")
+    };
+    let i = (0..options.len())
+        .max_by_key(|i| g.trinket_price(0, options[*i]))
+        .unwrap();
+    let t = options[i];
+    assert!(g.trinket_price(0, t) > 1, "list price above the Gold");
+    assert!((0..options.len()).all(|i| g.option_legal(0, i)));
+    g.apply(0, Action::Choose(i)).unwrap();
+    assert_eq!(g.players[0].gold, 0);
+    assert!(g.players[0].has_trinket_id(t));
+}

@@ -2318,32 +2318,13 @@ impl Game {
         }
     }
 
-    /// A paid trinket offer that has come to the top with nothing affordable in it is
-    /// skipped, as `offer_trinkets` skips one at creation: it cannot be declined, so the
-    /// seat would have no legal action.
-    fn drop_unaffordable_trinket_offers(&mut self, p: PlayerId) {
-        loop {
-            let pl = &self.players[p];
-            let Some(Pending::Trinket {
-                options,
-                free: false,
-                replace: None,
-            }) = pl.pending.last()
-            else {
-                return;
-            };
-            if options.iter().any(|t| self.trinket_price(p, *t) <= pl.gold) {
-                return;
-            }
-            let pl = &mut self.players[p];
-            pl.pending.pop();
-            pl.trinket_pivots = pl.trinket_pivot_stack.pop().unwrap_or_default();
-            self.log(|| format!("p{p}: no affordable trinket, offer skipped"));
-        }
-    }
-
     fn take_trinket(&mut self, p: PlayerId, t: CardId, free: bool, replace: Option<CardId>) {
-        let cost = if free { 0 } else { self.trinket_price(p, t) };
+        // Too little Gold: the price drops to the Gold you have.
+        let cost = if free {
+            0
+        } else {
+            self.trinket_price(p, t).min(self.players[p].gold.max(0))
+        };
         // The discounts belong to the regular offer: a free or replacement choice opened on
         // top of it leaves them alone. A paid offer waiting underneath gets its own back.
         if !free && replace.is_none() {
@@ -2378,9 +2359,8 @@ impl Game {
         let pl = &self.players[p];
         match pl.pending.last() {
             None => false,
-            Some(Pending::Trinket { options, free, .. }) => options
-                .get(i)
-                .is_some_and(|t| *free || self.trinket_price(p, *t) <= pl.gold),
+            // Every trinket option can be bought: one you can't afford costs the Gold you have.
+            Some(Pending::Trinket { options, .. }) => i < options.len(),
             // The last index leaves the Timewarped Tavern; a card needs its Chronum.
             Some(Pending::Timewarp {
                 options, chronum, ..
@@ -2406,7 +2386,6 @@ impl Game {
                 replace,
             } => {
                 self.take_trinket(p, options[i], free, replace);
-                self.drop_unaffordable_trinket_offers(p);
             }
             Pending::Quest { options, types } => {
                 let (q, r) = options[i];

@@ -549,11 +549,11 @@ impl Game {
             .any(Pending::paid_trinket_offer);
         let kept = std::mem::take(&mut self.players[p].trinket_pivots);
         let offer = self.trinket_offer(p, kind);
-        let gold = self.players[p].gold;
-        // Nothing affordable: the offer is skipped (an assumption).
-        if offer.is_empty() || offer.iter().all(|t| self.trinket_price(p, *t) > gold) {
+        // An option you can't afford costs the Gold you have (`take_trinket`): only an empty
+        // offer is skipped.
+        if offer.is_empty() {
             self.players[p].trinket_pivots = if below { kept } else { Vec::new() };
-            self.log(|| format!("p{p}: no affordable trinket, offer skipped"));
+            self.log(|| format!("p{p}: no trinket to offer, offer skipped"));
             return;
         }
         if below {
