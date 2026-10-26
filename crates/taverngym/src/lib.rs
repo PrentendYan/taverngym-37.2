@@ -30,6 +30,7 @@ pub mod event;
 pub mod experimental;
 pub mod flow;
 pub mod guard;
+pub mod inject;
 pub mod invariants;
 pub mod obs;
 pub mod recruit;
