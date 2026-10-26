@@ -305,6 +305,7 @@ impl Game {
             ending_turn: false,
             last_combats: vec![],
             truncated_combats: 0,
+            truncated_by: [0; 4],
             truncated_recruit_contexts: 0,
             stopped_reason: None,
             turn_limit_end: false,

@@ -21,8 +21,25 @@ pub struct CombatOutcome {
     pub damage: i32,
     /// The simulator's attack cutoff ended the fight (not an official result).
     pub truncated: bool,
+    // fork: new field, why `truncated` is set (None when it isn't); the tie rule is unchanged.
+    /// Which safety limit cut the fight short.
+    pub truncation: Option<Truncation>,
     /// What each side did in the fight.
     pub stats: [CombatStats; 2],
+}
+
+/// The safety limit that cut a combat short (`CombatOutcome::truncation`); also the index into
+/// `Game::truncated_by`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Truncation {
+    /// `max_combat_attacks` attacks made.
+    AttackCap = 0,
+    /// Death resolution did not settle (64 rounds).
+    DeathLoop = 1,
+    /// Effects nested past `max_effect_depth`.
+    EffectDepth = 2,
+    /// A full attack cycle without an attack while a side could still attack.
+    Stall = 3,
 }
 
 /// Counters of one side in one combat (diagnostics: how a warband fights).
@@ -196,6 +213,9 @@ impl Game {
             }
         }
         self.truncated_combats += out.truncated as u32;
+        if let Some(t) = out.truncation {
+            self.truncated_by[t as usize] += 1;
+        }
         self.last_combats.push(CombatRecord {
             turn: self.turn,
             a,
@@ -225,6 +245,7 @@ fn run(ctx: &mut Ctx, initialize: bool) -> CombatOutcome {
     let mut side = ctx.first;
     let mut attacks = 0u32;
     let mut truncated = false;
+    let mut cut = None;
     // Consecutive attack turns in which nothing attacked.
     let mut stalls = 0u32;
     loop {
@@ -244,6 +265,7 @@ fn run(ctx: &mut Ctx, initialize: bool) -> CombatOutcome {
         }
         if attacks >= ctx.g.cfg.max_combat_attacks {
             truncated = true;
+            cut = Some(Truncation::AttackCap);
             break;
         }
         if let Some(att) = next_attacker(ctx, side)
@@ -268,12 +290,17 @@ fn run(ctx: &mut Ctx, initialize: bool) -> CombatOutcome {
             let armed = |s: usize| ctx.boards[s].iter().any(|m| m.alive() && m.atk > 0);
             let by_rule = (0..2).all(|s| !armed(s) || hidden(1 - s));
             truncated = !by_rule;
+            if truncated {
+                cut = Some(Truncation::Stall);
+            }
             break;
         }
         side = 1 - side;
     }
     // A safety limit cutting resolution short makes the result unreliable.
     truncated |= ctx.truncated;
+    // A guard inside resolution came first (the attack loop stops right after it).
+    let truncation = ctx.truncation.or(cut).filter(|_| truncated);
     let alive = [!ctx.boards[0].is_empty(), !ctx.boards[1].is_empty()];
     let (winner, damage) = if truncated || alive[0] == alive[1] {
         (2, 0)
@@ -286,6 +313,7 @@ fn run(ctx: &mut Ctx, initialize: bool) -> CombatOutcome {
         winner,
         damage,
         truncated,
+        truncation,
         stats: ctx.cstats,
     }
 }

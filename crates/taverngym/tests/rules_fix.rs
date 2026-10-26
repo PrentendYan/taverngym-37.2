@@ -334,3 +334,36 @@ fn invariant_paid_trinket_offer_only_on_trinket_turns() {
     assert!(!open(8, Some("BG32_HERO_002p"))); // Buttons
     assert!(open(8, Some("BG30_HERO_304p")));
 }
+
+#[test]
+fn a_truncated_combat_says_which_limit_cut_it() {
+    use taverngym::combat::Truncation;
+    let setup = |seed: u64| {
+        let mut g = game(seed);
+        set_board(&mut g, 0, &["BG35_155", "BG35_155", "BG35_155"]);
+        set_board(&mut g, 1, &["BG35_155", "BG35_155", "BG35_155"]);
+        g
+    };
+    let mut g = setup(11_300);
+    let out = fight(&mut g);
+    assert!(!out.truncated && out.truncation.is_none());
+    let mut g = setup(11_301);
+    g.cfg.max_combat_attacks = 1;
+    let out = fight(&mut g);
+    assert_eq!(
+        (out.winner, out.truncation),
+        (2, Some(Truncation::AttackCap))
+    );
+    let mut g = setup(11_302);
+    g.cfg.max_effect_depth = 0;
+    assert_eq!(fight(&mut g).truncation, Some(Truncation::EffectDepth));
+    // The game counts them by reason.
+    let mut g = game(11_303);
+    for p in 0..8 {
+        set_board(&mut g, p, &["BG35_155", "BG35_155", "BG35_155"]);
+    }
+    g.cfg.max_combat_attacks = 1;
+    end_turn_all(&mut g);
+    assert!(g.truncated_combats > 0);
+    assert_eq!(g.truncated_by, [g.truncated_combats, 0, 0, 0]);
+}

@@ -44,6 +44,10 @@ fn diagnostic_is_zero(n: &u32) -> bool {
     *n == 0
 }
 
+fn counts_are_zero(n: &[u32; 4]) -> bool {
+    n.iter().all(|x| *x == 0)
+}
+
 /// Summary of one combat for logs/observations.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct CombatRecord {
@@ -110,6 +114,10 @@ pub struct Game {
     /// callers can report how often it happens.
     #[serde(default)]
     pub truncated_combats: u32,
+    // fork: new field, `truncated_combats` split by `combat::Truncation` (index = its value).
+    /// Truncated combats by reason: attack cap, death loop, effect depth, stall.
+    #[serde(default, skip_serializing_if = "counts_are_zero")]
+    pub truncated_by: [u32; 4],
     /// Non-combat effect contexts cut short by a safety guard. At most one count per
     /// context, regardless of how many effects subsequently hit that same guard.
     #[serde(default, skip_serializing_if = "diagnostic_is_zero")]
@@ -559,6 +567,8 @@ pub struct Ctx<'g> {
     pub triggered_battlecries: u32,
     /// A safety limit (death loop / effect depth) cut resolution short.
     pub truncated: bool,
+    // fork: new field, which limit did (the first one).
+    pub truncation: Option<crate::combat::Truncation>,
     /// The eliminated player a ghost side stands for: it has no player-level effects, but permanent
     /// gains stay on its warband.
     pub ghost_of: [Option<PlayerId>; 2],
@@ -644,6 +654,7 @@ impl<'g> Ctx<'g> {
             deferred: Vec::new(),
             keep_venom: false,
             truncated: false,
+            truncation: None,
             cstats: Default::default(),
             no_triples: false,
             death_depth: 0,
@@ -2151,7 +2162,7 @@ impl<'g> Ctx<'g> {
             }
         }
         if !settled {
-            self.mark_truncated();
+            self.mark_truncated(crate::combat::Truncation::DeathLoop);
         }
         self.death_depth -= 1;
         if self.death_depth == 0 {
@@ -4497,11 +4508,13 @@ impl<'g> Ctx<'g> {
 
     /// Keep guard diagnostics even with logging disabled. Combat truncation is counted
     /// by the combat result path; a recruit context is counted only on its first cutoff.
-    fn mark_truncated(&mut self) {
+    // fork: takes the reason (upstream: no argument).
+    fn mark_truncated(&mut self, why: crate::combat::Truncation) {
         if !self.truncated && !self.combat {
             self.g.truncated_recruit_contexts = self.g.truncated_recruit_contexts.saturating_add(1);
         }
         self.truncated = true;
+        self.truncation.get_or_insert(why);
     }
 
     /// Dispatch an event to listening scripts: event side first, then the other side; per
@@ -4510,7 +4523,7 @@ impl<'g> Ctx<'g> {
     /// (the server's full order is unpublished).
     pub fn emit(&mut self, e: Event) {
         if self.depth >= self.g.cfg.max_effect_depth {
-            self.mark_truncated();
+            self.mark_truncated(crate::combat::Truncation::EffectDepth);
             return;
         }
         if self.defer_hits && matches!(e, Event::Damaged { .. } | Event::ShieldLost { .. }) {
