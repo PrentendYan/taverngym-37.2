@@ -18,6 +18,7 @@
 pub mod actions;
 pub mod batch;
 pub mod bot;
+pub mod card_attrs;
 pub mod cards;
 pub mod combat;
 pub mod compat;
@@ -33,6 +34,7 @@ pub mod guard;
 pub mod inject;
 pub mod invariants;
 pub mod obs;
+pub mod obs_extra;
 pub mod recruit;
 pub mod rng;
 pub mod script;

@@ -465,6 +465,12 @@ fn layout() -> Vec<(&'static str, usize)> {
         ("N_ACTIONS", a::N_ACTIONS),
         ("OBS_FLOATS", o::OBS_FLOATS),
         ("OBS_CARDS", o::OBS_CARDS),
+        // fork: the optional card attribute block (card BE); the layout above is unchanged.
+        ("ATTR_F", taverngym::card_attrs::ATTR_F),
+        ("FEATURES_ATTR", taverngym::card_attrs::FEATURES_ATTR),
+        // fork: the optional extra-counter block (card BE); the layout above is unchanged.
+        ("EXTRA_F", taverngym::obs_extra::EXTRA_F),
+        ("EXTRA_CARDS", taverngym::obs_extra::EXTRA_CARDS),
     ]
 }
 
