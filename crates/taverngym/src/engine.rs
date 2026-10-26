@@ -2994,10 +2994,10 @@ impl<'g> Ctx<'g> {
                             copy.combat_only = true;
                             copy.pool_copies = 0;
                             copy.attacked = false;
-                            // fork: Stormpike Strength (by Health): the copy goes right next to the
-                            // minion it copies (user ruling 10-26); upstream put it at the far
-                            // right. The highest-Attack form keeps the far right (not ruled on).
-                            let at = if by_health { i + 1 } else { pos };
+                            // fork: the copy goes right next to the minion it copies, for both
+                            // forms (Stormpike Strength by Health, BG22_HERO_002p by Attack; user
+                            // rulings 10-26); upstream put it at the far right.
+                            let at = i + 1;
                             self.summon(s, at, copy);
                         }
                     }

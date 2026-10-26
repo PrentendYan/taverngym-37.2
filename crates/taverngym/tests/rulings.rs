@@ -331,3 +331,20 @@ fn stormpike_waiting_copy_takes_the_highest_health_minion_when_space_comes() {
         [(2, 2), (3, 3), (4, 7), (4, 7), (3, 3), (3, 3), (3, 3)]
     );
 }
+
+#[test]
+fn highest_attack_copy_goes_right_of_the_copied_minion() {
+    // 10-26 (user): BG22_HERO_002p (copy of the highest-Attack minion) like Stormpike Strength:
+    // right next to it, the target taken when space comes.
+    let mut g = game(21_300);
+    board(
+        &mut g,
+        &[("BG36_345", 3, 3), ("BG36_345", 9, 2), ("BG36_345", 3, 3)],
+    );
+    let mut c = combat_ctx(&mut g);
+    c.when_space(
+        0,
+        taverngym::engine::SpaceReq::CopyHighest { by_health: false },
+    );
+    assert_eq!(stats_of(&c), [(3, 3), (9, 2), (9, 2), (3, 3)]);
+}
