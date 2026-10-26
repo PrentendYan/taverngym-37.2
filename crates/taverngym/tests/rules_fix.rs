@@ -294,3 +294,43 @@ fn cariel_stops_offering_more_minions_at_seven() {
         assert_eq!(top.len(), options, "{} minions", more + 1);
     }
 }
+
+#[test]
+fn inject_sets_the_hero_extra_offer_flag() {
+    let mut g = game(11_100);
+    taverngym::inject::inject(
+        &mut g,
+        &serde_json::json!({"players": {"0": {"hero_trinket_offer": true}}}),
+    )
+    .unwrap();
+    assert!(g.players[0].hero_trinket_offer);
+    assert!(!g.players[1].hero_trinket_offer);
+}
+
+#[test]
+fn invariant_paid_trinket_offer_only_on_trinket_turns() {
+    // Card AH: Turns 6 / 9, Marin's Turn 5, Buttons' Turn 8.
+    let open = |turn: u32, power: Option<&str>| {
+        let mut g = game(11_200);
+        g.turn = turn;
+        if let Some(hp) = power {
+            g.set_hero_power(0, 0, cid(hp));
+        }
+        let t = g.trinket_universe[0];
+        g.players[0].pending.push(Pending::Trinket {
+            options: vec![t],
+            free: false,
+            replace: None,
+        });
+        taverngym::invariants::check(&g)
+            .iter()
+            .any(|v| v.contains("trinket offer on turn"))
+    };
+    assert!(!open(6, None));
+    assert!(!open(9, None));
+    assert!(open(7, None));
+    assert!(open(5, None));
+    assert!(!open(5, Some("BG30_HERO_304p"))); // Marin
+    assert!(!open(8, Some("BG32_HERO_002p"))); // Buttons
+    assert!(open(8, Some("BG30_HERO_304p")));
+}

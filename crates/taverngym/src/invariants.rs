@@ -112,6 +112,26 @@ fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
     if g.turn < 5 && (offered || !p.trinkets.is_empty()) {
         bad.push(format!("p{who}: trinket before turn 5 (turn {})", g.turn));
     }
+    // fork: AH "Trinkets on Turns 6 and 9 only, plus the hero's extra offer" (Marin's power on
+    // Turn 5, Buttons' on Turn 8): a paid offer open on another turn. A Greater turn moved by
+    // Ornate Clock and the Boutique Rewards (an offer on a turn of their own) are allowed.
+    if p.pending.iter().any(Pending::paid_trinket_offer) {
+        let t = g.turn;
+        let has_power = |id: &str| p.powers.iter().any(|h| db().get(h.card).id == id);
+        let boutique = p
+            .rewards
+            .iter()
+            .any(|r| matches!(db().get(*r).id.as_str(), "BG33_Reward_014" | "BG33_Reward_015"));
+        let allowed = t == g.cfg.lesser_trinket_turn
+            || t == g.cfg.greater_trinket_turn
+            || (p.greater_turn > 0 && t == p.greater_turn)
+            || (t == 5 && has_power("BG30_HERO_304p"))
+            || (t == 8 && has_power("BG32_HERO_002p"))
+            || boutique;
+        if !allowed {
+            bad.push(format!("p{who}: trinket offer on turn {t}"));
+        }
+    }
     // AH 4: the upgrade cost is never negative.
     if p.upgrade_cost < 0 {
         bad.push(format!("p{who}: upgrade cost {}", p.upgrade_cost));
