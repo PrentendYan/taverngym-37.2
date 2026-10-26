@@ -77,3 +77,12 @@ fn unaffordable_trinket_costs_the_gold_you_have() {
     assert_eq!(g.players[0].gold, 0);
     assert!(g.players[0].has_trinket_id(t));
 }
+
+#[test]
+fn genn_bans_reinvigorating_light() {
+    let mut g = game(10_400);
+    let light = cid("BG36_MagicItem_411");
+    assert!(g.trinket_eligible(0, light));
+    g.players[0].hero = Some(cid("BG35_HERO_001"));
+    assert!(!g.trinket_eligible(0, light));
+}

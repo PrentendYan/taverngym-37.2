@@ -157,6 +157,7 @@ pub fn offer_rule(g: &Game, p: PlayerId, id: &str) -> bool {
             !hero("BG30_HERO_304") && !hero("BG32_HERO_002") // Marin, Buttons
         }
         "BG35_MagicItem_812" => !hero("BG34_HERO_002"), // Corrupted Tome: Clocksworth
+        "BG36_MagicItem_411" => !hero("BG35_HERO_001"), // Reinvigorating Light: Genn
         "BG30_MagicItem_847" | "BG30_MagicItem_996" => !hero("TB_BaconShop_HERO_10"), // Gallywix
         "BG35_MagicItem_303" => !hero("TB_BaconShop_HERO_10") && !hero("TB_BaconShop_HERO_55"),
         "BG35_MagicItem_821" | "BG35_MagicItem_821t" => {
