@@ -1,7 +1,8 @@
 //! Card Z2 bridge: card P combat requests (requests.jsonl) -> TavernGym combats.
 //!
-//! Read-only wrapper around taverngym (path dependency, no file of it is changed).
-//! Setup goes through `taverngym::debug::DebugCmd`; the trial loop mirrors
+//! Wrapper around taverngym (path dependency). Card BB: the position is written with
+//! `taverngym::inject` (Hero, Hero Powers and Trinkets still through `DebugCmd` for their
+//! "when gained" effects); the trial loop mirrors
 //! `DebugCmd::CombatPreview` (fresh clone per trial, own seed per trial) but keeps the
 //! raw `CombatOutcome::damage` so the capped signed damage can be histogrammed.
 //!
@@ -17,6 +18,9 @@ use std::time::Instant;
 use serde_json::{Value, json};
 use taverngym::cards::{CardKind, db};
 use taverngym::debug::{DebugCmd, run_debug};
+use taverngym::inject::{game_from_json, inject};
+use taverngym::invariants;
+use taverngym::types::Kw;
 use taverngym::rng::Rng;
 use taverngym::script::implemented;
 use taverngym::{Game, RulesConfig};
@@ -52,16 +56,11 @@ fn tribe_name(zh: &str) -> Option<&'static str> {
     })
 }
 
-/// Keywords card P converts (same 7); anything else in the log string is dropped.
-const KW_OK: [&str; 7] = [
-    "TAUNT",
-    "DIVINE_SHIELD",
-    "REBORN",
-    "POISONOUS",
-    "WINDFURY",
-    "VENOMOUS",
-    "STEALTH",
-];
+/// Keywords the log string may carry; with the injection interface every `Kw` name is kept
+/// (Z2 dropped MAGNETIC and the rest).
+fn kw_ok(k: &str) -> bool {
+    Kw::NAMES.contains(&k)
+}
 
 struct Gap {
     id: String,
@@ -72,6 +71,7 @@ struct Gap {
 struct Setup {
     missing: Vec<String>,
     gaps: Vec<Gap>,
+    invariants: Vec<String>,
 }
 
 fn strip_skin(id: &str) -> &str {
@@ -123,12 +123,7 @@ fn resolve(st: &mut Setup, id: &str, want: &[CardKind]) -> Option<String> {
 }
 
 fn dbg(g: &mut Game, st: &mut Setup, what: &str, cmd: DebugCmd) -> bool {
-    let r = run_debug(g, cmd);
-    if std::env::var("Z2_TRACE").is_ok() {
-        let ids = |p: usize| g.players[p].board.iter().map(|m| db().get(m.card).id.clone()).collect::<Vec<_>>();
-        println!("TRACE {what} ok={} me={:?} opp={:?}", r.is_ok(), ids(ME), ids(OPP));
-    }
-    match r {
+    match run_debug(g, cmd) {
         Ok(_) => true,
         Err(e) => {
             st.missing.push(format!("debug_err:{what}:{e}"));
@@ -156,9 +151,25 @@ fn str_list(v: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn nonzero_buffs(v: &Value) -> Vec<String> {
-    let mut out = Vec::new();
-    if let Some(o) = v.as_object() {
+/// Card P buff name -> the `PlayerStats` fields holding it (Attack, Health). Card P's values
+/// are what the client shows: the extra over the base effect (a Blood Gem's +1/+1 is not in
+/// `gem`), like TavernGym's fields.
+const BUFFS: [(&str, &str, &str); 5] = [
+    ("spell", "spell_atk", "spell_hp"),
+    ("gem", "gem_atk", "gem_hp"),
+    ("undead", "undead_atk", "undead_hp"),
+    ("volumizer", "volumizer_atk", "volumizer_hp"),
+    ("shop", "tavern_atk", "tavern_hp"),
+];
+
+fn buff_stats(st: &mut Setup, tag: &str, season_buffs: &Value, inv_buffs: &Value) -> Value {
+    let mut out = serde_json::Map::new();
+    for (k, fa, fh) in BUFFS {
+        let b = &season_buffs[k];
+        out.insert(fa.into(), json!(b["attack"].as_i64().unwrap_or(0)));
+        out.insert(fh.into(), json!(b["health"].as_i64().unwrap_or(0)));
+    }
+    if let Some(o) = inv_buffs.as_object() {
         for (k, b) in o {
             let nz = match b {
                 Value::Null => false,
@@ -166,15 +177,68 @@ fn nonzero_buffs(v: &Value) -> Vec<String> {
                 Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
                 _ => true,
             };
-            if nz {
-                out.push(k.clone());
+            if nz && !BUFFS.iter().any(|x| x.0 == k) {
+                st.missing.push(format!("{tag}:buff_not_expressible:{k}"));
             }
         }
     }
-    out
+    Value::Object(out)
 }
 
-fn put_board(g: &mut Game, st: &mut Setup, p: usize, tag: &str, entries: &[String], raw: &Value) {
+/// Hero Power state written after the power is set: `HeroPowerState` fields.
+type PowerState = Value;
+
+/// Log Hero Power ids that TavernGym scripts under another id: (TavernGym id, its state).
+/// Bru'kan's chosen Element is the power's counter (`content/mod.rs` "Bru'kan"); Galewing's
+/// flightpath is memory = [path], counter = turns (`content/mod.rs` "Galewing", the turns left
+/// are not in the log: the path's full length); Rat King's type and Lucky Roll's roll live
+/// elsewhere (recruit only).
+fn power_variant(id: &str) -> Option<(String, PowerState)> {
+    if let Some(k) = id.strip_prefix("BG22_HERO_001p_t") {
+        let k: i32 = k.parse().ok()?;
+        return (1..=4)
+            .contains(&k)
+            .then(|| ("BG22_HERO_001p".to_string(), json!({ "counter": k })));
+    }
+    if let Some(k) = id.strip_prefix("BG20_HERO_283p_t") {
+        let k: i32 = k.parse().ok()?;
+        return (1..=3).contains(&k).then(|| {
+            (
+                "BG20_HERO_283p".to_string(),
+                json!({"counter": k, "memory": [format!("@{id}")]}),
+            )
+        });
+    }
+    if let Some(x) = id.strip_prefix("TB_BaconShop_HP_041")
+        && x.len() == 1
+    {
+        return Some(("TB_BaconShop_HP_041".into(), json!({})));
+    }
+    if id == "BG28_HERO_400p2" {
+        return Some(("BG28_HERO_400p".into(), json!({})));
+    }
+    None
+}
+
+/// A logged Hero Power -> (TavernGym id, its state), recording what is not usable.
+fn power(st: &mut Setup, tag: &str, hp: &str) -> Option<(String, PowerState)> {
+    let d = db();
+    match d.find(hp) {
+        Some(c) if implemented(c) => Some((hp.to_string(), json!({}))),
+        found => match power_variant(hp) {
+            Some((v, k)) if d.find(&v).is_some_and(implemented) => Some((v, k)),
+            _ => {
+                st.missing.push(format!(
+                    "{tag}_power_{}:{hp}",
+                    if found.is_some() { "not_implemented" } else { "not_in_db" }
+                ));
+                found.map(|_| (hp.to_string(), json!({})))
+            }
+        },
+    }
+}
+
+fn board_spec(st: &mut Setup, tag: &str, entries: &[String], raw: &Value) -> Vec<Value> {
     let gifts: Vec<Option<String>> = raw
         .as_array()
         .map(|a| {
@@ -186,6 +250,7 @@ fn put_board(g: &mut Game, st: &mut Setup, p: usize, tag: &str, entries: &[Strin
     if gifts.len() != entries.len() {
         st.missing.push(format!("{tag}:gift_alignment"));
     }
+    let mut out = Vec::new();
     for (i, e) in entries.iter().enumerate() {
         let Some((id, atk, hp, kws)) = parse_board_entry(e) else {
             st.missing.push(format!("{tag}:unparsed_board_entry:{e}"));
@@ -194,96 +259,82 @@ fn put_board(g: &mut Game, st: &mut Setup, p: usize, tag: &str, entries: &[Strin
         let Some(cid) = resolve(st, &id, &[CardKind::Minion]) else {
             continue;
         };
-        let pos = g.players[p].board.len();
-        if !dbg(g, st, "add_minion", DebugCmd::AddMinion {
-            p,
-            zone: "board".into(),
-            card: cid,
-            pos: None,
-            golden: false,
-            atk: None,
-            hp: None,
-        }) {
-            continue;
+        for k in &kws {
+            if !kw_ok(k) {
+                st.missing.push(format!("{tag}:kw_dropped:{k}"));
+            }
         }
+        let kw: Vec<&String> = kws.iter().filter(|k| kw_ok(k)).collect();
+        let mut m = json!({"$minion": cid, "atk": atk, "hp": hp, "$kw": kw});
         if gifts.len() == entries.len()
             && let Some(gift) = &gifts[i]
         {
             if db().find(gift).is_some() {
-                dbg(g, st, "attach_gift", DebugCmd::EditMinion {
-                    p,
-                    zone: "board".into(),
-                    index: pos,
-                    atk: None,
-                    hp: None,
-                    keywords: None,
-                    golden: None,
-                    attach: Some(gift.clone()),
-                });
+                m["attached"] = json!([format!("@{gift}")]);
             } else {
                 st.missing.push(format!("{tag}:gift_not_in_db:{gift}"));
             }
         }
-        for k in &kws {
-            if !KW_OK.contains(&k.as_str()) {
-                st.missing.push(format!("{tag}:kw_dropped:{k}"));
-            }
-        }
-        let kw: Vec<String> = kws.into_iter().filter(|k| KW_OK.contains(&k.as_str())).collect();
-        dbg(g, st, "edit_minion", DebugCmd::EditMinion {
-            p,
-            zone: "board".into(),
-            index: pos,
-            atk: Some(atk),
-            hp: Some(hp),
-            keywords: Some(kw),
-            golden: None,
-            attach: None,
-        });
+        out.push(m);
     }
+    out
 }
 
 /// Hand from the engine-side state (ids "s14_X"); stats of minions as stored there.
-fn put_hand_state(g: &mut Game, st: &mut Setup, p: usize, tag: &str, hand: &Value) {
+fn hand_spec(st: &mut Setup, tag: &str, hand: &Value) -> Vec<Value> {
+    let d = db();
+    let mut out = Vec::new();
     for h in hand.as_array().into_iter().flatten() {
         let Some(raw) = h.get("id").and_then(|x| x.as_str()) else {
             continue;
         };
         let id = raw.strip_prefix("s14_").unwrap_or(raw);
-        put_hand_card(g, st, p, tag, id, h);
+        let base = strip_skin(id);
+        let Some(c) = d.find(base) else {
+            st.missing.push(format!("{tag}:hand_not_in_db:{id}"));
+            continue;
+        };
+        let def = d.get(c);
+        if def.kind == CardKind::Minion {
+            let mut m = json!({"$minion": base});
+            if let Some(a) = h.get("attack").and_then(|x| x.as_i64()) {
+                m["atk"] = json!(a);
+            }
+            if let Some(x) = h.get("health").and_then(|x| x.as_i64()) {
+                m["hp"] = json!(x);
+            }
+            out.push(json!({ "$hand": m }));
+        } else if def.kind.is_spell() {
+            out.push(json!({"$hand": {"$spell": base}}));
+        } else {
+            st.missing.push(format!("{tag}:hand_kind:{id}"));
+        }
     }
+    out
 }
 
-fn put_hand_card(g: &mut Game, st: &mut Setup, p: usize, tag: &str, id: &str, h: &Value) {
-    let d = db();
-    let base = strip_skin(id);
-    let Some(c) = d.find(base) else {
-        st.missing.push(format!("{tag}:hand_not_in_db:{id}"));
-        return;
-    };
-    let def = d.get(c);
-    if def.kind == CardKind::Minion {
-        let atk = h.get("attack").and_then(|x| x.as_i64()).map(|x| x as i32);
-        let hp = h.get("health").and_then(|x| x.as_i64()).map(|x| x as i32);
-        dbg(g, st, "hand_minion", DebugCmd::AddMinion {
-            p,
-            zone: "hand".into(),
-            card: base.into(),
-            pos: None,
-            golden: false,
-            atk,
-            hp,
-        });
-    } else if def.kind.is_spell() {
-        dbg(g, st, "hand_spell", DebugCmd::AddSpell {
-            p,
-            zone: "hand".into(),
-            card: base.into(),
-            data: 0,
-        });
-    } else {
-        st.missing.push(format!("{tag}:hand_kind:{id}"));
+/// Tavish's shot loaded this turn (Lock and Load): owed until summoned at Start of Combat.
+fn owed_spec(st: &mut Setup, tag: &str, season: &Value, used: Option<bool>) -> Vec<Value> {
+    let m = &season["tavishMinion"];
+    if m.is_null() || used == Some(false) {
+        return vec![];
     }
+    let raw = m["id"].as_str().unwrap_or("");
+    let id = strip_skin(raw.strip_prefix("s14_").unwrap_or(raw));
+    let Some(c) = db().find(id) else {
+        st.missing.push(format!("{tag}:tavish_not_in_db:{id}"));
+        return vec![];
+    };
+    if db().get(c).kind != CardKind::Minion {
+        st.missing.push(format!("{tag}:tavish_kind:{id}"));
+        return vec![];
+    }
+    let kw: Vec<String> = str_list(&m["keywords"]).into_iter().filter(|k| kw_ok(k)).collect();
+    vec![json!([
+        "@BG22_HERO_000p_Alt",
+        {"$minion": id, "atk": m["attack"].as_i64().unwrap_or(0), "hp": m["health"].as_i64().unwrap_or(1), "$kw": kw},
+        true
+    ])]
 }
 
 struct Built {
@@ -294,13 +345,16 @@ struct Built {
     st: Setup,
 }
 
+/// Card P request -> TavernGym game. Hero, Hero Powers and Trinkets go through `DebugCmd`
+/// on an empty warband and hand (their "when gained" effects set player state; nothing they
+/// add to the board or hand survives), then everything observed is written with
+/// `inject::inject` exactly as logged: stats, keywords (MAGNETIC too), Dark Gifts as
+/// attachments, "this game" buffs, Bru'kan's Element, Tavish's shot, the Deity, Secrets, hand.
 fn build(req: &Value, seed: u64) -> Built {
     let mut st = Setup::default();
     let s = &req["state"];
     let o = &req["other"];
     let inv = &req["involved"];
-    let mut cfg = RulesConfig::default();
-    cfg.record_log = false;
     let tribes: Vec<String> = str_list(&s["season"]["tribes"]);
     let mut lobby = Vec::new();
     for t in &tribes {
@@ -309,17 +363,27 @@ fn build(req: &Value, seed: u64) -> Built {
             None => st.missing.push(format!("tribe_unmapped:{t}")),
         }
     }
+    let mut config = json!({"record_log": false});
     if lobby.is_empty() {
         st.missing.push("lobby_types_unknown".into());
     } else {
-        cfg.lobby_races = lobby.len();
-        cfg.lobby_types = lobby;
+        config["lobby_races"] = json!(lobby.len());
+        config["lobby_types"] = json!(lobby);
     }
-    let mut g = Game::new(seed, cfg);
+    let mut g = match game_from_json(&json!({"seed": seed, "config": config})) {
+        Ok(g) => g,
+        Err(e) => {
+            st.missing.push(format!("config_err:{e}"));
+            Game::new(seed, RulesConfig {
+                record_log: false,
+                ..RulesConfig::default()
+            })
+        }
+    };
     let turn = req["round"].as_u64().unwrap_or(1) as u32;
-    dbg(&mut g, &mut st, "turn", DebugCmd::SetTurn { turn });
 
-    // Heroes, powers.
+    // Phase 1: what has "when gained" effects.
+    let mut counters: [Vec<PowerState>; 2] = [vec![], vec![]];
     for (p, key) in [(ME, "my_hero"), (OPP, "opp_hero")] {
         let h = inv[key].as_str().unwrap_or("");
         if h.is_empty() {
@@ -330,64 +394,22 @@ fn build(req: &Value, seed: u64) -> Built {
             dbg(&mut g, &mut st, "hero", DebugCmd::SetHero { p, hero: hid });
         }
     }
-    for (slot, hp) in str_list(&inv["my_powers"]).iter().enumerate() {
-        if let Some(c) = db().find(hp) {
-            if !implemented(c) {
-                st.missing.push(format!("my_power_not_implemented:{hp}"));
+    let my_powers = str_list(&inv["my_powers"]);
+    let opp_power: Vec<String> = inv["opp_hero_power"]["cardId"]
+        .as_str()
+        .map(|x| vec![x.to_string()])
+        .unwrap_or_default();
+    for (p, tag, list) in [(ME, "my", &my_powers), (OPP, "opp", &opp_power)] {
+        for (slot, hp) in list.iter().enumerate() {
+            if let Some((id, k)) = power(&mut st, tag, hp) {
+                dbg(&mut g, &mut st, "power", DebugCmd::SetHeroPower { p, slot, card: id });
+                counters[p].push(k);
             }
-            dbg(&mut g, &mut st, "my_power", DebugCmd::SetHeroPower {
-                p: ME,
-                slot,
-                card: hp.clone(),
-            });
-        } else {
-            st.missing.push(format!("my_power_not_in_db:{hp}"));
         }
     }
-    if let Some(hp) = inv["opp_hero_power"]["cardId"].as_str() {
-        if let Some(c) = db().find(hp) {
-            if !implemented(c) {
-                st.missing.push(format!("opp_power_not_implemented:{hp}"));
-            }
-            dbg(&mut g, &mut st, "opp_power", DebugCmd::SetHeroPower {
-                p: OPP,
-                slot: 0,
-                card: hp.to_string(),
-            });
-        } else {
-            st.missing.push(format!("opp_power_not_in_db:{hp}"));
-        }
-        if !inv["opp_hero_power"]["uses"].is_null() {
-            st.missing.push("opp_power_uses".into());
-        }
+    if !inv["opp_hero_power"]["uses"].is_null() {
+        st.missing.push("opp_power_uses".into());
     }
-
-    // Tier / health / armor.
-    let opp_seat = req["opponent"]["player_id"].as_u64();
-    let opp_armor = s["opponents"]
-        .as_array()
-        .and_then(|a| {
-            a.iter().find(|x| {
-                x["seatIndex"].as_u64().is_some() && opp_seat.is_some()
-                    && x["seatIndex"].as_u64().map(|v| v + 1) == opp_seat.map(|v| v)
-            })
-        })
-        .and_then(|x| x["armor"].as_i64());
-    for (p, side) in [(ME, s), (OPP, o)] {
-        dbg(&mut g, &mut st, "player", DebugCmd::SetPlayer {
-            p,
-            health: side["health"].as_i64().map(|x| x as i32),
-            armor: if p == OPP { opp_armor.map(|x| x as i32) } else { None },
-            tier: side["tier"].as_u64().map(|x| x as u8),
-            gold: None,
-            max_gold_bonus: None,
-            gold_next_turn: None,
-            free_refreshes: None,
-            upgrade_cost: None,
-        });
-    }
-
-    // Trinkets before the warband: their attach effects must not touch the logged stats.
     for (p, key) in [(ME, "my_trinkets"), (OPP, "opp_trinkets")] {
         for t in str_list(&inv[key]) {
             if t.starts_with("BG30_Trinket_") {
@@ -398,44 +420,110 @@ fn build(req: &Value, seed: u64) -> Built {
             }
         }
     }
-    for sc in str_list(&s["season"]["secrets"]) {
-        dbg(&mut g, &mut st, "my_secret", DebugCmd::AddSecret { p: ME, card: sc });
-    }
-    for sc in str_list(&inv["opp_secrets"]["cardIds"]) {
-        dbg(&mut g, &mut st, "secret", DebugCmd::AddSecret {
-            p: OPP,
-            card: sc,
+
+    // Phase 2: the observed position, written as is.
+    let opp_seat = req["opponent"]["player_id"].as_u64();
+    let opp_armor = s["opponents"]
+        .as_array()
+        .and_then(|a| {
+            a.iter().find(|x| {
+                x["seatIndex"].as_u64().is_some()
+                    && opp_seat.is_some()
+                    && x["seatIndex"].as_u64().map(|v| v + 1) == opp_seat
+            })
+        })
+        .and_then(|x| x["armor"].as_i64());
+    let aberration = tribes.iter().any(|t| t == "畸变怪");
+    let mut players = serde_json::Map::new();
+    for (p, side, tag, board_key, buffs_key, used) in [
+        (ME, s, "my", "my_board", "my_buffs", s["powerUsed"].as_bool()),
+        (OPP, o, "opp", "opp_board", "opp_buffs", inv["opp_hero_power"]["used"].as_bool()),
+    ] {
+        let mut pl = json!({
+            "board": board_spec(&mut st, tag, &str_list(&inv[board_key]), &side["board"]),
+            "hand": hand_spec(&mut st, tag, &side["hand"]),
+            "stats": buff_stats(&mut st, tag, &side["season"]["buffs"], &inv[buffs_key]),
         });
+        if let Some(h) = side["health"].as_i64() {
+            pl["health"] = json!(h);
+        }
+        if let Some(t) = side["tier"].as_u64() {
+            pl["tier"] = json!(t);
+        }
+        if p == OPP && let Some(a) = opp_armor {
+            pl["armor"] = json!(a);
+        }
+        let mut pw = serde_json::Map::new();
+        for (i, k) in counters[p].iter().enumerate() {
+            if k.as_object().is_some_and(|o| !o.is_empty()) {
+                pw.insert(i.to_string(), k.clone());
+            }
+        }
+        if !pw.is_empty() {
+            pl["powers"] = Value::Object(pw);
+        }
+        let has_tavish = g.players[p]
+            .powers
+            .iter()
+            .any(|h| db().get(h.card).id == "BG22_HERO_000p_Alt");
+        if has_tavish {
+            pl["owed"] = json!(owed_spec(&mut st, tag, &side["season"], used));
+        }
+        let d = &side["season"]["deity"];
+        if aberration {
+            match d["id"].as_str() {
+                Some(id) if db().find(id).is_some() => {
+                    pl["deity"] = json!({
+                        "card": format!("@{id}"),
+                        "atk": d["attack"].as_i64().unwrap_or(0),
+                        "hp": d["health"].as_i64().unwrap_or(0),
+                        "golden": d["golden"].as_bool().unwrap_or(false),
+                        "reborn": false,
+                    });
+                }
+                _ => st.missing.push(format!("{tag}:deity_unknown")),
+            }
+        }
+        players.insert(p.to_string(), pl);
     }
+    let mut my_secrets: Vec<Value> = vec![];
+    for sc in str_list(&s["season"]["secrets"]) {
+        my_secrets.push(json!(format!("@{sc}")));
+    }
+    let opp_secrets: Vec<Value> = str_list(&inv["opp_secrets"]["cardIds"])
+        .into_iter()
+        .map(|x| json!(format!("@{x}")))
+        .collect();
+    players.get_mut("0").unwrap()["secrets"] = json!(my_secrets);
+    players.get_mut("1").unwrap()["secrets"] = json!(opp_secrets);
     let n_secret = inv["opp_secrets"]["count"].as_u64().unwrap_or(0) as usize;
     if n_secret > str_list(&inv["opp_secrets"]["cardIds"]).len() {
         st.missing.push("opp_secret_hidden".into());
-    }
-
-    // Hand before the warband: adding a third copy to the hand would otherwise run the
-    // engine's triple merge on the logged board.
-    put_hand_state(&mut g, &mut st, ME, "my", &s["hand"]);
-    put_hand_state(&mut g, &mut st, OPP, "opp", &o["hand"]);
-    for (p, tag, key) in [(ME, "my", "my_board"), (OPP, "opp", "opp_board")] {
-        let entries = str_list(&inv[key]);
-        let raw = if p == ME { &s["board"] } else { &o["board"] };
-        put_board(&mut g, &mut st, p, tag, &entries, raw);
-        if g.players[p].board.len() != entries.len() {
-            st.missing.push(format!("{tag}:board_size_after_setup"));
-        }
     }
     let n_hand = inv["opp_hand"]["count"].as_u64().unwrap_or(0) as usize;
     if n_hand > str_list(&inv["opp_hand"]["cardIds"]).len() {
         st.missing.push("opp_hand_hidden".into());
     }
-
-    for (key, tag) in [("my_buffs", "my"), ("opp_buffs", "opp")] {
-        for b in nonzero_buffs(&inv[key]) {
-            st.missing.push(format!("{tag}:buff_not_expressible:{b}"));
-        }
+    let mut patch = json!({"turn": turn.max(1), "players": players});
+    if aberration && let Some(id) = s["season"]["deity"]["id"].as_str() {
+        patch["deity"] = json!(format!("@{id}"));
     }
-    if tribes.iter().any(|t| t == "畸变怪") {
-        st.missing.push("deity_not_set".into());
+    match inject(&mut g, &patch) {
+        Ok(()) => {
+            for p in [ME, OPP] {
+                g.adopt_bonuses(p);
+            }
+            // Reported apart, not as a conversion gap: e.g. an opponent logged at 0 Health
+            // or less is still fought.
+            st.invariants = invariants::check(&g);
+        }
+        Err(e) => st.missing.push(format!("inject_err:{e}")),
+    }
+    for (tag, key) in [("my", "my_board"), ("opp", "opp_board")] {
+        let p = if tag == "my" { ME } else { OPP };
+        if g.players[p].board.len() != str_list(&inv[key]).len() {
+            st.missing.push(format!("{tag}:board_size_after_setup"));
+        }
     }
 
     let alive = 1 + s["opponents"]
@@ -605,6 +693,7 @@ fn main() {
                             "id": id, "skip": null, "n": n, "win": w, "tie": t, "loss": l,
                             "truncated": trunc, "damage_hist": h,
                             "cardP_complete": r["complete"], "bridge_missing": b.st.missing,
+                            "bridge_invariants": b.st.invariants,
                             "bridge_complete": r["complete"].as_bool() == Some(true) && b.st.missing.is_empty(),
                             "alive": b.alive, "ghost": b.ghost,
                         })
