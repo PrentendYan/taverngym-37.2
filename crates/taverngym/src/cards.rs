@@ -269,8 +269,11 @@ pub struct CardDb {
     pub client_version: String,
     pub server_patch: String,
     /// A hash of the card ids in table order. A `CardId` is a position in this table, so a
-    /// saved game is only good for the table it was written with (`Game::check_loaded`).
+    /// saved game is only good for a table that starts with the one it was written with
+    /// (`compat::adopt_card_table`, then `Game::check_loaded`).
     pub fingerprint: u64,
+    /// `prefix[n]` = the fingerprint of the first `n` ids (`prefix[len]` = `fingerprint`).
+    prefix: Vec<u64>,
     cards: Vec<CardDef>,
     by_id: FxMap<String, CardId>,
 }
@@ -279,12 +282,33 @@ const CARDS_JSON: &str = include_str!("../data/cards.json");
 
 static DB: OnceLock<CardDb> = OnceLock::new();
 
+/// The table is a registry that only grows: `tools/gen_carddb.py` keeps the order of the
+/// previous `cards.json` and appends new cards at the end, so a `CardId` (and the observation's
+/// card index `CardId + 1`) keeps its meaning across card data updates. These two numbers pin the
+/// part that is frozen; `tests/card_registry.rs` fails if it is reordered or edited.
+pub const FROZEN_LEN: usize = 3983;
+pub const FROZEN_FINGERPRINT: u64 = 0x9656_b149_b0ad_6da7;
+
+/// FNV-1a step over one card id (and its terminating 0) for `CardDb::fingerprint`.
+fn fnv_id(mut h: u64, id: &str) -> u64 {
+    for b in id.bytes().chain(std::iter::once(0)) {
+        h = (h ^ b as u64).wrapping_mul(0x0100_0000_01b3);
+    }
+    h
+}
+
 /// Global card database (parsed once on first use).
 pub fn db() -> &'static CardDb {
     DB.get_or_init(|| CardDb::parse(CARDS_JSON))
 }
 
 impl CardDb {
+    /// A card table from `cards.json` text (the global one is `db()`; this is for tools and
+    /// for tests of table upgrades).
+    pub fn from_json(json: &str) -> CardDb {
+        Self::parse(json)
+    }
+
     fn parse(json: &str) -> CardDb {
         let raw: RawDb = serde_json::from_str(json).expect("cards.json parses");
         let mut by_id = FxMap::with_capacity_and_hasher(raw.cards.len(), Default::default());
@@ -372,16 +396,17 @@ impl CardDb {
             })
             .collect();
         // FNV-1a over the ids, each followed by a separator.
-        let mut fingerprint = 0xcbf2_9ce4_8422_2325u64;
+        let mut prefix = Vec::with_capacity(raw.cards.len() + 1);
+        prefix.push(0xcbf2_9ce4_8422_2325u64);
         for c in &raw.cards {
-            for b in c.id.bytes().chain(std::iter::once(0)) {
-                fingerprint = (fingerprint ^ b as u64).wrapping_mul(0x0100_0000_01b3);
-            }
+            let h = fnv_id(*prefix.last().unwrap(), &c.id);
+            prefix.push(h);
         }
         CardDb {
             client_version: raw.meta.client_version,
             server_patch: raw.meta.server_patch,
-            fingerprint,
+            fingerprint: *prefix.last().unwrap(),
+            prefix,
             cards,
             by_id,
         }
@@ -389,6 +414,15 @@ impl CardDb {
 
     pub fn len(&self) -> usize {
         self.cards.len()
+    }
+    /// Fingerprint of the first `n` cards of this table (None past the end).
+    pub fn prefix_fingerprint(&self, n: usize) -> Option<u64> {
+        self.prefix.get(n).copied()
+    }
+    /// The length of the prefix of this table whose fingerprint is `fp`: a state saved with
+    /// that shorter table reads the same cards here.
+    pub fn prefix_len_of(&self, fp: u64) -> Option<usize> {
+        self.prefix.iter().rposition(|&h| h == fp)
     }
     pub fn is_empty(&self) -> bool {
         self.cards.is_empty()

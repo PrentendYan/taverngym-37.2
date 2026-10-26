@@ -139,11 +139,13 @@ impl PyGame {
     }
     #[staticmethod]
     fn from_json(py: Python<'_>, s: &str) -> PyResult<Self> {
-        let g: Game = py
+        let mut g: Game = py
             .detach(|| serde_json::from_str(s))
             .map_err(|e: serde_json::Error| PyValueError::new_err(e.to_string()))?;
-        // A state written with another card table or an impossible configuration is
-        // refused here instead of failing at the first step.
+        // A state written with another card table (other than an older prefix of this one,
+        // which is upgraded) or an impossible configuration is refused here instead of
+        // failing at the first step.
+        taverngym::compat::adopt_card_table(&mut g).map_err(PyValueError::new_err)?;
         g.check_loaded().map_err(PyValueError::new_err)?;
         Ok(PyGame { g })
     }

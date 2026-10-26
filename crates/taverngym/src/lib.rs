@@ -20,6 +20,7 @@ pub mod batch;
 pub mod bot;
 pub mod cards;
 pub mod combat;
+pub mod compat;
 pub mod config;
 pub mod content;
 pub mod debug;

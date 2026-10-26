@@ -227,6 +227,26 @@ def build():
     return {"meta": meta, "cards": cards}
 
 
+def registry_order(cards, previous_ids):
+    """The card table is an append-only registry (`cards::FROZEN_LEN` in the crate): the cards of
+    the previous cards.json keep their positions, new ones are appended in id order. A card id is
+    a position in this table (and the observation's card index), so reordering would silently
+    change what every trained model's card embedding means. A previous card that is gone from the
+    new data is an error: keep it (out of the pools) instead of deleting it."""
+    by_id = {c["id"]: c for c in cards}
+    gone = [i for i in previous_ids if i not in by_id]
+    if gone:
+        raise SystemExit(f"{len(gone)} registered cards are missing from the new data (first: {gone[:5]}); keep them")
+    known = set(previous_ids)
+    return [by_id[i] for i in previous_ids] + sorted((c for c in cards if c["id"] not in known), key=lambda c: c["id"])
+
+
+def previous_ids():
+    if not OUT.exists():
+        return []
+    return [c["id"] for c in json.loads(OUT.read_text())["cards"]]
+
+
 def render(db):
     # One card per line: diff-friendly and still compact.
     lines = ['{"meta":' + json.dumps(db["meta"], ensure_ascii=False) + ',"cards":[']
@@ -283,6 +303,7 @@ def main():
     if OVERLAY.exists():
         db = apply_overlay(db, json.loads(OVERLAY.read_text()))
     db = finish(db)
+    db["cards"] = registry_order(db["cards"], previous_ids())
     text = render(db)
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text() != text:
