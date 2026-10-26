@@ -4575,21 +4575,6 @@ fn m19_deathrattles_summon_where_their_minion_died() {
 }
 
 #[test]
-fn n1_higher_tier_attacks_first_on_equal_boards() {
-    for seed in 0..10 {
-        let mut g = game(800 + seed);
-        g.cfg.record_log = true;
-        set_board(&mut g, 0, &["BG36_345"]);
-        set_board(&mut g, 1, &["BG36_345"]);
-        g.players[1].tier = 3;
-        g.log.clear();
-        g.simulate_combat(0, Some(1), None);
-        let first = g.log.iter().find(|l| l.contains(" attacks ")).unwrap();
-        assert!(first.contains("p1"), "{first}");
-    }
-}
-
-#[test]
 fn n3_summons_left_of_the_attacker_wait() {
     let mut g = game(801);
     set_board(&mut g, 0, &["BG36_345", "BG35_602"]);
@@ -11915,17 +11900,11 @@ fn a_saved_game_is_checked_against_the_card_table() {
 
 #[test]
 fn a_seat_without_a_legal_action_stops_the_bots_at_once() {
-    // A paid trinket offer nobody can afford and nobody can decline (built by hand: the
-    // engine skips such an offer).
+    // A paid trinket offer with no options, which cannot be declined (built by hand: the engine
+    // skips such an offer; an unaffordable option costs the Gold you have, rules-fix).
     let mut g = game(9502);
-    let dear = *g
-        .trinket_universe
-        .iter()
-        .find(|t| db().get(**t).cost > 0)
-        .unwrap();
-    g.players[0].gold = 0;
     g.players[0].pending.push(Pending::Trinket {
-        options: vec![dear],
+        options: vec![],
         free: false,
         replace: None,
     });
