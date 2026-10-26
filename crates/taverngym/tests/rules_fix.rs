@@ -509,3 +509,36 @@ fn kerrigan_morphs_only_a_zerg() {
     assert_eq!(g.players[0].board[0].card, before);
     assert!(pool_ok(&g));
 }
+
+#[test]
+fn an_outside_policy_copying_the_bot_plays_the_same_game() {
+    // User 10-26: the bot draws from its own stream per seat, not from the game's RNG, so a
+    // policy outside the game (eval driver `ext:`) that answers what the bot would answer leaves
+    // the game exactly as the built-in bot does.
+    for seed in [3_000_000_000u64, 3_000_000_001, 7, 8, 9] {
+        let mut a = Game::new(seed, RulesConfig::default());
+        let mut b = Game::new(seed, RulesConfig::default());
+        while !a.is_over() {
+            let mut moved = false;
+            for p in 0..8 {
+                if a.is_over() || !a.needs_action(p) {
+                    continue;
+                }
+                let x = taverngym::bot::choose_action(&mut a, p).encode();
+                // Seat 0 of game b: the answer is computed on a copy, as an outside process sees
+                // the state without touching the game.
+                let y = if p == 0 {
+                    taverngym::bot::choose_action(&mut b.clone(), p).encode()
+                } else {
+                    taverngym::bot::choose_action(&mut b, p).encode()
+                };
+                assert_eq!(x, y, "seed {seed} turn {} p{p}", a.turn);
+                a.apply_index(p, x).unwrap();
+                b.apply_index(p, y).unwrap();
+                moved = true;
+            }
+            assert!(moved);
+        }
+        assert_eq!(without_log(&a), without_log(&b), "seed {seed}");
+    }
+}

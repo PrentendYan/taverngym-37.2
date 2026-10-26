@@ -150,14 +150,28 @@ fn pair_bonus(g: &Game, p: PlayerId, item: &Item) -> bool {
     n >= 1
 }
 
+// fork: the bot's random picks come from a stream of its own per seat, derived from the game seed
+// and where the game is (turn, the seat's actions this turn, open choices), never from the game's
+// RNG (upstream drew from `g.rng`). An outside policy that answers what the bot would answer
+// then leaves the game exactly as the built-in bot does (user 10-26).
+fn bot_draw(g: &Game, p: PlayerId, n: usize) -> usize {
+    let pl = &g.players[p];
+    let key = g.seed
+        ^ (p as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ u64::from(g.turn).wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
+        ^ (pl.actions_this_turn as u64).wrapping_mul(0x1656_67B1_9E37_79F9)
+        ^ (pl.pending.len() as u64).wrapping_mul(0x27D4_EB2F_1656_67C5);
+    crate::rng::Rng::new(key).below(n.max(1))
+}
+
 fn pick_option(g: &mut Game, p: PlayerId, top: &Pending) -> usize {
     match top {
         // First affordable trinket.
         Pending::Trinket { options, .. } => (0..options.len())
             .find(|i| g.option_legal(p, *i))
             .unwrap_or(0),
-        Pending::HeroSelect { options } => g.rng.below(options.len().max(1)),
-        Pending::Quest { options, .. } => g.rng.below(options.len().max(1)),
+        Pending::HeroSelect { options } => bot_draw(g, p, options.len()),
+        Pending::Quest { options, .. } => bot_draw(g, p, options.len()),
         // The dearest affordable card; leave when nothing is affordable.
         Pending::Timewarp {
             options, chronum, ..
@@ -173,7 +187,7 @@ fn pick_option(g: &mut Game, p: PlayerId, top: &Pending) -> usize {
             .max_by_key(|(_, it)| item_value(it))
             .map(|(i, _)| i)
             .unwrap_or(0),
-        Pending::ChooseOne { .. } => g.rng.below(2),
+        Pending::ChooseOne { .. } => bot_draw(g, p, 2),
         Pending::Target { options, .. } => {
             // Prefer our own strongest minion.
             let pl = &g.players[p];
@@ -190,7 +204,7 @@ fn pick_option(g: &mut Game, p: PlayerId, top: &Pending) -> usize {
                 .map(|(i, _)| i)
                 .unwrap_or(0)
         }
-        Pending::HeroPowerChoice { options, .. } => g.rng.below(options.len().max(1)),
+        Pending::HeroPowerChoice { options, .. } => bot_draw(g, p, options.len()),
     }
 }
 
