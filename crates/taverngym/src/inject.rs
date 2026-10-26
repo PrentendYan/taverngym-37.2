@@ -249,10 +249,10 @@ fn minion(g: &mut Game, o: &Map<String, Value>, at: &str) -> Result<Value, Strin
     merge(&mut v, &Value::Object(rest), at)?;
     // Attachments given without their state start with none (`attachment_data` 0).
     let n = v["attached"].as_array().map_or(0, Vec::len);
-    if let Some(data) = v["attachment_data"].as_array_mut() {
-        if data.len() < n {
-            data.resize(n, Value::from(0));
-        }
+    if let Some(data) = v["attachment_data"].as_array_mut()
+        && data.len() < n
+    {
+        data.resize(n, Value::from(0));
     }
     Ok(v)
 }

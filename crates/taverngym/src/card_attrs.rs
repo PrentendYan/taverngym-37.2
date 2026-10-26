@@ -247,7 +247,7 @@ pub fn features_attr(cards: &[i32], out: &mut [f32]) -> Result<(), String> {
             cards.len() * ATTR_F
         ));
     }
-    if cards.len() % OBS_CARDS != 0 {
+    if !cards.len().is_multiple_of(OBS_CARDS) {
         return Err(format!(
             "features_attr: {} card slots, not a multiple of OBS_CARDS {OBS_CARDS}",
             cards.len()
