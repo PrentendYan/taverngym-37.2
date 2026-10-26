@@ -408,7 +408,10 @@ impl Game {
                     .filter_map(|x| x.item.as_minion_mut())
                     .find(|m| m.eid == eid)
             });
-            if let Some(m) = m {
+            // fork: only while it is still that card's Golden form: a minion transformed in place
+            // meanwhile (Shrine of Evolution keeps the entity id) is another card now, and
+            // rewriting it would move its pool copy to the wrong species (card BI fuzz).
+            if let Some(m) = m.filter(|m| m.golden && db().normal_of(m.card) == card) {
                 m.card = card;
                 m.golden = false;
                 m.triple_reward = false;

@@ -444,3 +444,68 @@ fn record_log_does_not_change_the_game() {
         assert_eq!(without_log(&a), without_log(&b), "seed {seed}");
     }
 }
+
+/// Buy the first Tavern minion and play it; returns its entity id. It holds a pool copy.
+fn buy_and_play(g: &mut Game) -> u32 {
+    g.players[0].gold = 50;
+    let i = g.players[0]
+        .shop
+        .iter()
+        .position(|s| s.item.as_minion().is_some())
+        .unwrap();
+    g.apply(0, Action::Buy(i)).unwrap();
+    play_last(g, 0);
+    while g.players[0].pending.last().is_some() {
+        g.apply(0, Action::Choose(0)).unwrap();
+    }
+    g.players[0].board.last().unwrap().eid
+}
+
+fn pool_ok(g: &Game) -> bool {
+    let (held, initial) = taverngym::invariants::pool_balance(g);
+    held == initial && taverngym::invariants::pool_species_violations(g).is_empty()
+}
+
+#[test]
+fn golden_hammer_reverts_only_the_minion_it_made_golden() {
+    // Card BI fuzz (seeds 5839 / 5416 / 10097 / 14248): the minion made Golden is transformed
+    // (Shrine of Evolution keeps its entity id); at the next turn start the Hammer must not turn
+    // the new minion back into the old card.
+    let mut g = game(11_500);
+    let eid = buy_and_play(&mut g);
+    assert!(pool_ok(&g));
+    give(&mut g, 0, "BG24_Reward_719t");
+    cast_on(&mut g, 0, 0);
+    assert!(g.players[0].board[0].golden);
+    g.with_recruit(0, |c| {
+        taverngym::content::grant_trinket(c, 0, cid("BG32_MagicItem_400"))
+    });
+    let now = g.players[0].board[0].card;
+    assert_eq!(g.players[0].board[0].eid, eid, "transformed in place");
+    assert!(pool_ok(&g));
+    end_turn_all(&mut g);
+    let m = g.players[0].board.iter().find(|m| m.eid == eid).unwrap();
+    assert_eq!(m.card, now, "not turned back into the Hammer's minion");
+    assert!(pool_ok(&g));
+}
+
+#[test]
+fn kerrigan_morphs_only_a_zerg() {
+    // Card BI fuzz (seed 7849): the minion Kerrigan's pick was for is no longer a Zerg
+    // (transformed in place); the pick must not morph it.
+    let mut g = game(11_600);
+    let eid = buy_and_play(&mut g);
+    let before = g.players[0].board[0].card;
+    let power = cid("BG31_HERO_811p3");
+    g.set_hero_power(0, 0, power);
+    g.players[0].pending.clear();
+    g.players[0].powers[0].values = vec![eid as i32];
+    let ultra = g.with_recruit(0, |c| c.new_minion(0, cid("BG31_HERO_811t10")));
+    g.players[0].pending.push(Pending::Discover {
+        source: power,
+        options: vec![Item::Minion(ultra)],
+    });
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert_eq!(g.players[0].board[0].card, before);
+    assert!(pool_ok(&g));
+}

@@ -1088,7 +1088,13 @@ pub fn after_discover(
         "BG31_HERO_811p" | "BG31_HERO_811p2" | "BG31_HERO_811p3" => {
             take(c);
             let eid = c.power_mut(side, source).and_then(|h| h.values.pop());
-            if let Some(eid) = eid {
+            // fork: only a minion that is still a Zerg: one transformed in place since (Shrine of
+            // Evolution keeps the entity id) is another card, and morphing it would move its pool
+            // copy to the wrong species (card BI fuzz).
+            if let Some(eid) = eid
+                && c.find_any_mut(eid as EntityId)
+                    .is_some_and(|m| starcraft::is_zerg(m.card))
+            {
                 starcraft::morph(c, eid as EntityId, db().normal_of(card));
             }
         }
