@@ -2,10 +2,10 @@
 //! observation leaves out (card BE audit items 1/2/3/6/10/11/12/17/18).
 
 use serde_json::json;
-use taverngym::inject::game_from_json;
-use taverngym::obs_extra::{EXTRA_CARDS, EXTRA_F, extra_names, observe_extra};
-use taverngym::obs::observe;
 use taverngym::Game;
+use taverngym::inject::game_from_json;
+use taverngym::obs::observe;
+use taverngym::obs_extra::{EXTRA_CARDS, EXTRA_F, extra_names, observe_extra};
 
 fn at(name: &str) -> usize {
     extra_names()
@@ -70,7 +70,10 @@ fn opponents_follow_the_main_observation_order() {
     // Seen from seat 1, seat 0 is its last opponent slot (seat (1 + 7) % 8).
     let (f1, c1) = observe_extra(&g, 1);
     assert_eq!(f1[at("opp6_streak")], -0.4);
-    assert_eq!(c1[6 * 4 + 1], taverngym::cards::db().id("BG35_MagicItem_801").idx() as i32 + 1);
+    assert_eq!(
+        c1[6 * 4 + 1],
+        taverngym::cards::db().id("BG35_MagicItem_801").idx() as i32 + 1
+    );
 }
 
 #[test]

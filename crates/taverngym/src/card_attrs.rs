@@ -129,7 +129,11 @@ fn ext() -> &'static Ext {
             }
             vocab.push((f, vals));
         }
-        assert_eq!(col.len() + 1, EXT_F, "card_ext.json vocabulary != EXT_F - 1");
+        assert_eq!(
+            col.len() + 1,
+            EXT_F,
+            "card_ext.json vocabulary != EXT_F - 1"
+        );
         let mut cards = HashMap::new();
         for (id, e) in v["cards"].as_object().expect("cards") {
             let mut set = vec![];

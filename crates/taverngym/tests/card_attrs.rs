@@ -153,7 +153,12 @@ fn card_i_columns_match_the_table() {
                     .get(field)
                     .and_then(|x| x.as_array())
                     .is_some_and(|a| a.iter().any(|x| x == v));
-                assert_eq!(r[col(&format!("{field}={v}"))], want as u8 as f32, "{} {field}={v}", c.id);
+                assert_eq!(
+                    r[col(&format!("{field}={v}"))],
+                    want as u8 as f32,
+                    "{} {field}={v}",
+                    c.id
+                );
             }
         }
         // A golden card reads its normal card's row.
