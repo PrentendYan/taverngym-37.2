@@ -459,6 +459,9 @@ fn start_of_combat(ctx: &mut Ctx) {
             }
         }
     }
+    // Deaths settle at the end of the stage even with no Start of Combat minion (a minion at 0
+    // Health from an injected snapshot dies here).
+    ctx.resolve_deaths();
 }
 
 type HookEntry = (EntityId, crate::cards::CardId, bool, i32);
