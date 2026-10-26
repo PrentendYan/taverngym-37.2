@@ -230,3 +230,39 @@ fn marin_extra_lesser_on_turn_five_buttons_extra_greater_on_eight_and_nine_still
     assert_eq!(trinket_turns("BG32_HERO_002p"), [(6, L), (8, G), (9, G)]);
     assert_eq!(trinket_turns("TB_BaconShop_HP_035"), [(6, L), (9, G)]);
 }
+
+#[test]
+fn yshaarj_summon_that_works_from_hand_comes_twice() {
+    // 10-26 (user): Y'Shaarj's power summons a minion of your Tier and puts one in your hand; a
+    // Flighty Scout ("Start of Combat: if this is in your hand, summon a copy") then summons again
+    // from the hand: two on the board. Seeds are tried until the power picks a Scout.
+    let scout = cid("BG32_330");
+    let mut checked = 0;
+    for seed in 0..3000u64 {
+        let mut g = game(21_000 + seed);
+        g.cfg.record_log = true;
+        if !g.universe.contains(&scout) {
+            continue;
+        }
+        g.set_hero_power(0, 0, cid("TB_BaconShop_HP_103"));
+        g.players[0].powers[0].counter = 1; // used this turn
+        set_board(&mut g, 0, &[]);
+        set_board(&mut g, 1, &["BG35_155"]);
+        fight(&mut g);
+        let log = combat_log(&g);
+        let name = &db().get(scout).name;
+        if !log.iter().any(|l| l.contains(&format!("summons {name}"))) {
+            continue;
+        }
+        let summons = log
+            .iter()
+            .filter(|l| l.contains(&format!("summons {name}")))
+            .count();
+        assert_eq!(summons, 2, "seed {seed}: {log:?}");
+        checked += 1;
+        if checked == 3 {
+            return;
+        }
+    }
+    assert!(checked > 0, "the power never picked a Flighty Scout");
+}
