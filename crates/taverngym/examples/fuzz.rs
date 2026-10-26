@@ -52,6 +52,8 @@ fn run(seed: u64, cfg: &RulesConfig, t: &mut Tally) {
             legal[rng.below(legal.len())]
         };
         let pending = format!("{:?}", g.players[p].pending.last());
+        // fork: Hero Power uses are checked against the allowance at the time of use (card BB).
+        let (powers_before, turn_before) = (invariants::hero_power_limits(&g, p), g.turn);
         if let Err(e) = g.apply_index(p, a) {
             note(
                 &g,
@@ -61,7 +63,13 @@ fn run(seed: u64, cfg: &RulesConfig, t: &mut Tally) {
             break;
         }
         t.actions += 1;
-        let bad = invariants::check(&g);
+        let mut bad = invariants::check(&g);
+        bad.extend(invariants::check_hero_power_use(
+            &powers_before,
+            turn_before,
+            &g,
+            p,
+        ));
         if !bad.is_empty() {
             note(
                 &g,

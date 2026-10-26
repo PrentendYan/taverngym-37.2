@@ -1,9 +1,10 @@
 //! State invariants for fuzzing and tests. Not used on the RL hot path.
 
-use crate::cards::db;
+use crate::cards::{CardId, db};
 use crate::engine::Game;
 use crate::script::{flag, script};
 use crate::state::{Item, Pending, Player};
+use crate::types::PlayerId;
 
 /// Structural checks that must hold between any two actions. Returns the violations.
 pub fn check(g: &Game) -> Vec<String> {
@@ -141,29 +142,58 @@ fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
     if p.upgrade_cost < 0 {
         bad.push(format!("p{who}: upgrade cost {}", p.upgrade_cost));
     }
-    // AH 7: a Hero Power is used at most its uses per turn, plus Sous Chef (Buddy, golden: 2)
-    // and Sous Chef Sticker, the extra uses `Game::can_hero_power` allows.
-    let extra: u32 = p
+}
+
+/// Each Hero Power slot of player `p` now: (card, uses this turn, uses allowed this turn). The
+/// allowance is the script's uses plus the extra uses `Game::can_hero_power` grants (Sous Chef
+/// Buddy on the board, golden: 2; Sous Chef Sticker); None for a passive power.
+pub fn hero_power_limits(g: &Game, p: PlayerId) -> Vec<(CardId, u32, Option<u32>)> {
+    let pl = &g.players[p];
+    let extra: u32 = pl
         .board
         .iter()
         .filter(|m| m.is_card_id(crate::cardid!("BG21_HERO_020_Buddy")))
         .map(|m| if m.golden { 2 } else { 1 })
         .sum::<u32>()
-        + p.trinket_count(crate::cardid!("BG35_MagicItem_801"));
-    for h in &p.powers {
-        if let Some(s) = script(h.card)
-            && s.hero_power.is_some()
-            && !s.has_flag(flag::PASSIVE)
-            && h.uses_turn > s.hero_power_uses + extra
+        + pl.trinket_count(crate::cardid!("BG35_MagicItem_801"));
+    pl.powers
+        .iter()
+        .map(|h| {
+            let limit = script(h.card)
+                .filter(|s| s.hero_power.is_some() && !s.has_flag(flag::PASSIVE))
+                .map(|s| s.hero_power_uses + extra);
+            (h.card, h.uses_turn, limit)
+        })
+        .collect()
+}
+
+/// fork: AH 7 as a step check (card BB; a state alone cannot decide it, card BC fuzz seed 733): a
+/// Hero Power whose uses this turn went up during one action of `p` was under its allowance just
+/// before (`before` = `hero_power_limits` then, same turn). The extra uses count when the power
+/// is used: a Sous Chef that leaves the board afterwards does not make that use illegal.
+pub fn check_hero_power_use(
+    before: &[(CardId, u32, Option<u32>)],
+    turn_before: u32,
+    g: &Game,
+    p: PlayerId,
+) -> Vec<String> {
+    if g.turn != turn_before {
+        return vec![];
+    }
+    let mut bad = vec![];
+    for ((card, uses, limit), h) in before.iter().zip(&g.players[p].powers) {
+        if h.card == *card
+            && h.uses_turn > *uses
+            && let Some(limit) = limit
+            && *uses >= *limit
         {
             bad.push(format!(
-                "p{who}: Hero Power used {} times this turn ({}, limit {})",
-                h.uses_turn,
-                db().get(h.card).id,
-                s.hero_power_uses + extra
+                "p{p}: Hero Power used again at {uses} uses of {limit} this turn ({})",
+                db().get(*card).id
             ));
         }
     }
+    bad
 }
 
 /// Pool copies: (copies in the pool and in every living player's zones, copies the lobby
