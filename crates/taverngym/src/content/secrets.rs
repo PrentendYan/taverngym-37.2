@@ -263,11 +263,14 @@ fn secret_on_death() -> Script {
             if id == "TB_Bacon_Secrets_11" && c.cs[me.side].dead.len() != 2 {
                 return;
             }
+            if matches!(id, "TB_Bacon_Secrets_10" | "TB_Bacon_Secrets_10b") {
+                redeem(c, me, eid, card);
+                return;
+            }
             if !c.use_secret(me.side, me.card) {
                 return;
             }
-            let rec = c.dead_record(me.side, eid).map(|d| (d.atk, d.max_hp));
-            // Redemption revives in the dead minion's slot.
+            // A revived minion comes back in its slot.
             let slot = c
                 .dead_record(me.side, eid)
                 .map_or(usize::MAX, |d| d.pos)
@@ -286,20 +289,8 @@ fn secret_on_death() -> Script {
                         c.buff(t, 3, 2);
                     }
                 }
-                "TB_Bacon_Secrets_10" | "TB_Bacon_Secrets_11" => {
+                "TB_Bacon_Secrets_11" => {
                     let mut m = c.new_minion(me.side, card);
-                    if id == "TB_Bacon_Secrets_10" {
-                        // 1 Health under the continuous Health bonuses.
-                        m.hp = 1i32.saturating_add(m.pbonus_hp.max(0)).min(m.max_hp);
-                    }
-                    m.combat_only = true;
-                    c.summon(me.side, slot, m);
-                }
-                "TB_Bacon_Secrets_10b" => {
-                    let mut m = c.new_minion(me.side, card);
-                    if let Some((a, h)) = rec {
-                        m.set_stats(a, h);
-                    }
                     m.combat_only = true;
                     c.summon(me.side, slot, m);
                 }
@@ -309,4 +300,34 @@ fn secret_on_death() -> Script {
         listens: ev::DIED,
         ..E
     }
+}
+
+/// Redemption: queued at the death, it brings the minion back after the Deathrattles and Reborn
+/// (`SpaceReq::Redeem`). It goes to the first (left-most) friendly minion that dies and is used
+/// up only when it summons.
+fn redeem(c: &mut Ctx, me: Me, eid: EntityId, card: CardId) {
+    let queued = c.cs[me.side]
+        .waiting
+        .iter()
+        .any(|r| matches!(r, crate::engine::SpaceReq::Redeem(_, _, _, s) if *s == me.card));
+    let in_play = c
+        .player_ref(me.side)
+        .is_some_and(|p| p.secrets.contains(&me.card));
+    if queued || !in_play {
+        return;
+    }
+    let Some((atk, max_hp, pos)) = c.dead_record(me.side, eid).map(|d| (d.atk, d.max_hp, d.pos))
+    else {
+        return;
+    };
+    let mut m = c.new_minion(me.side, card);
+    if db().get(me.card).id.ends_with('b') {
+        m.set_stats(atk, max_hp);
+    } else {
+        // 1 Health under the continuous Health bonuses.
+        m.hp = 1i32.saturating_add(m.pbonus_hp.max(0)).min(m.max_hp);
+    }
+    m.combat_only = true;
+    let right = c.boards[me.side].get(pos).map_or(0, |x| x.eid);
+    c.when_space(me.side, crate::engine::SpaceReq::Redeem(m, right, pos, me.card));
 }

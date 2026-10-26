@@ -102,3 +102,66 @@ fn genn_bans_reinvigorating_light() {
     g.players[0].hero = Some(cid("BG35_HERO_001"));
     assert!(!g.trinket_eligible(0, light));
 }
+
+const REDEMPTION: &str = "TB_Bacon_Secrets_10";
+const SEWER_RAT: &str = "BG19_010"; // Deathrattle: summon a Half-Shell
+
+fn ids(c: &Ctx, side: usize) -> Vec<String> {
+    c.boards[side]
+        .iter()
+        .map(|m| db().get(m.card).id.clone())
+        .collect()
+}
+
+#[test]
+fn redemption_comes_after_deathrattle_and_reborn() {
+    // Deathrattle, then Reborn, then Redemption, all where the minion stood.
+    let mut g = game(10_500);
+    set_board(&mut g, 0, &["BG36_345", SEWER_RAT, "BG35_155"]);
+    g.players[0].board[1].give(Kw::REBORN);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let rat = c.boards[0][1].eid;
+    c.destroy(rat);
+    c.resolve_deaths();
+    let b = ids(&c, 0);
+    assert_eq!(b.len(), 5, "{b:?}");
+    assert_eq!([&b[0], &b[2], &b[3], &b[4]], ["BG36_345", SEWER_RAT, SEWER_RAT, "BG35_155"]);
+    assert_ne!(b[1], SEWER_RAT, "the Deathrattle's summon is left of both: {b:?}");
+    assert!(!c.boards[0][2].has(Kw::REBORN) && !c.boards[0][3].has(Kw::REBORN));
+    drop(c);
+    assert!(g.players[0].secrets.is_empty());
+    // One slot short: the Deathrattle and Reborn get it, Redemption doesn't trigger (kept).
+    let mut g = game(10_501);
+    let mut board = vec![SEWER_RAT];
+    board.extend(["BG35_155"; 5]);
+    set_board(&mut g, 0, &board);
+    g.players[0].board[0].give(Kw::REBORN);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let rat = c.boards[0][0].eid;
+    c.destroy(rat);
+    c.resolve_deaths();
+    let b = ids(&c, 0);
+    assert_eq!(b.len(), 7, "{b:?}");
+    assert_eq!(b[1], SEWER_RAT, "Reborn right of the Half-Shell: {b:?}");
+    drop(c);
+    assert_eq!(g.players[0].secrets, vec![cid(REDEMPTION)]);
+}
+
+#[test]
+fn redemption_goes_to_the_leftmost_of_simultaneous_deaths() {
+    let mut g = game(10_600);
+    set_board(&mut g, 0, &["BG36_345", "BG35_155"]);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let both: Vec<_> = c.boards[0].iter().map(|m| m.eid).collect();
+    for e in both {
+        c.destroy(e);
+    }
+    c.resolve_deaths();
+    assert_eq!(ids(&c, 0), ["BG36_345"]);
+}
