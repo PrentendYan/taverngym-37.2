@@ -983,6 +983,10 @@ pub struct Player {
     /// The next trinket offer is Lesser (Mysterious Orb).
     #[serde(default)]
     pub next_trinket_lesser: bool,
+    /// The trinket offer being made is the hero's extra one (Marin's Turn 5, Buttons' Turn 8).
+    // fork: new field, set by `heroes::trinket_turn` only while it makes that offer.
+    #[serde(default)]
+    pub hero_trinket_offer: bool,
     /// The discounted "pivot" options of the current regular trinket offer: of the top-most paid
     /// offer when two are open at once.
     #[serde(default)]
@@ -1103,6 +1107,7 @@ impl Player {
             greater_turn: 0,
             greater_offered: false,
             next_trinket_lesser: false,
+            hero_trinket_offer: false,
             trinket_pivots: Vec::new(),
             trinket_pivot_stack: Vec::new(),
             mishmash_seen: None,

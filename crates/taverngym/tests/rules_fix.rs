@@ -1,0 +1,296 @@
+//! Rules the fork follows where the user's rulings differ from upstream (branch `rules-fix`).
+
+mod common;
+use common::*;
+
+/// Every log line of the last simulated combat (needs `record_log`).
+fn combat_log(g: &Game) -> Vec<String> {
+    g.last_frames.iter().flat_map(|f| f.log.clone()).collect()
+}
+
+/// Which side's minion made the first attack of the last simulated combat.
+fn first_attack_side(g: &Game) -> Option<char> {
+    combat_log(g)
+        .iter()
+        .find(|l| l.contains(" attacks "))
+        .and_then(|l| l.split("'s ").next())
+        .and_then(|w| w.chars().last())
+}
+
+#[test]
+fn first_attacker_ignores_tavern_tier() {
+    // Same number of minions: random, whatever the Tavern Tiers are.
+    let mut seen = [0; 2];
+    for seed in 0..60 {
+        let mut g = game(10_000 + seed);
+        g.cfg.record_log = true;
+        g.players[0].tier = 6;
+        g.players[1].tier = 1;
+        set_board(&mut g, 0, &["BG36_345"]);
+        set_board(&mut g, 1, &["BG36_345"]);
+        fight(&mut g);
+        match first_attack_side(&g) {
+            Some('0') => seen[0] += 1,
+            Some('1') => seen[1] += 1,
+            other => panic!("no first attack: {other:?}"),
+        }
+    }
+    assert!(
+        seen[0] > 0 && seen[1] > 0,
+        "both sides go first sometimes: {seen:?}"
+    );
+}
+
+#[test]
+fn minion_start_of_combat_alternates_sides() {
+    // p0 has more minions, so it goes first: p0's 1st, p1's 1st, p0's 2nd, p1's 2nd, p0's 3rd.
+    // A minion without Start of Combat takes no turn. (Hopebringer: Start of Combat buff.)
+    let mut g = game(10_100);
+    g.cfg.record_log = true;
+    set_board(
+        &mut g,
+        0,
+        &["BG36_364", "BG36_345", "BG36_364", "BG36_364", "BG36_345"],
+    );
+    set_board(&mut g, 1, &["BG36_364", "BG36_364"]);
+    fight(&mut g);
+    let order: Vec<String> = combat_log(&g)
+        .iter()
+        .filter(|l| l.contains(" Start of Combat: "))
+        .map(|l| l.split_whitespace().nth(1).unwrap().to_string())
+        .collect();
+    assert_eq!(order, ["p0", "p1", "p0", "p1", "p0"]);
+}
+
+#[test]
+fn unaffordable_trinket_costs_the_gold_you_have() {
+    // A paid offer with too little Gold for every option still opens; each option costs
+    // min(price, Gold).
+    use taverngym::cards::CardKind;
+    let mut g = game(10_200);
+    g.turn = 6;
+    g.players[0].gold = 1;
+    g.offer_trinkets(0, CardKind::TrinketLesser);
+    let Some(Pending::Trinket { options, .. }) = g.players[0].pending.last().cloned() else {
+        panic!("the offer opens")
+    };
+    let i = (0..options.len())
+        .max_by_key(|i| g.trinket_price(0, options[*i]))
+        .unwrap();
+    let t = options[i];
+    assert!(g.trinket_price(0, t) > 1, "list price above the Gold");
+    assert!((0..options.len()).all(|i| g.option_legal(0, i)));
+    g.apply(0, Action::Choose(i)).unwrap();
+    assert_eq!(g.players[0].gold, 0);
+    assert!(g.players[0].has_trinket_id(t));
+}
+
+#[test]
+fn marin_and_buttons_ban_only_in_their_extra_offer() {
+    // Souvenir Stand / Trip Vouchers / Ornate Clock: out of Marin's Turn 5 and Buttons' Turn 8
+    // offers, offered as usual in the regular ones.
+    for hero in ["BG30_HERO_304", "BG32_HERO_002"] {
+        for id in [
+            "BG30_MagicItem_888",
+            "BG30_MagicItem_891",
+            "BG32_MagicItem_271",
+        ] {
+            let mut g = game(10_300);
+            g.players[0].hero = Some(cid(hero));
+            g.players[1].hero = Some(cid(hero));
+            g.players[1].hero_trinket_offer = true;
+            assert!(g.trinket_eligible(0, cid(id)), "{hero} {id}: regular offer");
+            assert!(
+                !g.trinket_eligible(1, cid(id)),
+                "{hero} {id}: hero's extra offer"
+            );
+        }
+    }
+}
+
+#[test]
+fn genn_bans_reinvigorating_light() {
+    let mut g = game(10_400);
+    let light = cid("BG36_MagicItem_411");
+    assert!(g.trinket_eligible(0, light));
+    g.players[0].hero = Some(cid("BG35_HERO_001"));
+    assert!(!g.trinket_eligible(0, light));
+}
+
+const REDEMPTION: &str = "TB_Bacon_Secrets_10";
+const SEWER_RAT: &str = "BG19_010"; // Deathrattle: summon a Half-Shell
+
+fn ids(c: &Ctx, side: usize) -> Vec<String> {
+    c.boards[side]
+        .iter()
+        .map(|m| db().get(m.card).id.clone())
+        .collect()
+}
+
+#[test]
+fn redemption_comes_after_deathrattle_and_reborn() {
+    // Deathrattle, then Reborn, then Redemption, all where the minion stood.
+    let mut g = game(10_500);
+    set_board(&mut g, 0, &["BG36_345", SEWER_RAT, "BG35_155"]);
+    g.players[0].board[1].give(Kw::REBORN);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let rat = c.boards[0][1].eid;
+    c.destroy(rat);
+    c.resolve_deaths();
+    let b = ids(&c, 0);
+    assert_eq!(b.len(), 5, "{b:?}");
+    assert_eq!(
+        [&b[0], &b[2], &b[3], &b[4]],
+        ["BG36_345", SEWER_RAT, SEWER_RAT, "BG35_155"]
+    );
+    assert_ne!(
+        b[1], SEWER_RAT,
+        "the Deathrattle's summon is left of both: {b:?}"
+    );
+    assert!(!c.boards[0][2].has(Kw::REBORN) && !c.boards[0][3].has(Kw::REBORN));
+    drop(c);
+    assert!(g.players[0].secrets.is_empty());
+    // One slot short: the Deathrattle and Reborn get it, Redemption doesn't trigger (kept).
+    let mut g = game(10_501);
+    let mut board = vec![SEWER_RAT];
+    board.extend(["BG35_155"; 5]);
+    set_board(&mut g, 0, &board);
+    g.players[0].board[0].give(Kw::REBORN);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let rat = c.boards[0][0].eid;
+    c.destroy(rat);
+    c.resolve_deaths();
+    let b = ids(&c, 0);
+    assert_eq!(b.len(), 7, "{b:?}");
+    assert_eq!(b[1], SEWER_RAT, "Reborn right of the Half-Shell: {b:?}");
+    drop(c);
+    assert_eq!(g.players[0].secrets, vec![cid(REDEMPTION)]);
+}
+
+#[test]
+fn redemption_goes_to_the_leftmost_of_simultaneous_deaths() {
+    let mut g = game(10_600);
+    set_board(&mut g, 0, &["BG36_345", "BG35_155"]);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let both: Vec<_> = c.boards[0].iter().map(|m| m.eid).collect();
+    for e in both {
+        c.destroy(e);
+    }
+    c.resolve_deaths();
+    assert_eq!(ids(&c, 0), ["BG36_345"]);
+}
+
+#[test]
+fn summoning_secret_waits_on_a_full_board() {
+    // Venomstrike Trap with 7 minions: no trigger, the Secret is kept. With 6 it fires.
+    for (n, fires) in [(7, false), (6, true)] {
+        let mut g = game(10_700);
+        set_board(&mut g, 0, &vec!["BG35_155"; n]);
+        set_board(&mut g, 1, &["BG36_345"]);
+        g.players[0].secrets.push(cid("TB_Bacon_Secrets_01"));
+        let mut c = combat_ctx(&mut g);
+        let (a, d) = (c.boards[1][0].eid, c.boards[0][0].eid);
+        taverngym::combat::do_attack(&mut c, 1, a, d);
+        assert_eq!(c.boards[0].len(), 7, "n = {n}");
+        drop(c);
+        assert_eq!(g.players[0].secrets.is_empty(), fires, "n = {n}");
+    }
+    // Redemption: the Deathrattle fills the board again first.
+    let mut g = game(10_701);
+    let mut board = vec![SEWER_RAT];
+    board.extend(["BG35_155"; 6]);
+    set_board(&mut g, 0, &board);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let rat = c.boards[0][0].eid;
+    c.destroy(rat);
+    c.resolve_deaths();
+    assert_eq!(c.boards[0].len(), 7);
+    assert!(!ids(&c, 0).contains(&SEWER_RAT.to_string()));
+    drop(c);
+    assert_eq!(g.players[0].secrets, vec![cid(REDEMPTION)]);
+}
+
+/// Who ran each Start of Combat of the last simulated combat, in order ("p0" / "p1").
+fn soc_order(g: &Game) -> Vec<String> {
+    combat_log(g)
+        .iter()
+        .filter(|l| l.contains(" Start of Combat: "))
+        .map(|l| l.split_whitespace().nth(1).unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn illidan_second_attack_only_by_the_original_right_most() {
+    // Left- and right-most get +2/+1, the left-most attacks, then the original right-most.
+    let mut g = game(10_800);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_069"));
+    set_board(&mut g, 0, &["BG36_345", "BG35_155", "BG36_345"]);
+    set_board(&mut g, 1, &["BG35_155"]);
+    fight(&mut g);
+    let log = combat_log(&g);
+    let soc_attacks: Vec<&String> = log
+        .iter()
+        .skip_while(|l| !l.contains("Start of Combat: "))
+        .filter(|l| l.contains(" attacks "))
+        .take(2)
+        .collect();
+    assert_eq!(soc_attacks.len(), 2, "{log:?}");
+    assert!(
+        soc_attacks.iter().all(|l| l.contains("p0's")),
+        "{soc_attacks:?}"
+    );
+    // One minion: +2/+1 once and one attack.
+    let mut g = game(10_801);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_069"));
+    set_board(&mut g, 0, &["BG36_345"]);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.simulate_combat(0, Some(1), None);
+    // 3/3 + 2/1 = 5/4 attacks the enemy 3/3 once and wins at 5/1.
+    let last = g.last_frames.last().unwrap();
+    assert_eq!((last.boards[0][0].atk, last.boards[0][0].hp), (5, 1));
+}
+
+#[test]
+fn hero_powers_start_of_combat_by_kind_then_side() {
+    // Bru'kan, then Al'Akir, then Illidan, whichever side attacks first (p0 has more minions).
+    let mut g = game(10_900);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_069")); // Illidan
+    g.set_hero_power(1, 0, cid("TB_BaconShop_HP_086")); // Al'Akir
+    set_board(&mut g, 0, &["BG35_155", "BG35_155"]);
+    set_board(&mut g, 1, &["BG35_155"]);
+    fight(&mut g);
+    assert_eq!(soc_order(&g), ["p1", "p0"]);
+    let mut g = game(10_901);
+    g.cfg.record_log = true;
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_086")); // Al'Akir
+    g.set_hero_power(1, 0, cid("BG22_HERO_001p")); // Bru'kan, Fire chosen
+    g.players[1].powers[0].counter = 2;
+    set_board(&mut g, 0, &["BG35_155", "BG35_155"]);
+    set_board(&mut g, 1, &["BG35_155"]);
+    fight(&mut g);
+    assert_eq!(soc_order(&g), ["p1", "p0"]);
+}
+
+#[test]
+fn cariel_stops_offering_more_minions_at_seven() {
+    // Conviction already buffs 7 minions: only +1 Attack / +1 Health are offered.
+    for (more, options) in [(5, 3), (6, 2)] {
+        let mut g = game(11_000 + more as u64);
+        g.set_hero_power(0, 0, cid("BG21_HERO_000p"));
+        g.players[0].powers[0].values = vec![more, 0, 0];
+        end_turn_all(&mut g);
+        let top = g.players[0].pending.last().expect("the improvement choice");
+        assert_eq!(top.len(), options, "{} minions", more + 1);
+    }
+}

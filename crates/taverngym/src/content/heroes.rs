@@ -421,7 +421,12 @@ fn trinket_turn(c: &mut Ctx, me: Me, turn: u32, kind: crate::cards::CardKind) {
     if c.g.turn == turn
         && let Some(p) = c.owner[me.side]
     {
-        c.board_home(me.side, |c| c.g.offer_trinkets(p, kind));
+        // fork: the offer is flagged as the hero's extra one (`offer_rule`).
+        c.board_home(me.side, |c| {
+            c.g.players[p].hero_trinket_offer = true;
+            c.g.offer_trinkets(p, kind);
+            c.g.players[p].hero_trinket_offer = false;
+        });
     }
 }
 

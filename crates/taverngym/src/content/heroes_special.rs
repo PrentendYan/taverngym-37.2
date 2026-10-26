@@ -205,8 +205,12 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 }),
                 start_of_turn: Some(|c, me| {
                     if c.g.turn > 1 {
+                        // fork: once Conviction buffs 7 minions, "+1 minion" is no longer
+                        // offered and nothing replaces it (user ruling 10-26).
+                        let full = cariel(c, me).0 >= 7;
                         let options = CARIEL_UPGRADES
                             .iter()
+                            .filter(|u| !(full && **u == "BG21_HERO_000p_t1"))
                             .map(|u| Item::spell(cid(u)))
                             .collect();
                         c.offer_discover(me.side, me.card, options);

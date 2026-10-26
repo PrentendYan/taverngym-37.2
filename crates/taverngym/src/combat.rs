@@ -313,14 +313,11 @@ fn restore_visible_combat_memory(ctx: &mut Ctx) {
     }
 }
 
-/// More minions attacks first; on a tie the higher Tavern Tier; then random.
+/// More minions attacks first; on a tie random (the Tavern Tier plays no part).
 fn first_attacker(ctx: &mut Ctx) -> Side {
     let (a, b) = (ctx.boards[0].len(), ctx.boards[1].len());
-    let (ta, tb) = (ctx.cs[0].tier, ctx.cs[1].tier);
     if a != b {
         usize::from(b > a)
-    } else if ta != tb {
-        usize::from(tb > ta)
     } else {
         ctx.g.rng.below(2)
     }
@@ -358,23 +355,26 @@ fn start_of_combat(ctx: &mut Ctx) {
             }
         }
     }
-    for s in order {
-        let powers: Vec<_> = ctx
-            .player_ref(s)
-            .map(|p| p.power_cards().collect())
-            .unwrap_or_default();
-        for hp in powers {
-            let Some(fx) = script(hp).and_then(|sc| sc.start_of_combat) else {
-                continue;
-            };
-            let who = ctx.who(s);
-            let name = &crate::cards::db().get(hp).name;
-            ctx.g.log(|| format!("{who} Start of Combat: {name}"));
-            let prev_src = ctx.src.replace(hp);
-            fx(ctx, me0(s, hp));
-            ctx.src = prev_src;
-            ctx.resolve_deaths();
+    // fork: Hero Powers go by kind first (Bru'kan, Al'Akir, Illidan, then the rest), each kind
+    // the first attacker's side first (user ruling 10-26); upstream ran each side as a block.
+    let mut powers: Vec<(u8, usize, Side, crate::cards::CardId)> = Vec::new();
+    for (k, s) in order.into_iter().enumerate() {
+        if let Some(p) = ctx.player_ref(s) {
+            powers.extend(p.power_cards().map(|hp| (power_rank(hp), k, s, hp)));
         }
+    }
+    powers.sort_by_key(|x| (x.0, x.1));
+    for (_, _, s, hp) in powers {
+        let Some(fx) = script(hp).and_then(|sc| sc.start_of_combat) else {
+            continue;
+        };
+        let who = ctx.who(s);
+        let name = &crate::cards::db().get(hp).name;
+        ctx.g.log(|| format!("{who} Start of Combat: {name}"));
+        let prev_src = ctx.src.replace(hp);
+        fx(ctx, me0(s, hp));
+        ctx.src = prev_src;
+        ctx.resolve_deaths();
     }
     // Player effects with Start of Combat ("Start of Combat:" Tavern spells). NEXT_COMBAT
     // effects run once per stack and are used up; others run once with `data` = stacks.
@@ -451,10 +451,48 @@ fn start_of_combat(ctx: &mut Ctx) {
     // Both sides' minions are taken before either side's stage runs: a minion that comes
     // onto the second side's board during the first side's stage (a Reborn after Start of
     // Combat damage) is "summoned during the minions' stage" too, whichever side it is on.
-    let stage = order.map(|s| ctx.board_hook_snapshot(s));
-    for (s, minions) in order.into_iter().zip(stage) {
-        ctx.run_board_hook_on(s, minions, |sc| sc.start_of_combat, 1, "Start of Combat");
-        ctx.resolve_deaths();
+    // The sides take turns, one minion each, left to right: the first attacker's first minion
+    // with a Start of Combat, the other side's first, the first attacker's second...
+    let stage = order.map(|s| start_of_combat_minions(ctx.board_hook_snapshot(s)));
+    for i in 0..stage[0].len().max(stage[1].len()) {
+        for (s, minions) in order.into_iter().zip(&stage) {
+            if let Some(m) = minions.get(i) {
+                ctx.run_board_hook_on(s, m.clone(), |sc| sc.start_of_combat, 1, "Start of Combat");
+                ctx.resolve_deaths();
+            }
+        }
+    }
+    // Deaths settle at the end of the stage even with no Start of Combat minion (a minion at 0
+    // Health from an injected snapshot dies here).
+    ctx.resolve_deaths();
+}
+
+type HookEntry = (EntityId, crate::cards::CardId, bool, i32);
+
+/// A board-hook snapshot split per minion (the minion, then its attachments), keeping the minions
+/// that have a Start of Combat on themselves or an attachment.
+fn start_of_combat_minions(snapshot: Vec<HookEntry>) -> Vec<Vec<HookEntry>> {
+    let mut out: Vec<Vec<HookEntry>> = Vec::new();
+    for e in snapshot {
+        match out.last_mut() {
+            Some(m) if m[0].0 == e.0 => m.push(e),
+            _ => out.push(vec![e]),
+        }
+    }
+    out.retain(|m| {
+        m.iter()
+            .any(|e| script(e.1).is_some_and(|sc| sc.start_of_combat.is_some()))
+    });
+    out
+}
+
+/// Start of Combat order of a Hero Power among the kinds the user ruled on.
+fn power_rank(hp: crate::cards::CardId) -> u8 {
+    match crate::cards::db().get(hp).id.as_str() {
+        "BG22_HERO_001p" => 0,      // Bru'kan
+        "TB_BaconShop_HP_086" => 1, // Al'Akir
+        "TB_BaconShop_HP_069" => 2, // Illidan
+        _ => 3,
     }
 }
 
