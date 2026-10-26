@@ -37,3 +37,20 @@ fn first_attacker_ignores_tavern_tier() {
     }
     assert!(seen[0] > 0 && seen[1] > 0, "both sides go first sometimes: {seen:?}");
 }
+
+#[test]
+fn minion_start_of_combat_alternates_sides() {
+    // p0 has more minions, so it goes first: p0's 1st, p1's 1st, p0's 2nd, p1's 2nd, p0's 3rd.
+    // A minion without Start of Combat takes no turn. (Hopebringer: Start of Combat buff.)
+    let mut g = game(10_100);
+    g.cfg.record_log = true;
+    set_board(&mut g, 0, &["BG36_364", "BG36_345", "BG36_364", "BG36_364", "BG36_345"]);
+    set_board(&mut g, 1, &["BG36_364", "BG36_364"]);
+    fight(&mut g);
+    let order: Vec<String> = combat_log(&g)
+        .iter()
+        .filter(|l| l.contains(" Start of Combat: "))
+        .map(|l| l.split_whitespace().nth(1).unwrap().to_string())
+        .collect();
+    assert_eq!(order, ["p0", "p1", "p0", "p1", "p0"]);
+}

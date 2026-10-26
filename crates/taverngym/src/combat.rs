@@ -448,11 +448,36 @@ fn start_of_combat(ctx: &mut Ctx) {
     // Both sides' minions are taken before either side's stage runs: a minion that comes
     // onto the second side's board during the first side's stage (a Reborn after Start of
     // Combat damage) is "summoned during the minions' stage" too, whichever side it is on.
-    let stage = order.map(|s| ctx.board_hook_snapshot(s));
-    for (s, minions) in order.into_iter().zip(stage) {
-        ctx.run_board_hook_on(s, minions, |sc| sc.start_of_combat, 1, "Start of Combat");
-        ctx.resolve_deaths();
+    // The sides take turns, one minion each, left to right: the first attacker's first minion
+    // with a Start of Combat, the other side's first, the first attacker's second...
+    let stage = order.map(|s| start_of_combat_minions(ctx.board_hook_snapshot(s)));
+    for i in 0..stage[0].len().max(stage[1].len()) {
+        for (s, minions) in order.into_iter().zip(&stage) {
+            if let Some(m) = minions.get(i) {
+                ctx.run_board_hook_on(s, m.clone(), |sc| sc.start_of_combat, 1, "Start of Combat");
+                ctx.resolve_deaths();
+            }
+        }
     }
+}
+
+type HookEntry = (EntityId, crate::cards::CardId, bool, i32);
+
+/// A board-hook snapshot split per minion (the minion, then its attachments), keeping the minions
+/// that have a Start of Combat on themselves or an attachment.
+fn start_of_combat_minions(snapshot: Vec<HookEntry>) -> Vec<Vec<HookEntry>> {
+    let mut out: Vec<Vec<HookEntry>> = Vec::new();
+    for e in snapshot {
+        match out.last_mut() {
+            Some(m) if m[0].0 == e.0 => m.push(e),
+            _ => out.push(vec![e]),
+        }
+    }
+    out.retain(|m| {
+        m.iter()
+            .any(|e| script(e.1).is_some_and(|sc| sc.start_of_combat.is_some()))
+    });
+    out
 }
 
 fn me0(side: Side, card: crate::cards::CardId) -> Me {
