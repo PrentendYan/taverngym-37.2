@@ -2988,13 +2988,17 @@ impl<'g> Ctx<'g> {
                             .filter(|(_, m)| m.alive())
                             .map(|(i, m)| (i, if by_health { m.hp } else { m.atk } as i64))
                             .collect();
-                        let best = self.pick_max(keyed).map(|i| self.boards[s][i].clone());
-                        if let Some(mut copy) = best {
+                        let best = self.pick_max(keyed).map(|i| (i, self.boards[s][i].clone()));
+                        if let Some((i, mut copy)) = best {
                             copy.eid = self.g.alloc_eid();
                             copy.combat_only = true;
                             copy.pool_copies = 0;
                             copy.attacked = false;
-                            self.summon(s, pos, copy);
+                            // fork: Stormpike Strength (by Health): the copy goes right next to the
+                            // minion it copies (user ruling 10-26); upstream put it at the far
+                            // right. The highest-Attack form keeps the far right (not ruled on).
+                            let at = if by_health { i + 1 } else { pos };
+                            self.summon(s, at, copy);
                         }
                     }
                     SpaceReq::AttackNow(m) => {

@@ -266,3 +266,68 @@ fn yshaarj_summon_that_works_from_hand_comes_twice() {
     }
     assert!(checked > 0, "the power never picked a Flighty Scout");
 }
+
+/// p0's board from (card, attack, health) and a combat context.
+fn board(g: &mut Game, spec: &[(&str, i32, i32)]) {
+    let ids: Vec<&str> = spec.iter().map(|x| x.0).collect();
+    set_board(g, 0, &ids);
+    for (m, x) in g.players[0].board.iter_mut().zip(spec) {
+        m.atk = x.1;
+        m.max_hp = x.2;
+        m.hp = x.2;
+    }
+    set_board(g, 1, &["BG36_345"]);
+}
+
+fn stats_of(c: &Ctx) -> Vec<(i32, i32)> {
+    c.boards[0].iter().map(|m| (m.atk, m.hp)).collect()
+}
+
+#[test]
+fn stormpike_copy_goes_right_of_the_highest_health_minion() {
+    // 10-26 (user): right next to the copied minion.
+    let mut g = game(21_100);
+    board(
+        &mut g,
+        &[("BG36_345", 3, 3), ("BG36_345", 2, 9), ("BG36_345", 3, 3)],
+    );
+    let mut c = combat_ctx(&mut g);
+    c.when_space(
+        0,
+        taverngym::engine::SpaceReq::CopyHighest { by_health: true },
+    );
+    assert_eq!(stats_of(&c), [(3, 3), (2, 9), (2, 9), (3, 3)]);
+}
+
+#[test]
+fn stormpike_waiting_copy_takes_the_highest_health_minion_when_space_comes() {
+    // 10-26 (user): full board, the highest-Health minion is hurt while the copy waits; the copy
+    // is of whichever minion has the most Health when a slot frees, right of it.
+    let mut g = game(21_200);
+    board(
+        &mut g,
+        &[
+            ("BG36_345", 1, 1),
+            ("BG36_345", 2, 9),
+            ("BG36_345", 3, 3),
+            ("BG36_345", 4, 7),
+            ("BG36_345", 3, 3),
+            ("BG36_345", 3, 3),
+            ("BG36_345", 3, 3),
+        ],
+    );
+    let mut c = combat_ctx(&mut g);
+    c.when_space(
+        0,
+        taverngym::engine::SpaceReq::CopyHighest { by_health: true },
+    );
+    assert_eq!(c.boards[0].len(), 7, "full: it waits");
+    c.boards[0][1].hp = 2; // the 2/9 is hurt: the 4/7 has the most Health now
+    let first = c.boards[0][0].eid;
+    c.destroy(first);
+    c.resolve_deaths();
+    assert_eq!(
+        stats_of(&c),
+        [(2, 2), (3, 3), (4, 7), (4, 7), (3, 3), (3, 3), (3, 3)]
+    );
+}
