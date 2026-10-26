@@ -118,10 +118,12 @@ fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
     if p.pending.iter().any(Pending::paid_trinket_offer) {
         let t = g.turn;
         let has_power = |id: &str| p.powers.iter().any(|h| db().get(h.card).id == id);
-        let boutique = p
-            .rewards
-            .iter()
-            .any(|r| matches!(db().get(*r).id.as_str(), "BG33_Reward_014" | "BG33_Reward_015"));
+        let boutique = p.rewards.iter().any(|r| {
+            matches!(
+                db().get(*r).id.as_str(),
+                "BG33_Reward_014" | "BG33_Reward_015"
+            )
+        });
         let allowed = t == g.cfg.lesser_trinket_turn
             || t == g.cfg.greater_trinket_turn
             || (p.greater_turn > 0 && t == p.greater_turn)
