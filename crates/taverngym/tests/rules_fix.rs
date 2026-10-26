@@ -165,3 +165,35 @@ fn redemption_goes_to_the_leftmost_of_simultaneous_deaths() {
     c.resolve_deaths();
     assert_eq!(ids(&c, 0), ["BG36_345"]);
 }
+
+#[test]
+fn summoning_secret_waits_on_a_full_board() {
+    // Venomstrike Trap with 7 minions: no trigger, the Secret is kept. With 6 it fires.
+    for (n, fires) in [(7, false), (6, true)] {
+        let mut g = game(10_700);
+        set_board(&mut g, 0, &vec!["BG35_155"; n]);
+        set_board(&mut g, 1, &["BG36_345"]);
+        g.players[0].secrets.push(cid("TB_Bacon_Secrets_01"));
+        let mut c = combat_ctx(&mut g);
+        let (a, d) = (c.boards[1][0].eid, c.boards[0][0].eid);
+        taverngym::combat::do_attack(&mut c, 1, a, d);
+        assert_eq!(c.boards[0].len(), 7, "n = {n}");
+        drop(c);
+        assert_eq!(g.players[0].secrets.is_empty(), fires, "n = {n}");
+    }
+    // Redemption: the Deathrattle fills the board again first.
+    let mut g = game(10_701);
+    let mut board = vec![SEWER_RAT];
+    board.extend(["BG35_155"; 6]);
+    set_board(&mut g, 0, &board);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].secrets.push(cid(REDEMPTION));
+    let mut c = combat_ctx(&mut g);
+    let rat = c.boards[0][0].eid;
+    c.destroy(rat);
+    c.resolve_deaths();
+    assert_eq!(c.boards[0].len(), 7);
+    assert!(!ids(&c, 0).contains(&SEWER_RAT.to_string()));
+    drop(c);
+    assert_eq!(g.players[0].secrets, vec![cid(REDEMPTION)]);
+}

@@ -205,10 +205,16 @@ fn secret_on_attack() -> Script {
     Script {
         on_event: Some(|c, me, e| {
             let Some(t) = attacked(c, me, e) else { return };
+            let id = db().get(me.card).id.as_str();
+            // A summoning Secret doesn't trigger on a full board and is kept.
+            let summons = !matches!(id, "TB_Bacon_Secrets_07" | "TB_Bacon_Secrets_07b");
+            if summons && c.board_full(me.side) {
+                return;
+            }
             if !c.use_secret(me.side, me.card) {
                 return;
             }
-            match db().get(me.card).id.as_str() {
+            match id {
                 "TB_Bacon_Secrets_01" | "TB_Bacon_Secrets_01b" => {
                     let mut m = c.new_minion(me.side, cid("BG_EX1_170"));
                     if db().get(me.card).id.ends_with('b') {
@@ -265,6 +271,9 @@ fn secret_on_death() -> Script {
             }
             if matches!(id, "TB_Bacon_Secrets_10" | "TB_Bacon_Secrets_10b") {
                 redeem(c, me, eid, card);
+                return;
+            }
+            if matches!(id, "TB_Bacon_Secrets_05" | "TB_Bacon_Secrets_11") && c.board_full(me.side) {
                 return;
             }
             if !c.use_secret(me.side, me.card) {
