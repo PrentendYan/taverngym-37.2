@@ -34,6 +34,7 @@ pub mod guard;
 pub mod inject;
 pub mod invariants;
 pub mod obs;
+pub mod obs_extra;
 pub mod recruit;
 pub mod rng;
 pub mod script;
