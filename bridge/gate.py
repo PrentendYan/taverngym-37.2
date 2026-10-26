@@ -2,15 +2,16 @@
 """Card BB regression gate: card P real combats -> TavernGym (bridge) -> Brier vs the real
 results, written to <out>/summary.json. Exit code 0 = pass, 1 = fail.
 
-usage: python gate.py [--requests R] [--per-combat P] [--out DIR] [--exe EXE] [--n 2000]
-                      [--threads 8] [--max-brier-all 0.2437] [--min-both 1894] [--no-rerun]
+usage: python gate.py [--dataset 309_h9|166_h9] [--requests R --per-combat P] [--out DIR]
+                      [--exe EXE] [--n 2000] [--threads 8] [--max-brier-all X] [--min-both N]
+                      [--no-rerun]
 
-Defaults: the card P h9 batch on devbox and this crate's release bridge. Pass = bridge ran,
-both-runnable combats >= --min-both, Brier (all both-runnable) <= --max-brier-all, and a
-second run gives byte-identical results (determinism).
-
-Threshold (card BC): the integration merge baseline (integration b2e5436: Brier all 0.2387 on the
-1894 h9 combats) + 0.005 = 0.2437. Re-baseline when the engine or bridge changes on purpose.
+Datasets (card P real combats on devbox, our engine h9): `309_h9` (default, 309 games, 3961
+combats) and `166_h9` (the first 166 games, 2164 combats). Each has its baseline, the Brier
+threshold (baseline + 0.005) and the both-runnable count; --requests / --per-combat /
+--max-brier-all / --min-both override them. Pass = bridge ran, both-runnable combats >= min,
+Brier (all both-runnable) <= max, and a second run gives byte-identical results (determinism).
+Re-baseline when the engine or bridge changes on purpose.
 """
 import argparse
 import hashlib
@@ -21,13 +22,43 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-H9 = r"D:\user\data\combat-replay\254477-volunteer\20261026_r8ed7c7ee_h9"
+REPLAY = r"D:\user\data\combat-replay\254477-volunteer"
 GROUP_KEYS = ["all", "cardP_complete", "cardP_incomplete", "clean", "complete_with_gaps"]
-# Card Z2 (TavernGym fb61201, DebugCmd bridge exe 332F3516) on the same h9 combats.
-Z2_H9 = {"all": 0.2709, "cardP_complete": 0.1867, "clean": 0.1139, "clean_n": 164}
-# Card BC: integration b2e5436 (rules-fix + arch-ab) on the same combats; the gate allows +0.005.
-BASELINE = {"all": 0.2387, "cardP_complete": 0.1812, "clean": 0.1815, "clean_n": 600}
-MAX_BRIER_ALL = round(BASELINE["all"] + 0.005, 4)
+# Baselines are TavernGym through this bridge; "ours" is our engine (card P h9) on the same
+# both-runnable combats.
+DATASETS = {
+    "309_h9": {
+        "dir": os.path.join(REPLAY, "20261026_r8ed7c7ee_309_h9"),
+        # tg-base-1 (integration ca799be), bridge exe 0b4822e97e503837, 2000 trials.
+        "baseline": {
+            "commit": "ca799be",
+            "both": 3450,
+            "all": 0.2520,
+            "cardP_complete": 0.1804,
+            "clean": 0.1805,
+            "clean_n": 1111,
+            "agree_all": 0.8403,
+        },
+        "ours": {"all": 0.2438, "cardP_complete": 0.1731, "clean": 0.1732, "agree_all": 0.8452},
+    },
+    "166_h9": {
+        "dir": os.path.join(REPLAY, "20261026_r8ed7c7ee_h9"),
+        # Card BC: integration b2e5436 (rules-fix + arch-ab).
+        "baseline": {
+            "commit": "b2e5436",
+            "both": 1894,
+            "all": 0.2387,
+            "cardP_complete": 0.1812,
+            "clean": 0.1815,
+            "clean_n": 600,
+            "agree_all": 0.8511,
+        },
+        "ours": {"all": 0.2308, "cardP_complete": 0.1614, "clean": 0.1617, "agree_all": 0.8522},
+        # Card Z2 (TavernGym fb61201, DebugCmd bridge exe 332F3516) on these combats.
+        "z2": {"all": 0.2709, "cardP_complete": 0.1867, "clean": 0.1139, "clean_n": 164},
+    },
+}
+TOLERANCE = 0.005
 
 
 def sha(path):
@@ -48,16 +79,24 @@ def run_bridge(exe, req, out, n, threads):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--requests", default=os.path.join(H9, "requests.jsonl"))
-    ap.add_argument("--per-combat", default=os.path.join(H9, "per_combat.jsonl"))
+    ap.add_argument("--dataset", choices=sorted(DATASETS), default="309_h9")
+    ap.add_argument("--requests")
+    ap.add_argument("--per-combat")
     ap.add_argument("--out", default=os.path.join(HERE, "gate-out"))
     ap.add_argument("--exe", default=os.path.join(HERE, "target", "release", "tg-bridge.exe"))
     ap.add_argument("--n", type=int, default=2000)
     ap.add_argument("--threads", type=int, default=8)
-    ap.add_argument("--max-brier-all", type=float, default=MAX_BRIER_ALL)
-    ap.add_argument("--min-both", type=int, default=1894)
+    ap.add_argument("--max-brier-all", type=float)
+    ap.add_argument("--min-both", type=int)
     ap.add_argument("--no-rerun", action="store_true")
     a = ap.parse_args()
+    ds = DATASETS[a.dataset]
+    a.requests = a.requests or os.path.join(ds["dir"], "requests.jsonl")
+    a.per_combat = a.per_combat or os.path.join(ds["dir"], "per_combat.jsonl")
+    if a.max_brier_all is None:
+        a.max_brier_all = round(ds["baseline"]["all"] + TOLERANCE, 4)
+    if a.min_both is None:
+        a.min_both = ds["baseline"]["both"]
     os.makedirs(a.out, exist_ok=True)
     run1 = os.path.join(a.out, "run1")
     wall = run_bridge(a.exe, a.requests, run1, a.n, a.threads)
@@ -108,7 +147,10 @@ def main():
             k: mt[k] for k in ("ours_runnable", "tg_runnable", "both", "only_ours", "only_tg", "tg_skip")
         },
         "groups": groups,
-        "z2_h9_reference": Z2_H9,
+        "dataset": a.dataset,
+        "baseline": ds["baseline"],
+        "ours_same_combats": ds["ours"],
+        "z2_reference": ds.get("z2"),
         "gap_by_reason_combats": mt["gap_by_reason_combats"],
         "bridge_missing_counts": mt["bridge_missing_counts"],
         "combats_with_invariant_warnings": inv,
