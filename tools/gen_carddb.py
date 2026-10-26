@@ -303,6 +303,7 @@ def main():
     if OVERLAY.exists():
         db = apply_overlay(db, json.loads(OVERLAY.read_text()))
     db = finish(db)
+    # fork: append-only registry order (upstream wrote the cards sorted by id).
     db["cards"] = registry_order(db["cards"], previous_ids())
     text = render(db)
     if "--check" in sys.argv:

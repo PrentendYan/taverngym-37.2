@@ -71,7 +71,10 @@ fn a_state_saved_with_the_older_table_loads_with_the_same_cards() {
     adopt_card_table_with(&mut g, &new).unwrap();
     assert_eq!(g.card_table, new.fingerprint);
     assert_eq!(g.pool.counts.len(), new.len());
-    assert_eq!(&g.pool.counts[..before.pool.counts.len()], &before.pool.counts[..]);
+    assert_eq!(
+        &g.pool.counts[..before.pool.counts.len()],
+        &before.pool.counts[..]
+    );
     assert_eq!(*g.pool.counts.last().unwrap(), 0);
     // Every card id in the state names the same card in the new table.
     let names = |d: &CardDb, g: &Game| -> Vec<String> {

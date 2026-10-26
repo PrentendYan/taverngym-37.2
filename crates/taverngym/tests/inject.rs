@@ -60,7 +60,10 @@ fn a_position_is_written_exactly() {
     assert_eq!(me.stats.volumizer_atk, 3);
     assert_eq!((me.stats.tavern_atk, me.stats.tavern_hp), (4, 4));
     let deity = me.deity.as_ref().unwrap();
-    assert_eq!((id(deity.card).as_str(), deity.atk, deity.hp), ("BGFYM_011", 3, 4));
+    assert_eq!(
+        (id(deity.card).as_str(), deity.atk, deity.hp),
+        ("BGFYM_011", 3, 4)
+    );
     assert_eq!(id(me.trinkets[0]), "BG30_MagicItem_434");
     assert_eq!(id(me.secrets[0]), "TB_Bacon_Secrets_01");
     // Stats as given: the Undead bonus is recorded as already included, not added again.
@@ -79,7 +82,11 @@ fn a_position_is_written_exactly() {
     assert_eq!(tav.owed.len(), 1);
     assert_eq!((tav.owed[0].1.atk, tav.owed[0].1.hp), (4, 5));
     // Entity ids are unique and the state is sound.
-    assert!(invariants::check(&g).is_empty(), "{:?}", invariants::check(&g));
+    assert!(
+        invariants::check(&g).is_empty(),
+        "{:?}",
+        invariants::check(&g)
+    );
     // It fights.
     let mut c = g.clone();
     let out = c.simulate_combat(0, Some(1), None);
@@ -107,13 +114,14 @@ fn a_whole_saved_state_round_trips() {
 /// The first path where two JSON values differ.
 fn first_diff(a: &Value, b: &Value, at: &str) -> Option<String> {
     match (a, b) {
-        (Value::Object(x), Value::Object(y)) => x
-            .keys()
-            .chain(y.keys())
-            .find_map(|k| match (x.get(k), y.get(k)) {
-                (Some(p), Some(q)) => first_diff(p, q, &format!("{at}.{k}")),
-                (p, q) => Some(format!("{at}.{k}: {p:?} vs {q:?}")),
-            }),
+        (Value::Object(x), Value::Object(y)) => {
+            x.keys()
+                .chain(y.keys())
+                .find_map(|k| match (x.get(k), y.get(k)) {
+                    (Some(p), Some(q)) => first_diff(p, q, &format!("{at}.{k}")),
+                    (p, q) => Some(format!("{at}.{k}: {p:?} vs {q:?}")),
+                })
+        }
         (Value::Array(x), Value::Array(y)) if x.len() == y.len() => x
             .iter()
             .zip(y)

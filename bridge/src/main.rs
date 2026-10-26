@@ -20,9 +20,9 @@ use taverngym::cards::{CardKind, db};
 use taverngym::debug::{DebugCmd, run_debug};
 use taverngym::inject::{game_from_json, inject};
 use taverngym::invariants;
-use taverngym::types::Kw;
 use taverngym::rng::Rng;
 use taverngym::script::implemented;
+use taverngym::types::Kw;
 use taverngym::{Game, RulesConfig};
 
 const ME: usize = 0;
@@ -33,7 +33,11 @@ fn crc32(s: &str) -> u32 {
     for &b in s.as_bytes() {
         c ^= b as u32;
         for _ in 0..8 {
-            c = if c & 1 != 0 { (c >> 1) ^ 0xEDB8_8320 } else { c >> 1 };
+            c = if c & 1 != 0 {
+                (c >> 1) ^ 0xEDB8_8320
+            } else {
+                c >> 1
+            };
         }
     }
     !c
@@ -147,7 +151,11 @@ fn parse_board_entry(s: &str) -> Option<(String, i32, i32, Vec<String>)> {
 
 fn str_list(v: &Value) -> Vec<String> {
     v.as_array()
-        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -230,7 +238,11 @@ fn power(st: &mut Setup, tag: &str, hp: &str) -> Option<(String, PowerState)> {
             _ => {
                 st.missing.push(format!(
                     "{tag}_power_{}:{hp}",
-                    if found.is_some() { "not_implemented" } else { "not_in_db" }
+                    if found.is_some() {
+                        "not_implemented"
+                    } else {
+                        "not_in_db"
+                    }
                 ));
                 found.map(|_| (hp.to_string(), json!({})))
             }
@@ -329,7 +341,10 @@ fn owed_spec(st: &mut Setup, tag: &str, season: &Value, used: Option<bool>) -> V
         st.missing.push(format!("{tag}:tavish_kind:{id}"));
         return vec![];
     }
-    let kw: Vec<String> = str_list(&m["keywords"]).into_iter().filter(|k| kw_ok(k)).collect();
+    let kw: Vec<String> = str_list(&m["keywords"])
+        .into_iter()
+        .filter(|k| kw_ok(k))
+        .collect();
     vec![json!([
         "@BG22_HERO_000p_Alt",
         {"$minion": id, "atk": m["attack"].as_i64().unwrap_or(0), "hp": m["health"].as_i64().unwrap_or(1), "$kw": kw},
@@ -374,10 +389,13 @@ fn build(req: &Value, seed: u64) -> Built {
         Ok(g) => g,
         Err(e) => {
             st.missing.push(format!("config_err:{e}"));
-            Game::new(seed, RulesConfig {
-                record_log: false,
-                ..RulesConfig::default()
-            })
+            Game::new(
+                seed,
+                RulesConfig {
+                    record_log: false,
+                    ..RulesConfig::default()
+                },
+            )
         }
     };
     let turn = req["round"].as_u64().unwrap_or(1) as u32;
@@ -402,7 +420,12 @@ fn build(req: &Value, seed: u64) -> Built {
     for (p, tag, list) in [(ME, "my", &my_powers), (OPP, "opp", &opp_power)] {
         for (slot, hp) in list.iter().enumerate() {
             if let Some((id, k)) = power(&mut st, tag, hp) {
-                dbg(&mut g, &mut st, "power", DebugCmd::SetHeroPower { p, slot, card: id });
+                dbg(
+                    &mut g,
+                    &mut st,
+                    "power",
+                    DebugCmd::SetHeroPower { p, slot, card: id },
+                );
                 counters[p].push(k);
             }
         }
@@ -415,8 +438,17 @@ fn build(req: &Value, seed: u64) -> Built {
             if t.starts_with("BG30_Trinket_") {
                 continue;
             }
-            if let Some(tid) = resolve(&mut st, &t, &[CardKind::TrinketLesser, CardKind::TrinketGreater]) {
-                dbg(&mut g, &mut st, "trinket", DebugCmd::GiveTrinket { p, card: tid });
+            if let Some(tid) = resolve(
+                &mut st,
+                &t,
+                &[CardKind::TrinketLesser, CardKind::TrinketGreater],
+            ) {
+                dbg(
+                    &mut g,
+                    &mut st,
+                    "trinket",
+                    DebugCmd::GiveTrinket { p, card: tid },
+                );
             }
         }
     }
@@ -436,8 +468,22 @@ fn build(req: &Value, seed: u64) -> Built {
     let aberration = tribes.iter().any(|t| t == "畸变怪");
     let mut players = serde_json::Map::new();
     for (p, side, tag, board_key, buffs_key, used) in [
-        (ME, s, "my", "my_board", "my_buffs", s["powerUsed"].as_bool()),
-        (OPP, o, "opp", "opp_board", "opp_buffs", inv["opp_hero_power"]["used"].as_bool()),
+        (
+            ME,
+            s,
+            "my",
+            "my_board",
+            "my_buffs",
+            s["powerUsed"].as_bool(),
+        ),
+        (
+            OPP,
+            o,
+            "opp",
+            "opp_board",
+            "opp_buffs",
+            inv["opp_hero_power"]["used"].as_bool(),
+        ),
     ] {
         let mut pl = json!({
             "board": board_spec(&mut st, tag, &str_list(&inv[board_key]), &side["board"]),
@@ -450,7 +496,9 @@ fn build(req: &Value, seed: u64) -> Built {
         if let Some(t) = side["tier"].as_u64() {
             pl["tier"] = json!(t);
         }
-        if p == OPP && let Some(a) = opp_armor {
+        if p == OPP
+            && let Some(a) = opp_armor
+        {
             pl["armor"] = json!(a);
         }
         let mut pw = serde_json::Map::new();
@@ -528,7 +576,11 @@ fn build(req: &Value, seed: u64) -> Built {
 
     let alive = 1 + s["opponents"]
         .as_array()
-        .map(|a| a.iter().filter(|x| x["health"].as_i64().unwrap_or(1) > 0).count())
+        .map(|a| {
+            a.iter()
+                .filter(|x| x["health"].as_i64().unwrap_or(1) > 0)
+                .count()
+        })
         .unwrap_or(7);
     let ghost = req["facts"]["ghost"].as_bool().unwrap_or(false);
     st.missing.sort();
@@ -551,7 +603,10 @@ fn simulate(b: &Built, base: u32, n: u32) -> (u32, u32, u32, BTreeMap<i32, u32>,
         c.rng = Rng::new(base.wrapping_add(k) as u64);
         let (target, ghost) = if b.ghost {
             c.ghost_player = Some(OPP);
-            (None, Some((c.players[OPP].board.clone(), c.players[OPP].tier)))
+            (
+                None,
+                Some((c.players[OPP].board.clone(), c.players[OPP].tier)),
+            )
         } else {
             (Some(OPP), None)
         };
@@ -608,7 +663,10 @@ fn info() {
     }
     println!("FINGERPRINT {:016x} COUNT {}", d.fingerprint, d.len());
     for (kk, v) in k {
-        println!("KIND {kk} total {} implemented {} pooled {} pooled_impl {}", v[0], v[1], v[2], v[3]);
+        println!(
+            "KIND {kk} total {} implemented {} pooled {} pooled_impl {}",
+            v[0], v[1], v[2], v[3]
+        );
     }
 }
 
@@ -616,18 +674,54 @@ fn dump(b: &Built) {
     for p in [ME, OPP] {
         let pl = &b.g.players[p];
         let hero = pl.hero.map(|h| db().get(h).id.clone()).unwrap_or_default();
-        let powers: Vec<String> = pl.powers.iter().map(|h| db().get(h.card).id.clone()).collect();
-        let trinkets: Vec<String> = pl.trinkets.iter().map(|c| db().get(*c).id.clone()).collect();
+        let powers: Vec<String> = pl
+            .powers
+            .iter()
+            .map(|h| db().get(h.card).id.clone())
+            .collect();
+        let trinkets: Vec<String> = pl
+            .trinkets
+            .iter()
+            .map(|c| db().get(*c).id.clone())
+            .collect();
         let secrets: Vec<String> = pl.secrets.iter().map(|c| db().get(*c).id.clone()).collect();
-        println!("seat {p}: hero {hero} powers {powers:?} tier {} hp {} armor {} trinkets {trinkets:?} secrets {secrets:?} hand {}", pl.tier, pl.health, pl.armor, pl.hand.len());
+        println!(
+            "seat {p}: hero {hero} powers {powers:?} tier {} hp {} armor {} trinkets {trinkets:?} secrets {secrets:?} hand {}",
+            pl.tier,
+            pl.health,
+            pl.armor,
+            pl.hand.len()
+        );
         for m in &pl.board {
-            println!("  {} {}/{} kw={:?} golden={} attached={:?}", db().get(m.card).id, m.atk, m.hp,
-                taverngym::types::Kw::NAMES.iter().filter(|n| m.kw.has(taverngym::types::Kw::from_name(n))).collect::<Vec<_>>(),
-                m.golden, m.attached.iter().map(|c| db().get(*c).id.clone()).collect::<Vec<_>>());
+            println!(
+                "  {} {}/{} kw={:?} golden={} attached={:?}",
+                db().get(m.card).id,
+                m.atk,
+                m.hp,
+                taverngym::types::Kw::NAMES
+                    .iter()
+                    .filter(|n| m.kw.has(taverngym::types::Kw::from_name(n)))
+                    .collect::<Vec<_>>(),
+                m.golden,
+                m.attached
+                    .iter()
+                    .map(|c| db().get(*c).id.clone())
+                    .collect::<Vec<_>>()
+            );
         }
     }
-    println!("turn {} alive {} ghost {} cap {:?} missing {:?} gaps {:?}", b.turn, b.alive, b.ghost,
-        b.g.cfg.damage_cap(b.turn, b.alive), b.st.missing, b.st.gaps.iter().map(|g| (g.id.clone(), g.reason)).collect::<Vec<_>>());
+    println!(
+        "turn {} alive {} ghost {} cap {:?} missing {:?} gaps {:?}",
+        b.turn,
+        b.alive,
+        b.ghost,
+        b.g.cfg.damage_cap(b.turn, b.alive),
+        b.st.missing,
+        b.st.gaps
+            .iter()
+            .map(|g| (g.id.clone(), g.reason))
+            .collect::<Vec<_>>()
+    );
 }
 
 fn main() {
@@ -639,7 +733,11 @@ fn main() {
     let input = &args[1];
     let out_dir = &args[2];
     let n: u32 = args.get(3).and_then(|x| x.parse().ok()).unwrap_or(2000);
-    let threads: usize = args.get(4).and_then(|x| x.parse().ok()).unwrap_or(8).clamp(1, 8);
+    let threads: usize = args
+        .get(4)
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(8)
+        .clamp(1, 8);
     let limit: usize = args.get(5).and_then(|x| x.parse().ok()).unwrap_or(0);
     let only = args.get(6).cloned();
     fs::create_dir_all(out_dir).unwrap();
@@ -713,12 +811,22 @@ fn main() {
     }
     let mut ts = times.clone();
     ts.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    let q = |p: f64| if ts.is_empty() { 0.0 } else { ts[((ts.len() - 1) as f64 * p) as usize] };
+    let q = |p: f64| {
+        if ts.is_empty() {
+            0.0
+        } else {
+            ts[((ts.len() - 1) as f64 * p) as usize]
+        }
+    };
     let timing = json!({
         "combats": rows.len(), "n": n, "threads": threads,
         "wall_s": t0.elapsed().as_secs_f64(), "p50_s": q(0.5), "p95_s": q(0.95), "max_s": q(1.0),
         "card_table_fingerprint": format!("{:016x}", db().fingerprint),
     });
-    fs::write(format!("{out_dir}/timing.json"), serde_json::to_string_pretty(&timing).unwrap()).unwrap();
+    fs::write(
+        format!("{out_dir}/timing.json"),
+        serde_json::to_string_pretty(&timing).unwrap(),
+    )
+    .unwrap();
     println!("{}", timing);
 }

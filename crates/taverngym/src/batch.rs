@@ -365,6 +365,7 @@ impl BatchEnv {
             return Err(format!("game {i} out of range"));
         }
         let mut e: Episode = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        // fork: accept a state saved with an older prefix card table.
         crate::compat::adopt_card_table(&mut e.game)?;
         e.game.check_loaded()?;
         if e.finished.len() != self.controlled.len() {

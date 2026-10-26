@@ -56,7 +56,11 @@ pub fn game_from_json(spec: &Value) -> Result<Game, String> {
     if let Some(s) = obj.get("state") {
         inject(&mut g, s)?;
     }
-    if obj.get("adopt_bonuses").and_then(Value::as_bool).unwrap_or(true) {
+    if obj
+        .get("adopt_bonuses")
+        .and_then(Value::as_bool)
+        .unwrap_or(true)
+    {
         for p in 0..g.players.len() {
             g.adopt_bonuses(p);
         }
@@ -83,7 +87,9 @@ fn card(id: &str, at: &str) -> Result<u16, String> {
 }
 
 fn id_of<'a>(v: &'a Value, at: &str) -> Result<&'a str, String> {
-    let s = v.as_str().ok_or_else(|| format!("{at}: a card id string"))?;
+    let s = v
+        .as_str()
+        .ok_or_else(|| format!("{at}: a card id string"))?;
     Ok(s.strip_prefix('@').unwrap_or(s))
 }
 
@@ -106,7 +112,10 @@ fn expand(g: &mut Game, v: &Value, at: &str) -> Result<Value, String> {
             } else if o.contains_key("$spell") {
                 let c = card(id_of(&o["$spell"], at)?, at)?;
                 if !db().get(crate::cards::CardId(c)).kind.is_spell() {
-                    return Err(format!("{at}: {} is not a spell", db().get(crate::cards::CardId(c)).id));
+                    return Err(format!(
+                        "{at}: {} is not a spell",
+                        db().get(crate::cards::CardId(c)).id
+                    ));
                 }
                 let data = o.get("data").and_then(Value::as_i64).unwrap_or(0);
                 for k in o.keys() {

@@ -272,6 +272,7 @@ pub struct CardDb {
     /// saved game is only good for a table that starts with the one it was written with
     /// (`compat::adopt_card_table`, then `Game::check_loaded`).
     pub fingerprint: u64,
+    // fork: prefix fingerprints added (upstream kept only the whole-table hash).
     /// `prefix[n]` = the fingerprint of the first `n` ids (`prefix[len]` = `fingerprint`).
     prefix: Vec<u64>,
     cards: Vec<CardDef>,
@@ -286,6 +287,7 @@ static DB: OnceLock<CardDb> = OnceLock::new();
 /// previous `cards.json` and appends new cards at the end, so a `CardId` (and the observation's
 /// card index `CardId + 1`) keeps its meaning across card data updates. These two numbers pin the
 /// part that is frozen; `tests/card_registry.rs` fails if it is reordered or edited.
+// fork: the table order is frozen and append-only (upstream: dense index of the id-sorted table).
 pub const FROZEN_LEN: usize = 3983;
 pub const FROZEN_FINGERPRINT: u64 = 0x9656_b149_b0ad_6da7;
 
@@ -396,6 +398,7 @@ impl CardDb {
             })
             .collect();
         // FNV-1a over the ids, each followed by a separator.
+        // fork: same FNV-1a as upstream, kept for every prefix.
         let mut prefix = Vec::with_capacity(raw.cards.len() + 1);
         prefix.push(0xcbf2_9ce4_8422_2325u64);
         for c in &raw.cards {

@@ -145,6 +145,7 @@ impl PyGame {
         // A state written with another card table (other than an older prefix of this one,
         // which is upgraded) or an impossible configuration is refused here instead of
         // failing at the first step.
+        // fork: accept a state saved with an older prefix card table.
         taverngym::compat::adopt_card_table(&mut g).map_err(PyValueError::new_err)?;
         g.check_loaded().map_err(PyValueError::new_err)?;
         Ok(PyGame { g })
