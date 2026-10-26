@@ -79,6 +79,22 @@ fn unaffordable_trinket_costs_the_gold_you_have() {
 }
 
 #[test]
+fn marin_and_buttons_ban_only_in_their_extra_offer() {
+    // Souvenir Stand / Trip Vouchers / Ornate Clock: out of Marin's Turn 5 and Buttons' Turn 8
+    // offers, offered as usual in the regular ones.
+    for hero in ["BG30_HERO_304", "BG32_HERO_002"] {
+        for id in ["BG30_MagicItem_888", "BG30_MagicItem_891", "BG32_MagicItem_271"] {
+            let mut g = game(10_300);
+            g.players[0].hero = Some(cid(hero));
+            g.players[1].hero = Some(cid(hero));
+            g.players[1].hero_trinket_offer = true;
+            assert!(g.trinket_eligible(0, cid(id)), "{hero} {id}: regular offer");
+            assert!(!g.trinket_eligible(1, cid(id)), "{hero} {id}: hero's extra offer");
+        }
+    }
+}
+
+#[test]
 fn genn_bans_reinvigorating_light() {
     let mut g = game(10_400);
     let light = cid("BG36_MagicItem_411");

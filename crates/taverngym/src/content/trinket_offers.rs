@@ -153,8 +153,9 @@ pub fn offer_rule(g: &Game, p: PlayerId, id: &str) -> bool {
     let deathrattle = || pl.board.iter().any(|m| minion_has(m, Hook::Deathrattle));
     match id {
         // Hero exclusions.
+        // Marin, Buttons: only out of the hero's own extra offer (Turn 5 / Turn 8).
         "BG30_MagicItem_888" | "BG30_MagicItem_891" | "BG32_MagicItem_271" => {
-            !hero("BG30_HERO_304") && !hero("BG32_HERO_002") // Marin, Buttons
+            !(pl.hero_trinket_offer && (hero("BG30_HERO_304") || hero("BG32_HERO_002")))
         }
         "BG35_MagicItem_812" => !hero("BG34_HERO_002"), // Corrupted Tome: Clocksworth
         "BG36_MagicItem_411" => !hero("BG35_HERO_001"), // Reinvigorating Light: Genn
