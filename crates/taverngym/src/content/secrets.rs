@@ -312,6 +312,7 @@ fn secret_on_death() -> Script {
     }
 }
 
+// fork: upstream summoned here at the death event and used the Secret up at once.
 /// Redemption: queued at the death, it brings the minion back after the Deathrattles and Reborn
 /// (`SpaceReq::Redeem`). It goes to the first (left-most) friendly minion that dies and is used
 /// up only when it summons.

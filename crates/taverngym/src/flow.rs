@@ -549,6 +549,8 @@ impl Game {
             .any(Pending::paid_trinket_offer);
         let kept = std::mem::take(&mut self.players[p].trinket_pivots);
         let offer = self.trinket_offer(p, kind);
+        // fork: upstream skipped an offer with nothing affordable; an unaffordable option now
+        // costs the Gold you have (user ruling 10-23).
         // An option you can't afford costs the Gold you have (`take_trinket`): only an empty
         // offer is skipped.
         if offer.is_empty() {

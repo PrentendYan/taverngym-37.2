@@ -984,6 +984,7 @@ pub struct Player {
     #[serde(default)]
     pub next_trinket_lesser: bool,
     /// The trinket offer being made is the hero's extra one (Marin's Turn 5, Buttons' Turn 8).
+    // fork: new field, set by `heroes::trinket_turn` only while it makes that offer.
     #[serde(default)]
     pub hero_trinket_offer: bool,
     /// The discounted "pivot" options of the current regular trinket offer: of the top-most paid

@@ -2319,7 +2319,8 @@ impl Game {
     }
 
     fn take_trinket(&mut self, p: PlayerId, t: CardId, free: bool, replace: Option<CardId>) {
-        // Too little Gold: the price drops to the Gold you have.
+        // fork: too little Gold: the price drops to the Gold you have (upstream: not legal, and
+        // `drop_unaffordable_trinket_offers`, now removed, skipped such an offer).
         let cost = if free {
             0
         } else {
@@ -2359,7 +2360,8 @@ impl Game {
         let pl = &self.players[p];
         match pl.pending.last() {
             None => false,
-            // Every trinket option can be bought: one you can't afford costs the Gold you have.
+            // fork: every trinket option can be bought: one you can't afford costs the Gold you
+            // have (upstream: price <= Gold, or free).
             Some(Pending::Trinket { options, .. }) => i < options.len(),
             // The last index leaves the Timewarped Tavern; a card needs its Chronum.
             Some(Pending::Timewarp {

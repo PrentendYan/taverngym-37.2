@@ -394,6 +394,7 @@ pub enum SpaceReq {
     /// An owed minion (`Player::owed`, matched by eid): removed from the list once summoned;
     /// `fire` = it then attacks a random enemy minion.
     Owed(Minion, bool),
+    // fork: new variant; upstream summoned Redemption at the death event, before Deathrattles.
     /// Redemption (Secret `CardId`): the dead minion back where it stood (as `InPlace`), after
     /// the Deathrattles and Reborn. It doesn't wait for space: on a full board the Secret doesn't
     /// trigger and is kept.
@@ -2992,7 +2993,7 @@ impl<'g> Ctx<'g> {
                     }
                 }
             }
-            // A Redemption left without space doesn't trigger.
+            // fork: a Redemption left without space doesn't trigger (the Secret is kept).
             self.cs[s]
                 .waiting
                 .retain(|r| !matches!(r, SpaceReq::Redeem(..)));
