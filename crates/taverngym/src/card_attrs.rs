@@ -9,17 +9,22 @@
 //! `sign(v) ln(1 + |v|) / 10`.
 //!
 //! Card W's fields that `cards.json` does not carry (spell school, referenced keywords,
-//! effect categories, mentioned types) are not here; `numbers` are read from the English text.
+//! triggers, effect categories, mentioned types) come from our card I table
+//! (`data/card_ext.json`), appended after the first `BASE_F` columns; `numbers` are read from the
+//! English text.
 //! `features_attr` is the optional observation block: the rows for an observation's card
 //! indices, `FEATURES_ATTR` floats; the existing observation is unchanged.
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
+
+use serde_json::Value;
 
 use crate::cards::{CardDb, CardDef, CardKind, db};
 use crate::obs::OBS_CARDS;
 use crate::types::{Kw, Races};
 
-pub const ATTR_VERSION: &str = "tg-card-attrs-v1";
+pub const ATTR_VERSION: &str = "tg-card-attrs-v2";
 
 const KINDS: [(CardKind, &str); 10] = [
     (CardKind::Minion, "minion"),
@@ -59,7 +64,8 @@ const SCALARS: [&str; 7] = [
 /// Numbers of the text (and of the golden version's text), first ones in order.
 const NUMBER_SLOTS: usize = 4;
 
-pub const ATTR_F: usize = KINDS.len()
+/// The first columns, from `cards.json` (v1).
+pub const BASE_F: usize = KINDS.len()
     + Races::COUNT
     + Races::COUNT
     + Kw::NAMES.len()
@@ -67,11 +73,18 @@ pub const ATTR_F: usize = KINDS.len()
     + SCALARS.len()
     + 2
     + 2 * NUMBER_SLOTS;
+/// Columns from our card I table (`data/card_ext.json`, built by `tools/gen_card_ext.py`):
+/// one per vocabulary value of spell school, referenced keywords, triggers, effects and
+/// mentioned types, then `ext_missing` (the card is not in that table). Appended after
+/// `BASE_F`; the vocabulary only grows, so raising this appends columns.
+pub const EXT_F: usize = 81;
+pub const ATTR_F: usize = BASE_F + EXT_F;
 /// Size of the optional observation block (`features_attr`).
 pub const FEATURES_ATTR: usize = OBS_CARDS * ATTR_F;
 
 /// Column names, in order: `kind=*`, `race=*`, `assoc=*` (hero-association types), `keyword=*`,
-/// `mech=*`, the scalars, `has_golden`, `is_golden`, `number0..3`, `golden_number0..3`.
+/// `mech=*`, the scalars, `has_golden`, `is_golden`, `number0..3`, `golden_number0..3`, then
+/// `<field>=<value>` for the card I columns and `ext_missing`.
 pub fn attr_names() -> Vec<String> {
     let mut n: Vec<String> = KINDS.iter().map(|k| format!("kind={}", k.1)).collect();
     n.extend(Races::NAMES.iter().map(|r| format!("race={r}")));
@@ -83,7 +96,53 @@ pub fn attr_names() -> Vec<String> {
     n.push("is_golden".into());
     n.extend((0..NUMBER_SLOTS).map(|i| format!("number{i}")));
     n.extend((0..NUMBER_SLOTS).map(|i| format!("golden_number{i}")));
+    for (field, vals) in &ext().vocab {
+        n.extend(vals.iter().map(|v| format!("{field}={v}")));
+    }
+    n.push("ext_missing".into());
     n
+}
+
+/// The card I columns: vocabulary by field (in order) and each card's set columns.
+struct Ext {
+    vocab: Vec<(String, Vec<String>)>,
+    cards: HashMap<String, Vec<usize>>,
+}
+
+fn ext() -> &'static Ext {
+    static E: OnceLock<Ext> = OnceLock::new();
+    E.get_or_init(|| {
+        let v: Value =
+            serde_json::from_str(include_str!("../data/card_ext.json")).expect("card_ext.json");
+        let mut vocab = vec![];
+        let mut col: HashMap<(String, String), usize> = HashMap::new();
+        for f in v["fields"].as_array().expect("fields") {
+            let f = f.as_str().expect("field name").to_string();
+            let vals: Vec<String> = v["vocab"][&f]
+                .as_array()
+                .expect("vocab")
+                .iter()
+                .map(|x| x.as_str().expect("value").to_string())
+                .collect();
+            for x in &vals {
+                col.insert((f.clone(), x.clone()), col.len());
+            }
+            vocab.push((f, vals));
+        }
+        assert_eq!(col.len() + 1, EXT_F, "card_ext.json vocabulary != EXT_F - 1");
+        let mut cards = HashMap::new();
+        for (id, e) in v["cards"].as_object().expect("cards") {
+            let mut set = vec![];
+            for (f, vals) in e.as_object().expect("card") {
+                for x in vals.as_array().expect("values") {
+                    let x = x.as_str().expect("value");
+                    set.push(col[&(f.clone(), x.to_string())]);
+                }
+            }
+            cards.insert(id.clone(), set);
+        }
+        Ext { vocab, cards }
+    })
 }
 
 fn scale(v: f32) -> f32 {
@@ -148,7 +207,13 @@ fn fill(d: &CardDb, c: &CardDef, row: &mut [f32]) {
             i += 1;
         }
     }
-    debug_assert_eq!(i, ATTR_F);
+    debug_assert_eq!(i, BASE_F);
+    // A golden card reads its normal card's row of the card I table.
+    let base = c.normal.map_or(&c.id, |n| &d.get(n).id);
+    match ext().cards.get(base) {
+        Some(set) => set.iter().for_each(|k| row[BASE_F + k] = 1.0),
+        None => row[ATTR_F - 1] = 1.0,
+    }
 }
 
 /// The attribute rows of a card table: `(len + 1) x ATTR_F`, row 0 zeros.

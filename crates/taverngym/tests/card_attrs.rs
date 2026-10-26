@@ -107,3 +107,61 @@ fn the_optional_block_follows_the_card_indices() {
     assert!(features_attr(&o.cards[1..], &mut out).is_err());
     assert!(features_attr(&[db().len() as i32 + 1], &mut [0.0; ATTR_F]).is_err());
 }
+
+// ---- card I columns (spell school, referenced keywords, triggers, effects, mentioned types),
+// appended after the first 72.
+
+const CARD_EXT: &str = include_str!("../data/card_ext.json");
+
+#[test]
+fn the_first_72_columns_are_unchanged_and_card_i_columns_follow() {
+    use taverngym::card_attrs::{BASE_F, EXT_F};
+    let n = attr_names();
+    assert_eq!(BASE_F, 72);
+    assert_eq!(ATTR_F, BASE_F + EXT_F);
+    assert_eq!(n[0], "kind=minion");
+    assert_eq!(n[71], "golden_number3");
+    assert!(n[72].starts_with("spell_school="), "{}", n[72]);
+    assert_eq!(n[ATTR_F - 1], "ext_missing");
+    let ext: Value = serde_json::from_str(CARD_EXT).unwrap();
+    let vocab: usize = ext["vocab"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|v| v.as_array().unwrap().len())
+        .sum();
+    assert_eq!(EXT_F, vocab + 1);
+}
+
+#[test]
+fn card_i_columns_match_the_table() {
+    let ext: Value = serde_json::from_str(CARD_EXT).unwrap();
+    let d = db();
+    let mut checked = 0;
+    for c in d.iter().filter(|c| !c.is_golden()) {
+        let Some(e) = ext["cards"].get(&c.id) else {
+            let r = row(table(), c.cid.idx() + 1);
+            assert_eq!(r[col("ext_missing")], 1.0, "{}", c.id);
+            continue;
+        };
+        let r = row(table(), c.cid.idx() + 1);
+        assert_eq!(r[col("ext_missing")], 0.0);
+        for (field, vals) in ext["vocab"].as_object().unwrap() {
+            for v in vals.as_array().unwrap() {
+                let v = v.as_str().unwrap();
+                let want = e
+                    .get(field)
+                    .and_then(|x| x.as_array())
+                    .is_some_and(|a| a.iter().any(|x| x == v));
+                assert_eq!(r[col(&format!("{field}={v}"))], want as u8 as f32, "{} {field}={v}", c.id);
+            }
+        }
+        // A golden card reads its normal card's row.
+        if let Some(g) = c.golden {
+            let gr = row(table(), g.idx() + 1);
+            assert_eq!(&gr[72..], &r[72..], "{}", c.id);
+        }
+        checked += 1;
+    }
+    assert!(checked > 1500, "{checked}");
+}
