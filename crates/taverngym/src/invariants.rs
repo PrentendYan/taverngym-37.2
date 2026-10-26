@@ -2,7 +2,8 @@
 
 use crate::cards::db;
 use crate::engine::Game;
-use crate::state::Item;
+use crate::script::{flag, script};
+use crate::state::{Item, Pending, Player};
 
 /// Structural checks that must hold between any two actions. Returns the violations.
 pub fn check(g: &Game) -> Vec<String> {
@@ -55,6 +56,8 @@ pub fn check(g: &Game) -> Vec<String> {
         if p.gold < 0 {
             bad.push(format!("p{who}: gold {}", p.gold));
         }
+        // fork: rule-level invariants from card AH added to the structural ones.
+        rule_checks(g, p, &mut bad);
         if p.alive && p.health <= 0 {
             bad.push(format!("p{who}: alive with {} Health", p.health));
         }
@@ -95,6 +98,47 @@ pub fn check(g: &Game) -> Vec<String> {
         bad.push(format!("duplicate placements {places:?}"));
     }
     bad
+}
+
+/// Rule-level invariants (card AH's list, the ones a state alone can decide): a sound data
+/// structure can still break a game rule.
+fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
+    let who = p.id;
+    // AH 2: no Trinket is offered or owned before turn 5 (Marin's extra offer is the earliest).
+    let offered = p
+        .pending
+        .iter()
+        .any(|x| matches!(x, Pending::Trinket { .. }));
+    if g.turn < 5 && (offered || !p.trinkets.is_empty()) {
+        bad.push(format!("p{who}: trinket before turn 5 (turn {})", g.turn));
+    }
+    // AH 4: the upgrade cost is never negative.
+    if p.upgrade_cost < 0 {
+        bad.push(format!("p{who}: upgrade cost {}", p.upgrade_cost));
+    }
+    // AH 7: a Hero Power is used at most its uses per turn, plus Sous Chef (Buddy, golden: 2)
+    // and Sous Chef Sticker, the extra uses `Game::can_hero_power` allows.
+    let extra: u32 = p
+        .board
+        .iter()
+        .filter(|m| m.is_card_id(crate::cardid!("BG21_HERO_020_Buddy")))
+        .map(|m| if m.golden { 2 } else { 1 })
+        .sum::<u32>()
+        + p.trinket_count(crate::cardid!("BG35_MagicItem_801"));
+    for h in &p.powers {
+        if let Some(s) = script(h.card)
+            && s.hero_power.is_some()
+            && !s.has_flag(flag::PASSIVE)
+            && h.uses_turn > s.hero_power_uses + extra
+        {
+            bad.push(format!(
+                "p{who}: Hero Power used {} times this turn ({}, limit {})",
+                h.uses_turn,
+                db().get(h.card).id,
+                s.hero_power_uses + extra
+            ));
+        }
+    }
 }
 
 /// Pool copies: (copies in the pool and in every living player's zones, copies the lobby
