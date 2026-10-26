@@ -372,3 +372,21 @@ fn a_truncated_combat_says_which_limit_cut_it() {
     assert!(g.truncated_combats > 0);
     assert_eq!(g.truncated_by, [g.truncated_combats, 0, 0, 0]);
 }
+
+#[test]
+fn marin_or_buttons_power_bans_in_its_extra_offer_whatever_the_hero() {
+    // A hero holding Marin's / Buttons' power (Genn, BG20_HERO_202...): its extra offer bans
+    // them too (user ruling 10-26: by the power).
+    for hero in ["BG35_HERO_001", "BG20_HERO_202"] {
+        let mut g = game(11_400);
+        g.players[0].hero = Some(cid(hero));
+        g.players[0].hero_trinket_offer = true;
+        for id in [
+            "BG30_MagicItem_888",
+            "BG30_MagicItem_891",
+            "BG32_MagicItem_271",
+        ] {
+            assert!(!g.trinket_eligible(0, cid(id)), "{hero} {id}");
+        }
+    }
+}

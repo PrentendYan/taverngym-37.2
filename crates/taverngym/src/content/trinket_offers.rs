@@ -153,10 +153,11 @@ pub fn offer_rule(g: &Game, p: PlayerId, id: &str) -> bool {
     let deathrattle = || pl.board.iter().any(|m| minion_has(m, Hook::Deathrattle));
     match id {
         // Hero exclusions.
-        // fork: Marin, Buttons: only out of the hero's own extra offer (Turn 5 / Turn 8); upstream
-        // banned them from every offer of these heroes.
+        // fork: only out of the extra offer of Marin's / Buttons' power (Turn 5 / Turn 8), whatever
+        // the hero holding it (user ruling 10-26); upstream banned them from every offer of
+        // these two heroes.
         "BG30_MagicItem_888" | "BG30_MagicItem_891" | "BG32_MagicItem_271" => {
-            !(pl.hero_trinket_offer && (hero("BG30_HERO_304") || hero("BG32_HERO_002")))
+            !pl.hero_trinket_offer
         }
         "BG35_MagicItem_812" => !hero("BG34_HERO_002"), // Corrupted Tome: Clocksworth
         "BG36_MagicItem_411" => !hero("BG35_HERO_001"), // Reinvigorating Light: Genn
