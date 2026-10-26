@@ -3,11 +3,14 @@
 results, written to <out>/summary.json. Exit code 0 = pass, 1 = fail.
 
 usage: python gate.py [--requests R] [--per-combat P] [--out DIR] [--exe EXE] [--n 2000]
-                      [--threads 8] [--max-brier-all 0.2709] [--min-both 1894] [--no-rerun]
+                      [--threads 8] [--max-brier-all 0.2437] [--min-both 1894] [--no-rerun]
 
 Defaults: the card P h9 batch on devbox and this crate's release bridge. Pass = bridge ran,
 both-runnable combats >= --min-both, Brier (all both-runnable) <= --max-brier-all, and a
 second run gives byte-identical results (determinism).
+
+Threshold (card BC): the integration merge baseline (integration b2e5436: Brier all 0.2387 on the
+1894 h9 combats) + 0.005 = 0.2437. Re-baseline when the engine or bridge changes on purpose.
 """
 import argparse
 import hashlib
@@ -22,6 +25,9 @@ H9 = r"D:\user\data\combat-replay\254477-volunteer\20261026_r8ed7c7ee_h9"
 GROUP_KEYS = ["all", "cardP_complete", "cardP_incomplete", "clean", "complete_with_gaps"]
 # Card Z2 (TavernGym fb61201, DebugCmd bridge exe 332F3516) on the same h9 combats.
 Z2_H9 = {"all": 0.2709, "cardP_complete": 0.1867, "clean": 0.1139, "clean_n": 164}
+# Card BC: integration b2e5436 (rules-fix + arch-ab) on the same combats; the gate allows +0.005.
+BASELINE = {"all": 0.2387, "cardP_complete": 0.1812, "clean": 0.1815, "clean_n": 600}
+MAX_BRIER_ALL = round(BASELINE["all"] + 0.005, 4)
 
 
 def sha(path):
@@ -48,7 +54,7 @@ def main():
     ap.add_argument("--exe", default=os.path.join(HERE, "target", "release", "tg-bridge.exe"))
     ap.add_argument("--n", type=int, default=2000)
     ap.add_argument("--threads", type=int, default=8)
-    ap.add_argument("--max-brier-all", type=float, default=Z2_H9["all"])
+    ap.add_argument("--max-brier-all", type=float, default=MAX_BRIER_ALL)
     ap.add_argument("--min-both", type=int, default=1894)
     ap.add_argument("--no-rerun", action="store_true")
     a = ap.parse_args()
