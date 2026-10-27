@@ -275,6 +275,12 @@ impl PyBatchEnv {
     fn lib_errors(&self) -> u64 {
         self.env.lib_errors()
     }
+    /// fork (card BW 2): (fixed-hero draws that fell back to the whole pool, Trinket ids
+    /// dropped, Secret ids dropped).
+    fn lib_info(&self) -> (u64, u32, u32) {
+        let (fb, d) = self.env.lib_info();
+        (fb, d.trinkets, d.secrets)
+    }
     #[getter]
     fn n_games(&self) -> usize {
         self.env.n_games()

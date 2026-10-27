@@ -42,6 +42,11 @@ class BatchEnv:
         """fork (card BW): library-seat actions the games refused (expected 0)."""
         return self._env.lib_errors()
 
+    def lib_info(self):
+        """fork (card BW 2): {"fallbacks", "dropped_trinkets", "dropped_secrets"}."""
+        fb, t, s = self._env.lib_info()
+        return {"fallbacks": fb, "dropped_trinkets": t, "dropped_secrets": s}
+
     @property
     def n_games(self):
         return self._env.n_games

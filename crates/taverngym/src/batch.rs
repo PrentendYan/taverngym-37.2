@@ -38,11 +38,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::actions::{A_END, N_ACTIONS};
 use crate::bot;
+use crate::cards::{CardId, CardKind, db};
 use crate::config::RulesConfig;
 use crate::engine::{Game, Phase, StoppedReason};
 use crate::env::placement_reward;
 use crate::obs::{OBS_CARDS, OBS_FLOATS, observe};
-use crate::state::Minion;
+use crate::state::{Minion, PlayerStats};
 use crate::types::PlayerId;
 
 /// One game of a [`BatchEnv`] and where its episode stands.
@@ -59,6 +60,13 @@ pub struct Episode {
     /// fork (card BW): library-seat actions the game refused (expected 0).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub lib_errors: u32,
+    /// fork (card BW 2): per seat, 1 + the index of its fixed library hero (0 = none yet).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lib_hero: Vec<u32>,
+    /// fork (card BW 2): draws where the fixed hero had no entry for the round (the whole pool
+    /// was used instead).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub lib_fallbacks: u32,
 }
 
 fn is_zero(x: &u32) -> bool {
@@ -72,6 +80,35 @@ pub struct LibEntry {
     pub tier: Option<u8>,
     /// The minions (entity ids are replaced by fresh ones when written).
     pub board: Vec<Minion>,
+    /// card BW 2, used when `LibrarySpec::extras`: Trinkets and Secrets (card ids; ids that are
+    /// unknown, of another kind or not implemented, such as the log's empty-slot markers
+    /// BG30_Trinket_1st / 2nd, are dropped when the library is set) and "this game" buffs `(kind, attack, health)`,
+    /// kind = spell / gem / shop / undead / volumizer.
+    #[serde(default)]
+    pub trinkets: Vec<String>,
+    #[serde(default)]
+    pub secrets: Vec<String>,
+    #[serde(default)]
+    pub buffs: Vec<(String, i32, i32)>,
+    #[serde(skip)]
+    trinket_ids: Vec<CardId>,
+    #[serde(skip)]
+    secret_ids: Vec<CardId>,
+}
+
+/// fork (card BW 2): one hero of the fixed-hero mode and its own pools (same round keys and
+/// weights as the level, restricted to this hero's entries).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LibHero {
+    pub hero: String,
+    pub pools: Vec<LibPool>,
+}
+
+/// fork (card BW 2): what `set_library` dropped.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LibDropped {
+    pub trinkets: u32,
+    pub secrets: u32,
 }
 
 /// fork (card BW): the entries drawn for one round key.
@@ -96,10 +133,104 @@ pub struct LibrarySpec {
     pub entries: Vec<LibEntry>,
     /// Sorted by `round`.
     pub pools: Vec<LibPool>,
+    /// card BW 2: write the entry's Trinkets, Secrets and "this game" buffs too.
+    #[serde(default)]
+    pub extras: bool,
+    /// card BW 2: non-empty = fixed-hero mode: each library seat gets one of these heroes at
+    /// its first recruit turn (weights `hero_cum_bits`) and draws only that hero's entries
+    /// (the whole pool for a round the hero has none).
+    #[serde(default)]
+    pub heroes: Vec<LibHero>,
+    #[serde(default)]
+    pub hero_cum_bits: Vec<u64>,
+    #[serde(skip)]
+    pub dropped: LibDropped,
+}
+
+/// The index drawn from normalized cumulative weights (f64 bit patterns) for `u` in [0, 1).
+fn draw(cum_bits: &[u64], u: f64) -> usize {
+    cum_bits
+        .partition_point(|&c| f64::from_bits(c) <= u)
+        .min(cum_bits.len() - 1)
+}
+
+/// card BW 2: the "this game" buffs of an entry into the player's stats (others zero).
+fn set_buffs(st: &mut PlayerStats, buffs: &[(String, i32, i32)]) {
+    (
+        st.spell_atk,
+        st.spell_hp,
+        st.gem_atk,
+        st.gem_hp,
+        st.tavern_atk,
+        st.tavern_hp,
+    ) = (0, 0, 0, 0, 0, 0);
+    (
+        st.undead_atk,
+        st.undead_hp,
+        st.volumizer_atk,
+        st.volumizer_hp,
+    ) = (0, 0, 0, 0);
+    for (k, a, h) in buffs {
+        let slot = match k.as_str() {
+            "spell" => (&mut st.spell_atk, &mut st.spell_hp),
+            "gem" => (&mut st.gem_atk, &mut st.gem_hp),
+            "shop" => (&mut st.tavern_atk, &mut st.tavern_hp),
+            "undead" => (&mut st.undead_atk, &mut st.undead_hp),
+            "volumizer" => (&mut st.volumizer_atk, &mut st.volumizer_hp),
+            _ => continue,
+        };
+        (*slot.0, *slot.1) = (*a, *h);
+    }
 }
 
 impl LibrarySpec {
-    fn validate(&self, num_players: usize, controlled: &[PlayerId]) -> Result<(), String> {
+    fn validate(&mut self, num_players: usize, controlled: &[PlayerId]) -> Result<(), String> {
+        let d = db();
+        let mut dropped = LibDropped::default();
+        for e in self.entries.iter_mut() {
+            e.trinket_ids = e
+                .trinkets
+                .iter()
+                .filter_map(|t| {
+                    d.find(t)
+                        .filter(|&c| d.get(c).kind.is_trinket() && crate::script::implemented(c))
+                })
+                .collect();
+            e.secret_ids = e
+                .secrets
+                .iter()
+                .filter_map(|t| {
+                    d.find(t).filter(|&c| {
+                        d.get(c).id.starts_with("TB_Bacon_Secrets_")
+                            && crate::script::implemented(c)
+                    })
+                })
+                .collect();
+            dropped.trinkets += (e.trinkets.len() - e.trinket_ids.len()) as u32;
+            dropped.secrets += (e.secrets.len() - e.secret_ids.len()) as u32;
+        }
+        self.dropped = dropped;
+        if self.heroes.len() != self.hero_cum_bits.len() {
+            return Err("library heroes and hero_cum_bits differ in length".into());
+        }
+        for h in &self.heroes {
+            if d.find(&h.hero)
+                .is_none_or(|c| d.get(c).kind != CardKind::Hero)
+            {
+                return Err(format!("library hero {} is not a hero", h.hero));
+            }
+            for pl in &h.pools {
+                if pl.entries.is_empty()
+                    || pl.entries.len() != pl.cum_bits.len()
+                    || pl.entries.iter().any(|&i| i as usize >= self.entries.len())
+                {
+                    return Err(format!(
+                        "library pool of hero {} round {} is malformed",
+                        h.hero, pl.round
+                    ));
+                }
+            }
+        }
         for &p in &self.seats {
             if p >= num_players || controlled.contains(&p) {
                 return Err(format!("library seat {p}: out of range or controlled"));
@@ -130,19 +261,32 @@ impl LibrarySpec {
     /// Same draw as `oplib_seat.OpLib.pick`: the pool of the largest round key <=
     /// min(turn, late) (the first pool when none), weighted.
     fn pick(&self, seed: u64, turn: u32, seat: PlayerId) -> &LibEntry {
+        let pool = self.pool_of(turn);
+        let u = splitmix64(seed ^ (((turn as u64) << 8) | seat as u64)) as f64 / 2f64.powi(64);
+        &self.entries[pool.entries[draw(&pool.cum_bits, u)] as usize]
+    }
+
+    fn pool_of(&self, turn: u32) -> &LibPool {
         let t = turn.min(self.late);
-        let pool = self
-            .pools
+        self.pools
             .iter()
             .rev()
             .find(|pl| pl.round <= t)
-            .unwrap_or(&self.pools[0]);
+            .unwrap_or(&self.pools[0])
+    }
+
+    /// card BW 2: the fixed hero of `seat` (an index into `heroes`).
+    fn pick_hero(&self, seed: u64, seat: PlayerId) -> usize {
+        let u = splitmix64(seed ^ 0x4845_524F_0000 ^ seat as u64) as f64 / 2f64.powi(64);
+        draw(&self.hero_cum_bits, u)
+    }
+
+    /// card BW 2: an entry of hero `h` for the round key of `turn`, if the hero has one.
+    fn pick_of_hero(&self, h: usize, seed: u64, turn: u32, seat: PlayerId) -> Option<&LibEntry> {
+        let rk = self.pool_of(turn).round;
+        let pool = self.heroes[h].pools.iter().find(|pl| pl.round == rk)?;
         let u = splitmix64(seed ^ (((turn as u64) << 8) | seat as u64)) as f64 / 2f64.powi(64);
-        let i = pool
-            .cum_bits
-            .partition_point(|&c| f64::from_bits(c) <= u)
-            .min(pool.entries.len() - 1);
-        &self.entries[pool.entries[i] as usize]
+        Some(&self.entries[pool.entries[draw(&pool.cum_bits, u)] as usize])
     }
 }
 
@@ -212,12 +356,37 @@ fn lib_inject(lib: &LibrarySpec, gi: usize, e: &mut Episode, seats: &[PlayerId])
         e.lib_turn.resize(n, u32::MAX);
     }
     let seed = lib.game_seed(gi, e.index);
+    if !lib.heroes.is_empty() && e.lib_hero.len() < n {
+        e.lib_hero.resize(n, 0);
+    }
     for &p in seats {
         let turn = e.game.turn;
         if e.lib_turn[p] == turn {
             continue;
         }
-        let entry = lib.pick(seed, turn, p);
+        let entry = if lib.heroes.is_empty() {
+            lib.pick(seed, turn, p)
+        } else {
+            if e.lib_hero[p] == 0 {
+                let h = lib.pick_hero(seed, p);
+                e.lib_hero[p] = h as u32 + 1;
+                let cmd = crate::debug::DebugCmd::SetHero {
+                    p,
+                    hero: lib.heroes[h].hero.clone(),
+                };
+                if crate::debug::run_debug(&mut e.game, cmd).is_err() {
+                    e.lib_errors += 1;
+                }
+            }
+            let h = e.lib_hero[p] as usize - 1;
+            match lib.pick_of_hero(h, seed, turn, p) {
+                Some(x) => x,
+                None => {
+                    e.lib_fallbacks += 1;
+                    lib.pick(seed, turn, p)
+                }
+            }
+        };
         let mut board = entry.board.clone();
         for m in board.iter_mut() {
             m.eid = e.game.alloc_eid();
@@ -228,6 +397,13 @@ fn lib_inject(lib: &LibrarySpec, gi: usize, e: &mut Episode, seats: &[PlayerId])
         pl.pending.clear();
         if let Some(t) = entry.tier {
             pl.tier = t;
+        }
+        if lib.extras {
+            pl.trinkets = entry.trinket_ids.clone();
+            pl.secrets = entry.secret_ids.clone();
+            set_buffs(&mut pl.stats, &entry.buffs);
+            // the logged stats already include the player-level bonuses
+            e.game.adopt_bonuses(p);
         }
         e.lib_turn[p] = turn;
     }
@@ -387,6 +563,8 @@ impl BatchEnv {
             finished: vec![false; self.controlled.len()],
             lib_turn: Vec::new(),
             lib_errors: 0,
+            lib_hero: Vec::new(),
+            lib_fallbacks: 0,
         };
         advance_lib(&mut e, &self.controlled, self.library.as_ref(), game);
         if let Some(l) = &self.library {
@@ -398,7 +576,7 @@ impl BatchEnv {
 
     /// fork (card BW): play `spec.seats` from the opponent library; every game restarts
     /// (episode index 0) so that no seat was played by the bot before.
-    pub fn set_library(&mut self, spec: LibrarySpec) -> Result<(), String> {
+    pub fn set_library(&mut self, mut spec: LibrarySpec) -> Result<(), String> {
         spec.validate(self.cfg.num_players, &self.controlled)?;
         self.library = Some(spec);
         self.episodes = (0..self.episodes.len()).map(|i| self.fresh(i, 0)).collect();
@@ -408,6 +586,16 @@ impl BatchEnv {
     /// fork (card BW): library-seat actions refused so far, summed over the current episodes.
     pub fn lib_errors(&self) -> u64 {
         self.episodes.iter().map(|e| e.lib_errors as u64).sum()
+    }
+
+    /// fork (card BW 2): fixed-hero draws that fell back to the whole pool (current episodes),
+    /// and what `set_library` dropped (unknown Trinket / Secret ids).
+    pub fn lib_info(&self) -> (u64, LibDropped) {
+        let fb = self.episodes.iter().map(|e| e.lib_fallbacks as u64).sum();
+        (
+            fb,
+            self.library.as_ref().map(|l| l.dropped).unwrap_or_default(),
+        )
     }
 
     pub fn n_games(&self) -> usize {
@@ -660,6 +848,18 @@ mod tests {
     }
 
     // fork (card BW): two entries taken from bot boards of a game at turn 5.
+    fn entry(tier: Option<u8>, board: Vec<Minion>) -> LibEntry {
+        LibEntry {
+            tier,
+            board,
+            trinkets: vec![],
+            secrets: vec![],
+            buffs: vec![],
+            trinket_ids: vec![],
+            secret_ids: vec![],
+        }
+    }
+
     fn lib_spec(seats: Vec<PlayerId>) -> LibrarySpec {
         let (_, env) = random_run_lib(1, vec![0], 150, None);
         let g = env.game(0);
@@ -671,21 +871,83 @@ mod tests {
             run_seed: 7,
             late: 15,
             entries: vec![
-                LibEntry {
-                    tier: Some(3),
-                    board: boards[0].clone(),
-                },
-                LibEntry {
-                    tier: None,
-                    board: boards[1].clone(),
-                },
+                entry(Some(3), boards[0].clone()),
+                entry(None, boards[1].clone()),
             ],
             pools: vec![LibPool {
                 round: 1,
                 entries: vec![0, 1],
                 cum_bits: vec![0.5f64.to_bits(), 1.0f64.to_bits()],
             }],
+            extras: false,
+            heroes: vec![],
+            hero_cum_bits: vec![],
+            dropped: LibDropped::default(),
         }
+    }
+
+    // card BW 2: fixed hero + Trinkets / Secrets / buffs; a round the hero has no entry for
+    // falls back to the whole pool.
+    #[test]
+    fn fixed_hero_and_extras_are_written() {
+        let (_, env0) = random_run_lib(1, vec![0], 150, None);
+        let hero_c = env0.game(0).players[1].hero.unwrap();
+        let hero = db().get(hero_c).id.to_string();
+        let mut spec = lib_spec((1..8).collect());
+        spec.extras = true;
+        spec.entries[0].trinkets = vec!["BG36_MagicItem_400".into(), "BG30_Trinket_1st".into()];
+        spec.entries[0].secrets = vec!["TB_Bacon_Secrets_01".into()];
+        spec.entries[0].buffs = vec![("undead".into(), 3, 1), ("spell".into(), 1, 0)];
+        spec.pools.push(LibPool {
+            round: 6,
+            entries: vec![1],
+            cum_bits: vec![1.0f64.to_bits()],
+        });
+        spec.heroes = vec![LibHero {
+            hero: hero.clone(),
+            pools: vec![LibPool {
+                round: 1,
+                entries: vec![0],
+                cum_bits: vec![1.0f64.to_bits()],
+            }],
+        }];
+        spec.hero_cum_bits = vec![1.0f64.to_bits()];
+        let trinket = db().find("BG36_MagicItem_400").unwrap();
+        let secret = db().find("TB_Bacon_Secrets_01").unwrap();
+        let (_, env) = random_run_lib(2, vec![0], 2_000, Some(spec));
+        let (fallbacks, dropped) = env.lib_info();
+        assert_eq!(
+            dropped,
+            LibDropped {
+                trinkets: 1,
+                secrets: 0
+            }
+        );
+        assert_eq!(env.lib_errors(), 0);
+        let mut checked = 0;
+        for e in &env.episodes {
+            let g = &e.game;
+            if g.phase != Phase::Recruit || g.turn >= 6 {
+                continue;
+            }
+            for p in 1..8 {
+                if g.players[p].alive && e.lib_turn.get(p) == Some(&g.turn) {
+                    assert_eq!(g.players[p].hero, Some(hero_c));
+                    assert_eq!(g.players[p].trinkets, vec![trinket]);
+                    assert_eq!(g.players[p].secrets, vec![secret]);
+                    let st = &g.players[p].stats;
+                    assert_eq!(
+                        (st.undead_atk, st.undead_hp, st.spell_atk, st.gem_atk),
+                        (3, 1, 1, 0)
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        // turns >= 6 use round key 6, which the hero has no entry for
+        let late = env.episodes.iter().any(|e| e.game.turn >= 6);
+        assert!(checked > 0 || late, "nothing to check");
+        assert!(!late || fallbacks > 0 || env.episodes.iter().any(|e| e.index > 0));
     }
 
     #[test]
