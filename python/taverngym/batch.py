@@ -29,10 +29,18 @@ from taverngym._core import Game
 
 
 class BatchEnv:
-    def __init__(self, n_games, seed=0, controlled=(0,), config=None, threads=1):
+    def __init__(self, n_games, seed=0, controlled=(0,), config=None, threads=1, library=None):
+        """fork (card BW): `library` = opponent-library seats, a dict in the form of
+        `taverngym::batch::LibrarySpec` (seats, run_seed, late, entries, pools); those seats
+        are not played by the bot but take a library entry every recruit turn."""
         config_json = json.dumps(config) if config is not None else None
+        library_json = json.dumps(library) if library is not None else None
         self._env = _BatchEnv(int(n_games), int(seed), [int(p) for p in controlled],
-                              config_json, int(threads))
+                              config_json, int(threads), library_json)
+
+    def lib_errors(self):
+        """fork (card BW): library-seat actions the games refused (expected 0)."""
+        return self._env.lib_errors()
 
     @property
     def n_games(self):

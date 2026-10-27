@@ -25,15 +25,24 @@
 //! Games run on `threads` worker threads; results do not depend on the number of threads.
 //! [`BatchEnv::save`] and [`BatchEnv::load`] copy a game and its episode state exactly
 //! (JSON, random generator included).
+//!
+//! fork: opponent-library seats ([`LibrarySpec`], card BW). Uncontrolled seats listed in the
+//! library are not played by the bot: as soon as such a seat starts a recruit turn its board
+//! is replaced by a library entry (fresh entity ids, hand and pending choices emptied, Tavern
+//! Tier set), and at its next action point it ends the turn; outside the recruit phase it plays
+//! the bot's choice computed on a copy. The order of operations is the one of the Python
+//! prototype (`oplib_seat.py`: library seats as controlled seats, injection at `observe`
+//! time, their actions applied in seat order with the caller's), so both give the same games.
 
 use serde::{Deserialize, Serialize};
 
-use crate::actions::N_ACTIONS;
+use crate::actions::{A_END, N_ACTIONS};
 use crate::bot;
 use crate::config::RulesConfig;
-use crate::engine::{Game, StoppedReason};
+use crate::engine::{Game, Phase, StoppedReason};
 use crate::env::placement_reward;
 use crate::obs::{OBS_CARDS, OBS_FLOATS, observe};
+use crate::state::Minion;
 use crate::types::PlayerId;
 
 /// One game of a [`BatchEnv`] and where its episode stands.
@@ -44,6 +53,97 @@ pub struct Episode {
     pub index: u64,
     /// Per controlled seat: its episode has ended (eliminated, or the game is over).
     pub finished: Vec<bool>,
+    /// fork (card BW): per seat, the turn its library entry was last written (library seats).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lib_turn: Vec<u32>,
+    /// fork (card BW): library-seat actions the game refused (expected 0).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub lib_errors: u32,
+}
+
+fn is_zero(x: &u32) -> bool {
+    *x == 0
+}
+
+/// fork (card BW): one library entry, a board as `put_entry` of tg-oplib writes it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LibEntry {
+    /// Tavern Tier to set (none: keep the seat's tier).
+    pub tier: Option<u8>,
+    /// The minions (entity ids are replaced by fresh ones when written).
+    pub board: Vec<Minion>,
+}
+
+/// fork (card BW): the entries drawn for one round key.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LibPool {
+    pub round: u32,
+    /// Indices into `LibrarySpec::entries`.
+    pub entries: Vec<u32>,
+    /// Normalized cumulative weights as f64 bit patterns (exact transfer from Python).
+    pub cum_bits: Vec<u64>,
+}
+
+/// fork (card BW): opponent-library seats of a [`BatchEnv`].
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LibrarySpec {
+    /// Seats played from the library (never controlled ones).
+    pub seats: Vec<PlayerId>,
+    /// Seed of the entry draws (with the game index and episode index).
+    pub run_seed: u64,
+    /// Turns past this use the pool of round key `late`.
+    pub late: u32,
+    pub entries: Vec<LibEntry>,
+    /// Sorted by `round`.
+    pub pools: Vec<LibPool>,
+}
+
+impl LibrarySpec {
+    fn validate(&self, num_players: usize, controlled: &[PlayerId]) -> Result<(), String> {
+        for &p in &self.seats {
+            if p >= num_players || controlled.contains(&p) {
+                return Err(format!("library seat {p}: out of range or controlled"));
+            }
+        }
+        if self.pools.is_empty() || self.pools.windows(2).any(|w| w[0].round >= w[1].round) {
+            return Err("library pools must be non-empty and sorted by round".into());
+        }
+        for pl in &self.pools {
+            if pl.entries.is_empty()
+                || pl.entries.len() != pl.cum_bits.len()
+                || pl.entries.iter().any(|&i| i as usize >= self.entries.len())
+            {
+                return Err(format!("library pool of round {} is malformed", pl.round));
+            }
+        }
+        Ok(())
+    }
+
+    /// Same as `oplib_seat.OpLibSeats.game_seed`.
+    fn game_seed(&self, game: usize, index: u64) -> u64 {
+        splitmix64(
+            self.run_seed.wrapping_mul(0x9E37_79B1)
+                ^ splitmix64((game as u64).wrapping_mul(1_000_003).wrapping_add(index)),
+        )
+    }
+
+    /// Same draw as `oplib_seat.OpLib.pick`: the pool of the largest round key <=
+    /// min(turn, late) (the first pool when none), weighted.
+    fn pick(&self, seed: u64, turn: u32, seat: PlayerId) -> &LibEntry {
+        let t = turn.min(self.late);
+        let pool = self
+            .pools
+            .iter()
+            .rev()
+            .find(|pl| pl.round <= t)
+            .unwrap_or(&self.pools[0]);
+        let u = splitmix64(seed ^ (((turn as u64) << 8) | seat as u64)) as f64 / 2f64.powi(64);
+        let i = pool
+            .cum_bits
+            .partition_point(|&c| f64::from_bits(c) <= u)
+            .min(pool.entries.len() - 1);
+        &self.entries[pool.entries[i] as usize]
+    }
 }
 
 /// What [`BatchEnv::step`] reports for one slot.
@@ -70,6 +170,8 @@ pub struct BatchEnv {
     threads: usize,
     /// Reward for a rejected action (the action is ignored).
     pub illegal_penalty: f32,
+    /// fork (card BW): opponent-library seats.
+    library: Option<LibrarySpec>,
 }
 
 /// One slot's observation outputs: features, card indices, legal mask, ready flag.
@@ -86,22 +188,108 @@ fn over(g: &Game) -> bool {
     g.is_over() || g.stopped_reason.is_some()
 }
 
+/// fork (card BW): the library seats that must act now.
+fn lib_needing(g: &Game, lib: Option<&LibrarySpec>) -> Vec<PlayerId> {
+    match lib {
+        Some(l) if !over(g) => l
+            .seats
+            .iter()
+            .copied()
+            .filter(|&p| g.needs_action(p))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// fork (card BW): write a library entry into every seat of `seats` that is in a recruit
+/// turn without one yet (seat order; entity ids allocated as `inject` would).
+fn lib_inject(lib: &LibrarySpec, gi: usize, e: &mut Episode, seats: &[PlayerId]) {
+    if e.game.phase != Phase::Recruit {
+        return;
+    }
+    let n = e.game.players.len();
+    if e.lib_turn.len() < n {
+        e.lib_turn.resize(n, u32::MAX);
+    }
+    let seed = lib.game_seed(gi, e.index);
+    for &p in seats {
+        let turn = e.game.turn;
+        if e.lib_turn[p] == turn {
+            continue;
+        }
+        let entry = lib.pick(seed, turn, p);
+        let mut board = entry.board.clone();
+        for m in board.iter_mut() {
+            m.eid = e.game.alloc_eid();
+        }
+        let pl = &mut e.game.players[p];
+        pl.board = board;
+        pl.hand.clear();
+        pl.pending.clear();
+        if let Some(t) = entry.tier {
+            pl.tier = t;
+        }
+        e.lib_turn[p] = turn;
+    }
+}
+
+/// fork (card BW): one round of library-seat actions, all chosen on the state before any of
+/// them is applied (End Turn in the recruit phase, the bot's choice on a copy otherwise),
+/// then applied in seat order by the caller.
+fn lib_actions(e: &mut Episode, seats: &[PlayerId]) -> Vec<(PlayerId, usize)> {
+    seats
+        .iter()
+        .map(|&p| {
+            let a = if e.game.phase == Phase::Recruit {
+                A_END
+            } else {
+                bot::choose_action(&mut e.game.clone(), p).encode()
+            };
+            (p, a)
+        })
+        .collect()
+}
+
+fn lib_apply(e: &mut Episode, p: PlayerId, a: usize) {
+    if over(&e.game) || !e.game.needs_action(p) {
+        return;
+    }
+    let legal = e.game.legal_mask(p);
+    if !(a < legal.len() && legal[a] && e.game.apply_index(p, a).is_ok()) {
+        e.lib_errors += 1;
+    }
+}
+
 /// Let the bot seats act until a controlled seat must act, or the game is over.
-fn advance(g: &mut Game, controlled: &[PlayerId]) {
+/// fork (card BW): library seats are not played by the bot; when no controlled seat must act
+/// but library seats must, they act (as the prototype's next step would).
+fn advance_lib(e: &mut Episode, controlled: &[PlayerId], lib: Option<&LibrarySpec>, gi: usize) {
+    let is_lib = |p: PlayerId| lib.is_some_and(|l| l.seats.contains(&p));
     for _ in 0..10_000 {
+        let g = &mut e.game;
         if over(g) {
             return;
         }
         // Bots act whenever they need to, so that their turns end before combat.
         let mut progressed = false;
         for p in 0..g.players.len() {
-            if !controlled.contains(&p) && g.needs_action(p) {
+            if !controlled.contains(&p) && !is_lib(p) && g.needs_action(p) {
                 progressed |= bot::play_turn(g, p);
             }
         }
         if controlled.iter().any(|&p| g.needs_action(p)) {
             return;
         }
+        let need = lib_needing(g, lib);
+        if !need.is_empty() {
+            let l = lib.unwrap();
+            lib_inject(l, gi, e, &need);
+            for (p, a) in lib_actions(e, &need) {
+                lib_apply(e, p, a);
+            }
+            continue;
+        }
+        let g = &mut e.game;
         if !progressed {
             if !over(g) {
                 g.stopped_reason = Some(StoppedReason::NoProgress);
@@ -109,6 +297,7 @@ fn advance(g: &mut Game, controlled: &[PlayerId]) {
             return;
         }
     }
+    let g = &mut e.game;
     if !over(g) && !controlled.iter().any(|&p| g.needs_action(p)) {
         g.stopped_reason = Some(StoppedReason::DriverGuard);
     }
@@ -180,6 +369,7 @@ impl BatchEnv {
             episodes: Vec::new(),
             threads: threads.max(1),
             illegal_penalty: -0.01,
+            library: None,
         };
         env.episodes = (0..n_games).map(|i| env.fresh(i, 0)).collect();
         Ok(env)
@@ -190,13 +380,34 @@ impl BatchEnv {
     }
 
     fn fresh(&self, game: usize, index: u64) -> Episode {
-        let mut g = Game::new(self.game_seed(game, index), self.cfg.clone());
-        advance(&mut g, &self.controlled);
-        Episode {
+        let g = Game::new(self.game_seed(game, index), self.cfg.clone());
+        let mut e = Episode {
             game: g,
             index,
             finished: vec![false; self.controlled.len()],
+            lib_turn: Vec::new(),
+            lib_errors: 0,
+        };
+        advance_lib(&mut e, &self.controlled, self.library.as_ref(), game);
+        if let Some(l) = &self.library {
+            let need = lib_needing(&e.game, Some(l));
+            lib_inject(l, game, &mut e, &need);
         }
+        e
+    }
+
+    /// fork (card BW): play `spec.seats` from the opponent library; every game restarts
+    /// (episode index 0) so that no seat was played by the bot before.
+    pub fn set_library(&mut self, spec: LibrarySpec) -> Result<(), String> {
+        spec.validate(self.cfg.num_players, &self.controlled)?;
+        self.library = Some(spec);
+        self.episodes = (0..self.episodes.len()).map(|i| self.fresh(i, 0)).collect();
+        Ok(())
+    }
+
+    /// fork (card BW): library-seat actions refused so far, summed over the current episodes.
+    pub fn lib_errors(&self) -> u64 {
+        self.episodes.iter().map(|e| e.lib_errors as u64).sum()
     }
 
     pub fn n_games(&self) -> usize {
@@ -315,9 +526,23 @@ impl BatchEnv {
         let ready: Vec<bool> = (0..self.controlled.len())
             .map(|j| !e.finished[j] && !over(&e.game) && e.game.needs_action(self.controlled[j]))
             .collect();
+        // fork (card BW): library seats due now, their actions chosen before any is applied
+        let lib = self.library.as_ref();
+        let lib_need = lib_needing(&e.game, lib);
+        if let Some(l) = lib {
+            lib_inject(l, gi, e, &lib_need);
+        }
+        let mut lib_acts = lib_actions(e, &lib_need).into_iter().peekable();
         for (j, (a, r)) in slots.iter_mut().enumerate() {
             **r = SlotResult::default();
             let p = self.controlled[j];
+            while let Some(&(q, la)) = lib_acts.peek() {
+                if q > p {
+                    break;
+                }
+                lib_apply(e, q, la);
+                lib_acts.next();
+            }
             if !ready[j] || over(&e.game) || !e.game.needs_action(p) {
                 continue;
             }
@@ -333,7 +558,10 @@ impl BatchEnv {
                 }
             }
         }
-        advance(&mut e.game, &self.controlled);
+        for (q, la) in lib_acts {
+            lib_apply(e, q, la);
+        }
+        advance_lib(e, &self.controlled, lib, gi);
         for (j, (_, r)) in slots.iter_mut().enumerate() {
             let p = self.controlled[j];
             if !e.finished[j] && (over(&e.game) || !e.game.players[p].alive) {
@@ -345,6 +573,10 @@ impl BatchEnv {
         }
         if e.finished.iter().all(|x| *x) {
             *e = self.fresh(gi, e.index + 1);
+        } else if let Some(l) = lib {
+            // the prototype writes the entries when it observes the new turn
+            let need = lib_needing(&e.game, Some(l));
+            lib_inject(l, gi, e, &need);
         }
     }
 
@@ -385,7 +617,19 @@ mod tests {
     use super::*;
 
     fn random_run(threads: usize, controlled: Vec<PlayerId>, steps: usize) -> Vec<SlotResult> {
+        random_run_lib(threads, controlled, steps, None).0
+    }
+
+    fn random_run_lib(
+        threads: usize,
+        controlled: Vec<PlayerId>,
+        steps: usize,
+        lib: Option<LibrarySpec>,
+    ) -> (Vec<SlotResult>, BatchEnv) {
         let mut env = BatchEnv::new(3, 11, RulesConfig::default(), controlled, threads).unwrap();
+        if let Some(l) = lib {
+            env.set_library(l).unwrap();
+        }
         let n = env.n_slots();
         let (mut f, mut c) = (vec![0.0; n * OBS_FLOATS], vec![0; n * OBS_CARDS]);
         let (mut m, mut r) = (vec![0u8; n * N_ACTIONS], vec![0u8; n]);
@@ -412,7 +656,119 @@ mod tests {
             env.step(&actions, &mut out).unwrap();
             all.extend_from_slice(&out);
         }
-        all
+        (all, env)
+    }
+
+    // fork (card BW): two entries taken from bot boards of a game at turn 5.
+    fn lib_spec(seats: Vec<PlayerId>) -> LibrarySpec {
+        let (_, env) = random_run_lib(1, vec![0], 150, None);
+        let g = env.game(0);
+        let mut boards: Vec<Vec<Minion>> = (1..8).map(|p| g.players[p].board.clone()).collect();
+        boards.retain(|b| !b.is_empty());
+        assert!(boards.len() >= 2, "need two non-empty bot boards");
+        LibrarySpec {
+            seats,
+            run_seed: 7,
+            late: 15,
+            entries: vec![
+                LibEntry {
+                    tier: Some(3),
+                    board: boards[0].clone(),
+                },
+                LibEntry {
+                    tier: None,
+                    board: boards[1].clone(),
+                },
+            ],
+            pools: vec![LibPool {
+                round: 1,
+                entries: vec![0, 1],
+                cum_bits: vec![0.5f64.to_bits(), 1.0f64.to_bits()],
+            }],
+        }
+    }
+
+    #[test]
+    fn library_seats_take_an_entry_each_recruit_turn() {
+        let spec = lib_spec((1..8).collect());
+        let cards = |b: &[Minion]| b.iter().map(|m| m.card).collect::<Vec<_>>();
+        let want: Vec<_> = spec.entries.iter().map(|e| cards(&e.board)).collect();
+        let mut env = BatchEnv::new(3, 11, RulesConfig::default(), vec![0], 2).unwrap();
+        env.set_library(spec).unwrap();
+        let n = env.n_slots();
+        let (mut f, mut c) = (vec![0.0; n * OBS_FLOATS], vec![0; n * OBS_CARDS]);
+        let (mut m, mut r) = (vec![0u8; n * N_ACTIONS], vec![0u8; n]);
+        let mut out = vec![SlotResult::default(); n];
+        let mut rng = crate::rng::Rng::new(5);
+        let mut checked = 0;
+        for _ in 0..3_000 {
+            env.observe(&mut f, &mut c, &mut m, &mut r).unwrap();
+            // one controlled seat: slot i = game i
+            for (i, &ready) in r.iter().enumerate() {
+                let g = env.game(i);
+                if g.phase == Phase::Recruit && ready == 1 {
+                    for p in 1..8 {
+                        if g.players[p].alive {
+                            assert!(want.contains(&cards(&g.players[p].board)), "seat {p}");
+                            assert!(
+                                g.players[p].hand.is_empty() && g.players[p].pending.is_empty()
+                            );
+                            checked += 1;
+                        }
+                    }
+                    let mut eids: Vec<_> = g
+                        .players
+                        .iter()
+                        .flat_map(|q| q.board.iter().map(|m| m.eid))
+                        .collect();
+                    let k = eids.len();
+                    eids.sort();
+                    eids.dedup();
+                    assert_eq!(eids.len(), k, "entity ids are unique");
+                }
+            }
+            let actions: Vec<i64> = (0..n)
+                .map(|s| {
+                    let legal: Vec<usize> = (0..N_ACTIONS)
+                        .filter(|&a| m[s * N_ACTIONS + a] == 1)
+                        .collect();
+                    if legal.is_empty() {
+                        0
+                    } else if legal.contains(&A_END) && rng.below(10) < 3 {
+                        A_END as i64
+                    } else {
+                        legal[rng.below(legal.len())] as i64
+                    }
+                })
+                .collect();
+            env.step(&actions, &mut out).unwrap();
+            assert!(out.iter().all(|x| !x.rejected));
+        }
+        assert!(checked > 100, "{checked}");
+        assert_eq!(env.lib_errors(), 0);
+        assert!(env.episodes.iter().any(|e| e.index > 0), "some games ended");
+    }
+
+    #[test]
+    fn library_runs_do_not_depend_on_the_number_of_threads() {
+        let a = random_run_lib(1, vec![0], 600, Some(lib_spec((1..8).collect())));
+        let b = random_run_lib(3, vec![0], 600, Some(lib_spec((1..8).collect())));
+        assert_eq!(a.0, b.0);
+        for i in 0..3 {
+            assert_eq!(a.1.save(i).unwrap(), b.1.save(i).unwrap());
+        }
+        // a mixed lobby (library seats 1..4, bots 5..7) and a saved game continues exactly
+        let (_, mut c) = random_run_lib(2, vec![0], 300, Some(lib_spec(vec![1, 2, 3, 4])));
+        let s = c.save(1).unwrap();
+        c.load(2, &s).unwrap();
+        assert_eq!(c.save(2).unwrap(), s);
+    }
+
+    #[test]
+    fn a_library_seat_cannot_be_controlled() {
+        let mut env = BatchEnv::new(1, 1, RulesConfig::default(), vec![0, 1], 1).unwrap();
+        assert!(env.set_library(lib_spec(vec![1, 2])).is_err());
+        assert!(env.set_library(lib_spec(vec![8])).is_err());
     }
 
     #[test]

@@ -244,7 +244,7 @@ struct PyBatchEnv {
 #[pymethods]
 impl PyBatchEnv {
     #[new]
-    #[pyo3(signature = (n_games, seed=0, controlled=vec![0], config_json=None, threads=1))]
+    #[pyo3(signature = (n_games, seed=0, controlled=vec![0], config_json=None, threads=1, library_json=None))]
     fn new(
         py: Python<'_>,
         n_games: usize,
@@ -252,12 +252,28 @@ impl PyBatchEnv {
         controlled: Vec<usize>,
         config_json: Option<&str>,
         threads: usize,
+        library_json: Option<&str>,
     ) -> PyResult<Self> {
         let cfg = parse_config(config_json)?;
+        // fork (card BW): opponent-library seats (`taverngym::batch::LibrarySpec` as JSON)
+        let lib: Option<taverngym::batch::LibrarySpec> = library_json
+            .map(serde_json::from_str)
+            .transpose()
+            .map_err(|e| PyValueError::new_err(format!("library: {e}")))?;
         let env = py
-            .detach(|| BatchEnv::new(n_games, seed, cfg, controlled, threads))
+            .detach(|| {
+                let mut env = BatchEnv::new(n_games, seed, cfg, controlled, threads)?;
+                if let Some(l) = lib {
+                    env.set_library(l)?;
+                }
+                Ok::<_, String>(env)
+            })
             .map_err(PyValueError::new_err)?;
         Ok(PyBatchEnv { env })
+    }
+    /// fork (card BW): library-seat actions the games refused (current episodes; expected 0).
+    fn lib_errors(&self) -> u64 {
+        self.env.lib_errors()
     }
     #[getter]
     fn n_games(&self) -> usize {
