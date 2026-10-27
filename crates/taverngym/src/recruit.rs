@@ -2100,12 +2100,20 @@ impl Game {
         Ok(())
     }
 
-    // fork: a price paid with Health must leave the hero alive (user ruling 10-26: paying can't
+    // fork: a price paid with Health must leave the hero alive (user ruling 10-27: paying can't
     // kill you; damage from your own minions' effects still can). Upstream let it go to 0 or below.
+    // The Health is taken, then rewound (Soul Rewinder...), with no death check between (user
+    // ruling 10-27): when Health + Armor fall short, the payment is tried on a copy of the game.
     /// Whether player `p` can pay `n` Health (Armor first, as damage takes it) and survive.
     pub fn can_pay_health(&self, p: PlayerId, n: i32) -> bool {
         let pl = &self.players[p];
-        pl.health.saturating_add(pl.armor) > n
+        if pl.health.saturating_add(pl.armor) > n {
+            return true;
+        }
+        let mut g = self.clone();
+        g.cfg.record_log = false;
+        g.with_recruit(p, |c| c.hero_damage(0, n));
+        g.players[p].health > 0
     }
 
     /// Board index of a Malchezaar with a health-paid Refresh left this turn.

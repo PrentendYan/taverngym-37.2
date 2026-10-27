@@ -404,3 +404,23 @@ fn a_health_price_cannot_kill_you() {
     play_last(&mut g, 0);
     assert!(g.players[0].health <= 0);
 }
+
+#[test]
+fn with_a_soul_rewinder_a_health_price_may_go_below_zero() {
+    // 10-27 (user): the Health is taken, then rewound, with no death check between: with a Soul
+    // Rewinder the payment may take you below 0.
+    let mut g = game(21_500);
+    g.players[0].health = 1;
+    g.players[0].armor = 0;
+    g.players[0].gold = 0;
+    set_board(&mut g, 0, &["BG26_174"]); // Soul Rewinder
+    g.players[0].shop.clear();
+    g.players[0].shop.push(taverngym::state::ShopSlot::new(
+        9_999,
+        Item::spell(cid("BG28_571")), // Hasty Excavation: 3 Health
+    ));
+    assert!(g.legal_mask(0)[Action::Buy(0).encode()]);
+    g.apply(0, Action::Buy(0)).unwrap();
+    assert_eq!(g.players[0].health, 1, "rewound");
+    assert!(g.players[0].alive);
+}
