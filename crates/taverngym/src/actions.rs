@@ -236,7 +236,13 @@ impl Game {
         if pl.skipping {
             return m;
         }
-        m[A_REFRESH] = pl.gold >= self.refresh_price(p) || self.malchezaar(p).is_some();
+        // fork: a Refresh paid with Health (Malchezaar) only while it leaves the hero alive.
+        let refresh = self.refresh_price(p);
+        m[A_REFRESH] = if refresh > 0 && self.malchezaar(p).is_some() {
+            self.can_pay_health(p, refresh)
+        } else {
+            pl.gold >= refresh
+        };
         m[A_FREEZE] = self.can_freeze(p);
         m[A_UPGRADE] = self.can_upgrade(p);
         for slot in 0..N_POWERS {
@@ -248,7 +254,13 @@ impl Game {
             if let Some((price, health, _)) = self.slot_price(p, i) {
                 let cast =
                     script(pl.shop[i].item.card()).is_some_and(|x| x.has_flag(flag::CAST_ON_BUY));
-                m[A_BUY + i] = (!hand_full || cast) && (pl.gold >= price || health);
+                // fork: a Health price only while it leaves the hero alive.
+                let affordable = if health {
+                    self.can_pay_health(p, price)
+                } else {
+                    pl.gold >= price
+                };
+                m[A_BUY + i] = (!hand_full || cast) && affordable;
             }
         }
         for i in 0..pl.board.len().min(N_BOARD) {

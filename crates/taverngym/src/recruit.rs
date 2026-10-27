@@ -1729,7 +1729,11 @@ impl Game {
         }
         let is_minion = matches!(s.item, Item::Minion(_));
         let (price, health_cost, rule) = self.slot_price(p, slot).ok_or("no such tavern slot")?;
-        if pl.gold < price && !health_cost {
+        if health_cost {
+            if !self.can_pay_health(p, price) {
+                return Err("not enough health");
+            }
+        } else if pl.gold < price {
             return Err("not enough gold");
         }
         let slot_item = self.players[p].shop.remove(slot);
@@ -2058,8 +2062,11 @@ impl Game {
         let price = self.refresh_price(p);
         // Malchezaar: some Refreshes each turn cost Health instead of Gold.
         let mal = if price > 0 { self.malchezaar(p) } else { None };
-        let pl = &mut self.players[p];
-        if pl.gold < price && mal.is_none() {
+        if mal.is_some() {
+            if !self.can_pay_health(p, price) {
+                return Err("not enough health");
+            }
+        } else if self.players[p].gold < price {
             return Err("not enough gold");
         }
         // Which free Refresh is used: a Refresh that is free anyway (Pigeon Lord) uses none; this
@@ -2091,6 +2098,14 @@ impl Game {
             ctx.resolve_deaths();
         });
         Ok(())
+    }
+
+    // fork: a price paid with Health must leave the hero alive (user ruling 10-26: paying can't
+    // kill you; damage from your own minions' effects still can). Upstream let it go to 0 or below.
+    /// Whether player `p` can pay `n` Health (Armor first, as damage takes it) and survive.
+    pub fn can_pay_health(&self, p: PlayerId, n: i32) -> bool {
+        let pl = &self.players[p];
+        pl.health.saturating_add(pl.armor) > n
     }
 
     /// Board index of a Malchezaar with a health-paid Refresh left this turn.

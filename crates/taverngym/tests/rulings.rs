@@ -348,3 +348,59 @@ fn highest_attack_copy_goes_right_of_the_copied_minion() {
     );
     assert_eq!(stats_of(&c), [(3, 3), (9, 2), (9, 2), (3, 3)]);
 }
+
+#[test]
+fn a_health_price_cannot_kill_you() {
+    // 10-27 (user): a price paid with Health (Hasty Excavation, the stickers, Malchezaar) can't
+    // take you to 0; it is not legal then. Damage your own minions deal can (Wrath Weaver below).
+    let excavation = |health: i32, armor: i32| {
+        let mut g = game(21_400);
+        g.players[0].health = health;
+        g.players[0].armor = armor;
+        g.players[0].gold = 0;
+        g.players[0].shop.clear();
+        let spell = Item::spell(cid("BG28_571"));
+        g.players[0]
+            .shop
+            .push(taverngym::state::ShopSlot::new(9_999, spell));
+        let legal = g.legal_mask(0)[Action::Buy(0).encode()];
+        let ok = g.apply(0, Action::Buy(0)).is_ok();
+        (
+            legal,
+            ok,
+            g.players[0].health + g.players[0].armor,
+            g.players[0].alive,
+        )
+    };
+    // Hasty Excavation costs 3 Health.
+    assert_eq!(excavation(3, 0), (false, false, 3, true));
+    assert_eq!(excavation(1, 2), (false, false, 3, true));
+    assert_eq!(excavation(4, 0), (true, true, 1, true));
+    // Malchezaar's Refresh paid with Health.
+    for (health, legal) in [(1, false), (2, true)] {
+        let mut g = game(21_401);
+        g.players[0].gold = 0;
+        g.players[0].health = health;
+        g.players[0].armor = 0;
+        set_board(&mut g, 0, &["BG26_524"]);
+        assert_eq!(
+            g.legal_mask(0)[Action::Refresh.encode()],
+            legal,
+            "health {health}"
+        );
+        assert_eq!(
+            g.apply(0, Action::Refresh).is_ok(),
+            legal,
+            "health {health}"
+        );
+        assert!(g.players[0].health >= 1);
+    }
+    // Wrath Weaver: "After you play a Demon, deal 1 damage to your hero" - this can kill.
+    let mut g = game(21_402);
+    g.players[0].health = 1;
+    g.players[0].armor = 0;
+    set_board(&mut g, 0, &["BGS_004"]);
+    give(&mut g, 0, "BG35_155"); // a Demon
+    play_last(&mut g, 0);
+    assert!(g.players[0].health <= 0);
+}
