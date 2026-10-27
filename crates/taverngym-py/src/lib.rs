@@ -294,6 +294,42 @@ impl PyBatchEnv {
             PyBytes::new(py, &r),
         ))
     }
+    /// fork: `observe` written straight into caller-owned memory instead of new bytes objects
+    /// (card BQ speed-up: no per-element byte conversion, no numpy copy). Arguments are the
+    /// addresses of C-contiguous, writable buffers of exactly n_slots x OBS_FLOATS f32,
+    /// n_slots x OBS_CARDS i32, n_slots x N_ACTIONS u8 and n_slots u8. Only for
+    /// `taverngym.BatchEnv.observe_into`, which checks dtype / shape / contiguity /
+    /// writability and keeps the arrays alive for the call (the stable ABI build has no
+    /// buffer protocol before Python 3.11, hence addresses).
+    fn observe_into_ptr(
+        &self,
+        py: Python<'_>,
+        floats: usize,
+        cards: usize,
+        masks: usize,
+        ready: usize,
+    ) -> PyResult<()> {
+        let n = self.env.n_slots();
+        if floats == 0 || cards == 0 || masks == 0 || ready == 0 {
+            return Err(PyValueError::new_err("null buffer address"));
+        }
+        let env = &self.env;
+        py.detach(|| {
+            // SAFETY: the Python wrapper passes the data pointers of live, writable,
+            // C-contiguous numpy arrays of these exact element types and lengths, and holds
+            // references to them until this call returns.
+            let (f, c, m, r) = unsafe {
+                (
+                    std::slice::from_raw_parts_mut(floats as *mut f32, n * OBS_FLOATS),
+                    std::slice::from_raw_parts_mut(cards as *mut i32, n * OBS_CARDS),
+                    std::slice::from_raw_parts_mut(masks as *mut u8, n * N_ACTIONS),
+                    std::slice::from_raw_parts_mut(ready as *mut u8, n),
+                )
+            };
+            env.observe(f, c, m, r)
+        })
+        .map_err(PyRuntimeError::new_err)
+    }
     /// One action per slot as little-endian int64 bytes; returns (rewards f32, dones u8,
     /// placements u8, rejected u8) as bytes, one entry per slot.
     fn step<'py>(&mut self, py: Python<'py>, actions: &[u8]) -> PyResult<BatchObs<'py>> {

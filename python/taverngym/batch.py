@@ -72,6 +72,31 @@ class BatchEnv:
             "ready": np.frombuffer(r, dtype=np.uint8).astype(bool),
         }
 
+    def observe_into(self, out=None):
+        """fork: the same as `observe`, written into reusable arrays (no byte objects, no
+        copies). Pass the dict a previous call returned to reuse its memory; the arrays are
+        overwritten by the next call, so copy what you keep. `action_mask` / `ready` are bool
+        views of uint8 arrays."""
+        n = self.n_slots
+        if out is None:
+            out = {"features": np.empty((n, OBS_FLOATS), dtype=np.float32),
+                   "cards": np.empty((n, OBS_CARDS), dtype=np.int32),
+                   "_mask_u8": np.empty((n, N_ACTIONS), dtype=np.uint8),
+                   "_ready_u8": np.empty(n, dtype=np.uint8)}
+            out["action_mask"] = out["_mask_u8"].view(bool)
+            out["ready"] = out["_ready_u8"].view(bool)
+        for key, dtype, shape in (("features", np.float32, (n, OBS_FLOATS)),
+                                  ("cards", np.int32, (n, OBS_CARDS)),
+                                  ("_mask_u8", np.uint8, (n, N_ACTIONS)),
+                                  ("_ready_u8", np.uint8, (n,))):
+            a = out[key]
+            if (a.dtype != dtype or a.shape != shape or not a.flags.c_contiguous
+                    or not a.flags.writeable):
+                raise ValueError(f"{key}: need a writable C-contiguous {np.dtype(dtype)} {shape}")
+        self._env.observe_into_ptr(out["features"].ctypes.data, out["cards"].ctypes.data,
+                                   out["_mask_u8"].ctypes.data, out["_ready_u8"].ctypes.data)
+        return out
+
     def step(self, actions):
         """Apply one action per slot. Returns (rewards float32 [n_slots], dones bool
         [n_slots], info) with `info["placement"]` (uint8, the final placement where done;
