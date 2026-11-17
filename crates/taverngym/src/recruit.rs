@@ -872,6 +872,13 @@ impl Ctx<'_> {
                     self.resolve_deaths();
                 }
             }
+            Continuation::HeroPowerFollowup {
+                first, opt, slot, ..
+            } => {
+                self.preset_followup = Some(target);
+                self.run_continuation(side, Continuation::HeroPower { opt, slot }, first);
+                self.preset_followup = None;
+            }
             Continuation::HeroPower { opt, slot } => {
                 let Some(p) = self.owner[side] else { return };
                 let slot = slot as usize;
@@ -885,6 +892,30 @@ impl Ctx<'_> {
                 let Some(fx) = script(hp).and_then(|s| s.hero_power) else {
                     return;
                 };
+                // A two-target power (Vol'jin): its second target is asked first, before anything
+                // is paid or counted, so that step can be cancelled too.
+                if !self.combat
+                    && self.preset_followup.is_none()
+                    && let Some(s) = script(hp).filter(|s| s.followup.is_some())
+                {
+                    let options: Vec<EntityId> = self
+                        .legal_targets(side, s.hero_power_target, target)
+                        .into_iter()
+                        .filter(|e| *e != target)
+                        .collect();
+                    if !options.is_empty() {
+                        let cont = Continuation::HeroPowerFollowup {
+                            card: hp,
+                            first: target,
+                            opt,
+                            slot: slot as u8,
+                        };
+                        if let Some(pl) = self.player(side) {
+                            pl.pending.push(Pending::Target { options, cont });
+                        }
+                        return;
+                    }
+                }
                 // Pay and count the use only now (targeting was cancellable).
                 let price = self.g.hero_power_price(p, slot).unwrap_or(0);
                 self.spend_gold(side, price);
@@ -1337,6 +1368,13 @@ impl Ctx<'_> {
             return;
         }
         let cont = Continuation::Followup { card, first, data };
+        // Chosen already, before the power was paid (`Continuation::HeroPowerFollowup`).
+        if let Some(t) = self.preset_followup.take()
+            && options.contains(&t)
+        {
+            self.run_continuation(side, cont, t);
+            return;
+        }
         if self.combat {
             let t = options[self.g.rng.below(options.len())];
             self.run_continuation(side, cont, t);

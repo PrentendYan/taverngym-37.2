@@ -757,6 +757,15 @@ pub enum Continuation {
         first: EntityId,
         data: i32,
     },
+    /// Second target of a two-target hero power (Vol'jin), asked before the power is paid or
+    /// counted: cancellable like the first. Choosing it uses the power on `first` with this
+    /// second target (`Ctx::preset_followup`).
+    HeroPowerFollowup {
+        card: CardId,
+        first: EntityId,
+        opt: u8,
+        slot: u8,
+    },
 }
 
 impl Continuation {

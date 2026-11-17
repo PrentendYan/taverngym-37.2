@@ -123,7 +123,9 @@ fn pending_source(g: &Game, p: PlayerId) -> Option<CardId> {
         Pending::ChooseOne { card, .. } => Some(*card),
         Pending::Target { cont, .. } => match cont {
             C::Battlecry { eid, .. } | C::Activate { eid } => minion(*eid),
-            C::Spell { card, .. } | C::Followup { card, .. } => Some(*card),
+            C::Spell { card, .. }
+            | C::Followup { card, .. }
+            | C::HeroPowerFollowup { card, .. } => Some(*card),
             C::AttachedBattlecry { card, .. } => Some(*card),
             C::HandSpell { hid, .. } => pl
                 .hand

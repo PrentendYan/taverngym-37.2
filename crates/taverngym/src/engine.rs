@@ -548,6 +548,9 @@ pub struct Ctx<'g> {
     pub rewind: Option<(Side, i32, i32)>,
     /// A Polarizing Beatboxer echo Magnetization is resolving (no further echoes).
     pub echo_magnetize: bool,
+    /// The second target already chosen for a two-target hero power (`ask_followup` uses it
+    /// instead of asking again).
+    pub preset_followup: Option<EntityId>,
     /// The side that attacks first this combat: it also resolves first at Start of Combat, for
     /// simultaneous deaths and for queued summons.
     pub first: Side,
@@ -644,6 +647,7 @@ impl<'g> Ctx<'g> {
             deliver_hid: None,
             rewind: None,
             echo_magnetize: false,
+            preset_followup: None,
             magnet_play: false,
             shop_fixup: None,
             shop_prefill: None,

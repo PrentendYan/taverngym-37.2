@@ -14080,3 +14080,36 @@ fn mutanus_spits_only_lasting_stats() {
     let m = &g.players[0].board[0];
     assert_eq!((m.atk, m.max_hp), (11, 11));
 }
+
+#[test]
+fn voljin_second_target_can_be_cancelled() {
+    // Vol'jin's second target can be cancelled like the first: nothing is paid or counted and
+    // nothing changes; the power can then be used again normally.
+    let mut g = game(2732);
+    g.cfg.triple_copies = 99;
+    g.set_hero_power(0, 0, cid("BG20_HERO_201p"));
+    set_board(&mut g, 0, &["BG36_345", "BG35_155"]); // 3/3, 8/8
+    g.players[0].gold = 10;
+    let (a, b) = (g.players[0].board[0].eid, g.players[0].board[1].eid);
+    g.apply(0, Action::HeroPower(0)).unwrap();
+    choose_eid(&mut g, 0, a);
+    assert!(
+        g.legal_mask(0)[Action::Cancel.encode()],
+        "the second step offers Cancel"
+    );
+    g.apply(0, Action::Cancel).unwrap();
+    assert!(g.players[0].pending.is_empty());
+    assert_eq!(g.players[0].gold, 10, "no Gold spent");
+    assert_eq!(g.players[0].powers[0].uses_turn, 0, "no use counted");
+    assert_eq!(stats(&g, 0), vec![(3, 3), (8, 8)]);
+    // Used again, it works as before and is paid once.
+    g.apply(0, Action::HeroPower(0)).unwrap();
+    choose_eid(&mut g, 0, a);
+    choose_eid(&mut g, 0, b);
+    assert!(g.players[0].pending.is_empty());
+    assert_eq!(stats(&g, 0), vec![(11, 3), (11, 8)]);
+    assert_eq!(g.players[0].powers[0].uses_turn, 1);
+    let price = 10 - g.players[0].gold;
+    assert!(price >= 0);
+    assert!(g.apply(0, Action::HeroPower(0)).is_err(), "once per turn");
+}
