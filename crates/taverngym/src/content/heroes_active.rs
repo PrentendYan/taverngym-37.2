@@ -95,7 +95,14 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             Script {
                 hero_power: Some(|c, me, t| {
                     let Some((_, i)) = c.locate(t) else { return };
-                    let (a, h) = (c.boards[me.side][i].atk, c.boards[me.side][i].max_hp);
+                    // Only its lasting stats: what it has until next turn is not spat out.
+                    let (a, h) = {
+                        let m = &c.boards[me.side][i];
+                        (
+                            m.atk.saturating_sub(m.temp_atk).max(0),
+                            m.max_hp.saturating_sub(m.temp_hp).max(1),
+                        )
+                    };
                     // Nightmare Ectoplasm: spit onto 1 (golden: 2) extra minions.
                     let extra = {
                         let m = &c.boards[me.side][i];

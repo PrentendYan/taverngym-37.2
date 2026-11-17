@@ -291,6 +291,12 @@ impl Minion {
         self.atk = atk.max(0);
         self.hp = hp;
         self.max_hp = hp;
+        // A "set to" overrides the temporary stats it covers: their expiry no longer takes
+        // anything off the set value.
+        self.temp_atk = 0;
+        self.temp_hp = 0;
+        self.tavern_temp_atk = 0;
+        self.tavern_temp_hp = 0;
         self.peak_atk = self.peak_atk.max(self.atk);
         self.peak_hp = self.peak_hp.max(self.hp);
     }

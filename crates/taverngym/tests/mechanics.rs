@@ -14042,3 +14042,41 @@ fn voljin_attack_on_a_bought_tavern_minion_still_ends_next_turn() {
     assert_eq!(held(&g), vec![base], "Vol'jin's Attack ended in the hand");
     assert_eq!(g.players[0].board[0].atk, 8, "and on the board");
 }
+
+#[test]
+fn set_stats_overrides_temporary_stats() {
+    // "+7/+7 until next turn", then "set its stats to 20/20": it stays 20/20 at the start of the
+    // next turn (the expiry took the 7 off the set value).
+    let mut g = game(2730);
+    g.cfg.triple_copies = 99;
+    set_board(&mut g, 0, &["BG36_345"]); // 3/3
+    let eid = g.players[0].board[0].eid;
+    g.with_recruit(0, |c| {
+        c.buff_temp(eid, 7, 7);
+        c.set_stats(eid, 20, 20);
+    });
+    let now = |g: &Game| (g.players[0].board[0].atk, g.players[0].board[0].max_hp);
+    assert_eq!(now(&g), (20, 20));
+    end_turn_all(&mut g);
+    assert_eq!(g.turn, 2);
+    assert_eq!(now(&g), (20, 20));
+}
+
+#[test]
+fn mutanus_spits_only_lasting_stats() {
+    // Devour a minion with +5/+5 until next turn: only its lasting 8/8 is spat out, for good.
+    let mut g = game(2731);
+    g.cfg.triple_copies = 99;
+    g.set_hero_power(0, 0, cid("BG20_HERO_301p"));
+    set_board(&mut g, 0, &["BG35_155", "BG36_345"]); // 8/8, 3/3
+    let eaten = g.players[0].board[0].eid;
+    g.with_recruit(0, |c| c.buff_temp(eaten, 5, 5));
+    assert_eq!(stats(&g, 0), vec![(13, 13), (3, 3)]);
+    g.apply(0, Action::HeroPower(0)).unwrap();
+    choose_eid(&mut g, 0, eaten);
+    assert_eq!(stats(&g, 0), vec![(11, 11)]);
+    end_turn_all(&mut g);
+    assert_eq!(g.turn, 2);
+    let m = &g.players[0].board[0];
+    assert_eq!((m.atk, m.max_hp), (11, 11));
+}
