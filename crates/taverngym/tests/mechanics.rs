@@ -13995,3 +13995,50 @@ fn a_host_played_from_hand_fires_its_last_volumizer_once() {
         "no Volumizer, no bonus"
     );
 }
+
+#[test]
+fn voljin_attack_on_a_bought_tavern_minion_still_ends_next_turn() {
+    // User report: Vol'jin's "until next turn" Attack given to a Tavern minion became permanent
+    // once that minion was bought (it was kept like a Tavern "this turn" buff). It ends at the
+    // start of the next turn wherever the minion is: board, hand or Tavern.
+    let mut g = game(2729);
+    g.cfg.triple_copies = 99;
+    g.set_hero_power(0, 0, cid("BG20_HERO_201p"));
+    set_board(&mut g, 0, &["BG35_155"]); // 8/8
+    g.players[0].gold = 10;
+    g.players[0].hand.clear();
+    let own = g.players[0].board[0].eid;
+    let (slot, sid, card, base) = g.players[0]
+        .shop
+        .iter()
+        .enumerate()
+        .find_map(|(i, s)| s.item.as_minion().map(|m| (i, s.sid, m.card, m.atk)))
+        .expect("a Tavern minion");
+    g.apply(0, Action::HeroPower(0)).unwrap();
+    choose_eid(&mut g, 0, sid);
+    choose_eid(&mut g, 0, own);
+    let in_shop = g.players[0]
+        .shop
+        .iter()
+        .find(|s| s.sid == sid)
+        .and_then(|s| s.item.as_minion())
+        .unwrap()
+        .atk;
+    assert_eq!(in_shop, base + 8);
+    assert_eq!(g.players[0].board[0].atk, 8 + base);
+    g.apply(0, Action::Buy(slot)).unwrap();
+    let held = |g: &Game| -> Vec<i32> {
+        g.players[0]
+            .hand
+            .iter()
+            .filter_map(|h| h.item.as_minion())
+            .filter(|m| m.card == card)
+            .map(|m| m.atk)
+            .collect()
+    };
+    assert_eq!(held(&g), vec![base + 8], "bought with this turn's Attack");
+    end_turn_all(&mut g);
+    assert_eq!(g.turn, 2);
+    assert_eq!(held(&g), vec![base], "Vol'jin's Attack ended in the hand");
+    assert_eq!(g.players[0].board[0].atk, 8, "and on the board");
+}

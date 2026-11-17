@@ -81,8 +81,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     else {
                         return;
                     };
-                    c.buff_temp(a, y, 0);
-                    c.buff_temp(b, x, 0);
+                    c.buff_until_next_turn(a, y, 0);
+                    c.buff_until_next_turn(b, x, 0);
                 }),
                 ..E
             },

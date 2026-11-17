@@ -1520,6 +1520,17 @@ impl<'g> Ctx<'g> {
     }
 
     pub fn buff_temp(&mut self, eid: EntityId, atk: i32, hp: i32) {
+        self.buff_temp_impl(eid, atk, hp, true);
+    }
+
+    /// Stats until the start of the owner's next turn on a chosen minion (Vol'jin): they end then
+    /// wherever the minion is, a Tavern minion bought in the meantime included. `buff_temp` on a
+    /// Tavern minion is a Tavern "this turn" buff instead, which buying it fixes.
+    pub fn buff_until_next_turn(&mut self, eid: EntityId, atk: i32, hp: i32) {
+        self.buff_temp_impl(eid, atk, hp, false);
+    }
+
+    fn buff_temp_impl(&mut self, eid: EntityId, atk: i32, hp: i32, kept_on_buy: bool) {
         let (atk, hp) = self.elemental_extra(eid, atk, hp);
         let (atk, hp) = self.combat_gain(eid, atk, hp);
         let in_tavern = if atk > 0 || hp > 0 {
@@ -1537,7 +1548,7 @@ impl<'g> Ctx<'g> {
             if script(m.card).is_some_and(|s| s.has_flag(flag::NO_STAT_GAIN)) {
                 return;
             }
-            m.add_temp_stats(atk, hp, in_tavern);
+            m.add_temp_stats(atk, hp, in_tavern && kept_on_buy);
         }
         if self.combat {
             self.keep_combat_gain(eid, atk.max(0), hp.max(0), Kw::NONE);
