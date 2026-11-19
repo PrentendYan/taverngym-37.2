@@ -667,7 +667,7 @@ fn pool_tag_rule_excludes_rot_hide_gnoll_by_default() {
     // Only the non-standard tag is dropped: every other current candidate stays eligible.
     let eligible = db()
         .iter()
-        .filter(|c| c.pools.minion && c.pool_tag <= 1)
+        .filter(|c| c.pools.minion && c.pool_tag <= 1 && !c.id.starts_with("PREVIEW_"))
         .count();
     assert_eq!(eligible, 244, "245 bundle candidates minus Rot Hide Gnoll");
     let excl = RulesConfig {

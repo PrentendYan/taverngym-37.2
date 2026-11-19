@@ -486,6 +486,8 @@ mod tests {
     #[test]
     fn pool_counts_match_bundle() {
         let d = db();
+        // Patch-preview cards (tools/preview_cards.py) are not in the bundle.
+        let d: Vec<_> = d.iter().filter(|c| !c.id.starts_with("PREVIEW_")).collect();
         assert_eq!(d.iter().filter(|c| c.pools.minion).count(), 245);
         assert_eq!(d.iter().filter(|c| c.pools.hero).count(), 116);
         assert_eq!(d.iter().filter(|c| c.pools.spell).count(), 70);

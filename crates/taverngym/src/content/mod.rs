@@ -69,6 +69,7 @@ pub use trinkets_p6::{cube_turn_start, grant_trinket, replace_trinket};
 pub use trinkets_p8::writhing_tentacles;
 pub use yogg::wheel_of_yogg;
 pub mod helpful;
+mod preview;
 mod putricide;
 mod quilboar;
 mod quilboar_p1;
@@ -196,6 +197,7 @@ pub fn all_scripts() -> Vec<(&'static str, Script)> {
     v.extend(tw_murlocs_mechs::scripts());
     v.extend(tw_quilboar_neutral::scripts());
     v.extend(tw_spells::scripts());
+    v.extend(preview::scripts());
     v
 }
 
