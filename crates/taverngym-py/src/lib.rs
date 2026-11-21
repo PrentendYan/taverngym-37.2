@@ -132,6 +132,15 @@ impl PyGame {
     fn health(&self) -> Vec<i32> {
         self.g.players.iter().map(|p| p.health).collect()
     }
+    /// Seat `p`'s final warband as JSON, `[{"card", "atk", "hp", "keywords"}]`: the
+    /// `last_game_warbands` entry of this seat's next game.
+    fn final_warband(&self, p: usize) -> PyResult<String> {
+        if p >= self.g.players.len() {
+            return Err(PyValueError::new_err(format!("no seat {p}")));
+        }
+        serde_json::to_string(&self.g.final_warband(p))
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
     /// The complete state as JSON (exact: `from_json` continues the same game).
     fn state_json(&self, py: Python<'_>) -> PyResult<String> {
         py.detach(|| serde_json::to_string(&self.g))

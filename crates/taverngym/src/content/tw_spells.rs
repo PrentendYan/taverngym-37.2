@@ -398,5 +398,64 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
+        // Timewarped Thief: Discover a minion from your warband last game; set its stats to
+        // 20/20 (it stays golden, with its effect).
+        (
+            "BG34_Treasure_966",
+            last_game_thief(|c, me, _| last_game_discover(c, me, false)),
+        ),
+        // Timewarped Master Thief: Discover a minion from your warband last game; it keeps
+        // its stats and Bonus Keywords.
+        (
+            "BG34_Treasure_902",
+            last_game_thief(|c, me, _| last_game_discover(c, me, true)),
+        ),
     ]
+}
+
+/// A "from your warband last game" spell: the pick goes to the hand as it is (it takes no copy
+/// from the pool: it comes from another game).
+fn last_game_thief(f: crate::script::FxT) -> Script {
+    Script {
+        spell: Some(f),
+        discover_pick: Some(|c, side, _, item| {
+            c.add_to_hand(side, item);
+            None
+        }),
+        ..E
+    }
+}
+
+/// Discover one of up to three different minions of the caster's saved warband
+/// (`RulesConfig::last_game_warbands`): with its saved stats and Bonus Keywords (`keep`), or
+/// set to 20/20. A minion of a type outside this lobby can be taken too.
+fn last_game_discover(c: &mut Ctx, me: Me, keep: bool) {
+    use crate::types::Kw;
+    let Some(p) = c.owner[me.side] else { return };
+    let saved =
+        c.g.cfg
+            .last_game_warbands
+            .get(p)
+            .cloned()
+            .unwrap_or_default();
+    let mut left: Vec<usize> = (0..saved.len()).collect();
+    let mut options = vec![];
+    while options.len() < 3 && !left.is_empty() {
+        let i = c.g.rng.below(left.len());
+        let s = &saved[left.swap_remove(i)];
+        let mut m = c.new_minion(me.side, db().id(&s.card));
+        let (a, h) = if keep { (s.atk, s.hp) } else { (20, 20) };
+        m.atk = a;
+        m.hp = h;
+        m.max_hp = h;
+        if keep {
+            for k in &s.keywords {
+                let k = Kw::from_name(k);
+                m.bonus_kw = Kw(m.bonus_kw.0 | k.0);
+                m.kw = Kw(m.kw.0 | k.0);
+            }
+        }
+        options.push(crate::state::Item::Minion(m));
+    }
+    c.offer_discover(me.side, me.card, options);
 }

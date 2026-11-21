@@ -1226,3 +1226,26 @@ fn pair_search(
     }
     false
 }
+
+impl Game {
+    /// Seat `p`'s warband for the `RulesConfig::last_game_warbands` of its next game: its board
+    /// while alive (at game over the final board), the warband it died with once eliminated.
+    pub fn final_warband(&self, p: usize) -> Vec<crate::config::SavedMinion> {
+        use crate::types::Kw;
+        let pl = &self.players[p];
+        let board = if pl.alive { &pl.board } else { &pl.last_board };
+        board
+            .iter()
+            .map(|m| crate::config::SavedMinion {
+                card: crate::cards::db().get(m.card).id.clone(),
+                atk: m.atk,
+                hp: m.max_hp,
+                keywords: Kw::BONUS
+                    .iter()
+                    .filter(|k| m.bonus_kw.has(**k))
+                    .map(|k| Kw::NAMES[k.0.trailing_zeros() as usize].to_string())
+                    .collect(),
+            })
+            .collect()
+    }
+}

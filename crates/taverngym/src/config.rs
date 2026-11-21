@@ -187,6 +187,11 @@ pub struct RulesConfig {
     /// Minions of a type needed to be "in" it for the Minor / Major Timewarp (official: 2/3).
     #[serde(default = "timewarp_type_min")]
     pub timewarp_type_min: [usize; 2],
+    /// Platform: each seat's warband at the end of its previous game (`Game::final_warband`),
+    /// read by the "from your warband last game" cards (Timewarped Thief / Master Thief).
+    /// Empty, or a seat past the end, = no previous game.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub last_game_warbands: Vec<Vec<SavedMinion>>,
 
     // --- Triples ----------------------------------------------------------------------------
     pub triple_copies: usize,
@@ -281,6 +286,7 @@ impl Default for RulesConfig {
             timewarp_turns: timewarp_turns(),
             timewarp_chronum: 2,
             timewarp_type_min: timewarp_type_min(),
+            last_game_warbands: vec![],
             triple_copies: 3,
             deity_threshold: 4,
             max_actions_per_turn: max_actions(),
@@ -327,8 +333,12 @@ impl RulesConfig {
 
     /// The fields that are not written while they have their default (the default config
     /// stays the same): `from_json` knows them by name.
-    const UNWRITTEN_AT_DEFAULT: [&'static str; 3] =
-        ["hero_bans", "freeze_presses_per_turn", "experimental_mode"];
+    const UNWRITTEN_AT_DEFAULT: [&'static str; 4] = [
+        "hero_bans",
+        "freeze_presses_per_turn",
+        "experimental_mode",
+        "last_game_warbands",
+    ];
 
     pub fn validate(&self) -> Result<(), String> {
         let (b, h, s) = (self.board_size, self.hand_size, 7 + self.shop_spell_slots);
@@ -419,6 +429,20 @@ impl RulesConfig {
         ] {
             if let Some(id) = ids.iter().find(|id| d.find(id).is_none()) {
                 return Err(format!("{name}: {id} is not a card"));
+            }
+        }
+        for m in self.last_game_warbands.iter().flatten() {
+            if d.find(&m.card)
+                .is_none_or(|c| d.get(c).kind != crate::cards::CardKind::Minion)
+            {
+                return Err(format!("last_game_warbands: {} is not a minion", m.card));
+            }
+            if let Some(k) = m
+                .keywords
+                .iter()
+                .find(|k| crate::types::Kw::from_name(k).0 == 0)
+            {
+                return Err(format!("last_game_warbands: unknown keyword {k}"));
             }
         }
         for h in &self.hero_bans {
@@ -609,4 +633,15 @@ mod tests {
         assert_eq!(c.damage_cap(9, 5), Some(15));
         assert_eq!(c.damage_cap(9, 4), None);
     }
+}
+
+/// A minion of a saved warband (`RulesConfig::last_game_warbands`, `Game::final_warband`): card
+/// id (a golden minion has its `_G` id), Attack, Health and Bonus Keywords (`Kw::NAMES`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SavedMinion {
+    pub card: String,
+    pub atk: i32,
+    pub hp: i32,
+    #[serde(default)]
+    pub keywords: Vec<String>,
 }

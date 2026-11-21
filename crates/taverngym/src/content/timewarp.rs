@@ -51,6 +51,11 @@ fn card_ok(c: &Ctx, side: Side, d: &CardDef) -> bool {
         "BG34_Giant_602" => c.owner[side]
             .and_then(|p| super::buddies_c::power_buddy(c, p))
             .is_some(),
+        // Timewarped Thief / Master Thief: the previous game's warband had at least 6 minions
+        // (user, 11-20).
+        "BG34_Treasure_966" | "BG34_Treasure_902" => c.owner[side]
+            .and_then(|p| c.g.cfg.last_game_warbands.get(p))
+            .is_some_and(|w| w.len() >= 6),
         // Timewarped Saurolisk: not for N'Zoth.
         "BG34_Giant_202" => hero != "TB_BaconShop_HERO_93",
         // Timewarped Whirl-O-Tron: needs a Deathrattle minion.
