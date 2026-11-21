@@ -1,5 +1,15 @@
 {
- "meta": {"preview": "37.2 patch preview (cards from official reveals; values unconfirmed until release)"},
+ "meta": {
+  "preview": "37.2 patch preview (cards from official reveals; values unconfirmed until release)"
+ },
  "cards": [],
- "pools": {}
+ "pools": {
+  "timewarp": {
+   "add": [
+    "BG34_Treasure_966",
+    "BG34_Treasure_902"
+   ],
+   "remove": []
+  }
+ }
 }

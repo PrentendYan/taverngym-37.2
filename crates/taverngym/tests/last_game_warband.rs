@@ -111,3 +111,22 @@ fn final_warband_is_the_board_or_the_warband_a_seat_died_with() {
     g.players[1].alive = false;
     assert_eq!(g.final_warband(1).len(), 1);
 }
+
+#[test]
+fn thieves_are_in_the_major_timewarp_only_after_six_minions_last_game() {
+    let thief = |id: &str| id == "BG34_Treasure_966" || id == "BG34_Treasure_902";
+    for (n, expect) in [(0, false), (5, false), (6, true)] {
+        let mut seen = false;
+        for seed in 0..200u64 {
+            let mut g = game(seed);
+            g.cfg.last_game_warbands = vec![(0..n).map(|_| saved("BG36_345", 1, 1, &[])).collect()];
+            g.with_recruit(0, |c| taverngym::content::timewarp::open(c, 0, true));
+            if let Some(Pending::Timewarp { options, .. }) = g.players[0].pending.last() {
+                seen |= options
+                    .iter()
+                    .any(|o| thief(&taverngym::cards::db().get(o.0.card()).id));
+            }
+        }
+        assert_eq!(seen, expect, "last game warband of {n} minions");
+    }
+}
