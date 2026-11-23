@@ -105,12 +105,21 @@ pub fn check(g: &Game) -> Vec<String> {
 /// structure can still break a game rule.
 fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
     let who = p.id;
-    // AH 2: no Trinket is offered or owned before turn 5 (Marin's extra offer is the earliest).
+    // The Boutique Rewards (Quaint Boutique / Jumbo Warehouse): a trinket offer on a turn of
+    // their own, as early as the turn after a Quest is completed.
+    let boutique = p.rewards.iter().any(|r| {
+        matches!(
+            db().get(*r).id.as_str(),
+            "BG33_Reward_014" | "BG33_Reward_015"
+        )
+    });
+    // AH 2: no Trinket is offered or owned before turn 5 (Marin's extra offer is the earliest),
+    // except by a Boutique Reward.
     let offered = p
         .pending
         .iter()
         .any(|x| matches!(x, Pending::Trinket { .. }));
-    if g.turn < 5 && (offered || !p.trinkets.is_empty()) {
+    if g.turn < 5 && !boutique && (offered || !p.trinkets.is_empty()) {
         bad.push(format!("p{who}: trinket before turn 5 (turn {})", g.turn));
     }
     // fork: AH "Trinkets on Turns 6 and 9 only, plus the hero's extra offer" (Marin's power on
@@ -120,12 +129,6 @@ fn rule_checks(g: &Game, p: &Player, bad: &mut Vec<String>) {
     // (Nguyen, Genn, Hero Power Discovers...), which the state no longer shows.
     if p.pending.iter().any(Pending::paid_trinket_offer) {
         let t = g.turn;
-        let boutique = p.rewards.iter().any(|r| {
-            matches!(
-                db().get(*r).id.as_str(),
-                "BG33_Reward_014" | "BG33_Reward_015"
-            )
-        });
         let allowed = t == g.cfg.lesser_trinket_turn
             || t == g.cfg.greater_trinket_turn
             || (p.greater_turn > 0 && t == p.greater_turn)

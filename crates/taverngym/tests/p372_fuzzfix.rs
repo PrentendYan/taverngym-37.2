@@ -62,3 +62,24 @@ fn robust_evolution_in_combat_leaves_the_pool_alone() {
     assert_eq!(m.pool_copies, 1);
     assert_eq!(g.pool.get(m.card) + 1, before[m.card.idx()]);
 }
+
+/// fuzz372 twab seeds 5053403 / 5053528 (at 004d7ae, eps 15): a Quest completed by Turn 3 gave
+/// Quaint Boutique, whose "at the start of your next turn ... choose a Lesser Trinket to buy"
+/// came on Turn 4. A card effect, not a broken rule: the "no trinket before Turn 5" invariant
+/// lets the Boutique Rewards through (as the paid-offer check already did).
+#[test]
+fn a_boutique_reward_may_bring_a_trinket_before_turn_5() {
+    let has_early = |g: &Game| {
+        taverngym::invariants::check(g)
+            .iter()
+            .any(|x| x.contains("trinket before turn 5"))
+    };
+    for reward in ["BG33_Reward_014", "BG33_Reward_015"] {
+        let mut g = game(5053403);
+        g.turn = 4;
+        g.players[0].trinkets.push(cid("BG30_MagicItem_434"));
+        assert!(has_early(&g), "no Boutique: still a violation");
+        g.players[0].rewards.push(cid(reward));
+        assert!(!has_early(&g), "{reward}: allowed");
+    }
+}
