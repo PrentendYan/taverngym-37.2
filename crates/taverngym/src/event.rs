@@ -173,6 +173,11 @@ pub enum Event {
         eid: EntityId,
         kw: Kw,
     },
+    /// A minion that would have been summoned did not fit in the warband ("whenever you
+    /// would summon an excess minion").
+    ExcessSummon {
+        side: Side,
+    },
 }
 
 /// Bit per event kind; scripts declare which kinds they listen to.
@@ -203,6 +208,7 @@ pub mod ev {
     pub const DISCOVERED: u32 = 1 << 23;
     pub const ATTACK_DONE: u32 = 1 << 24;
     pub const KEYWORD_GAINED: u32 = 1 << 25;
+    pub const EXCESS_SUMMON: u32 = 1 << 26;
 }
 
 impl Event {
@@ -234,6 +240,7 @@ impl Event {
             Event::Discovered { .. } => ev::DISCOVERED,
             Event::AttackDone { .. } => ev::ATTACK_DONE,
             Event::KeywordGained { .. } => ev::KEYWORD_GAINED,
+            Event::ExcessSummon { .. } => ev::EXCESS_SUMMON,
         }
     }
 
@@ -265,7 +272,8 @@ impl Event {
             | Event::Consumed { side, .. }
             | Event::Discovered { side, .. }
             | Event::AttackDone { side, .. }
-            | Event::KeywordGained { side, .. } => side,
+            | Event::KeywordGained { side, .. }
+            | Event::ExcessSummon { side } => side,
         }
     }
 }

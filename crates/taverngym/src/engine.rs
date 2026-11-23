@@ -914,6 +914,7 @@ impl<'g> Ctx<'g> {
             if !self.combat {
                 self.g.pool.return_minion(&m);
             }
+            self.emit(Event::ExcessSummon { side });
             return None;
         }
         let pos = pos.min(self.boards[side].len());
@@ -995,6 +996,10 @@ impl<'g> Ctx<'g> {
             let mut out = vec![];
             for i in 0..n {
                 if ctx.board_full(side) {
+                    // Each minion that does not fit is an excess summon.
+                    for _ in i..n {
+                        ctx.emit(Event::ExcessSummon { side });
+                    }
                     break;
                 }
                 let m = ctx.new_minion(side, card);
@@ -3129,6 +3134,7 @@ impl<'g> Ctx<'g> {
         if !combat {
             p.stats.damage_taken_outside_combat += amount;
         }
+        p.stats.hero_damage_taken = p.stats.hero_damage_taken.saturating_add(amount);
         self.bump_player_stat(side, |_| {});
         let prev = self.rewind.replace((side, absorbed, amount - absorbed));
         let prev_by = std::mem::replace(&mut self.hero_hit_by, self.src);
@@ -3776,11 +3782,21 @@ impl<'g> Ctx<'g> {
     // ------------------------------------------------------------------ spells
 
     pub fn spell_buff(&mut self, me: Me, target: EntityId, atk: i32, hp: i32) {
-        let (ea, eh) = if crate::content::is_tavern_spell_instance(me.card, me.data) {
+        let (mut ea, mut eh) = if crate::content::is_tavern_spell_instance(me.card, me.data) {
             self.spell_extra(me.side)
         } else {
             (0, 0)
         };
+        // Squirky: the chosen hand card gives extra stats when it is cast from hand.
+        if self.cast_from_hand
+            && self.cast_hid != 0
+            && let Some(p) = self.player_ref(me.side)
+        {
+            for x in p.stats.spell_card_extra.iter().filter(|x| x.0 == self.cast_hid) {
+                ea = ea.saturating_add(x.1);
+                eh = eh.saturating_add(x.2);
+            }
+        }
         self.buff(target, atk.saturating_add(ea), hp.saturating_add(eh));
     }
 
@@ -5089,8 +5105,17 @@ fn bonus_of(
         atk += st.undead_atk as i64;
         hp += st.undead_hp as i64;
     }
+    if m.races.intersects(Races::BEAST) {
+        atk += st.beast_atk as i64;
+        hp += st.beast_hp as i64;
+    }
     let normal = db().normal_of(m.card);
     let g: i64 = if m.golden { 2 } else { 1 };
+    // Pain Promoter: +1/+2 for each damage your hero has taken this game.
+    if normal == crate::cardid!("PREVIEW_040") {
+        atk += g * st.hero_damage_taken as i64;
+        hp += 2 * g * st.hero_damage_taken as i64;
+    }
     if normal == crate::cardid!("BG36_372") && health <= 15 {
         atk += 30 * g;
         hp += 30 * g;

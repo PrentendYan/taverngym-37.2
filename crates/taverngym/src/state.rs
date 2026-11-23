@@ -117,6 +117,9 @@ pub struct Minion {
     /// Deathrattles gained from other cards (Fish of N'Zoth); only their Deathrattle runs.
     #[serde(default)]
     pub gained_dr: Vec<CardId>,
+    /// How many of the last `gained_dr` entries last only until the owner's next turn.
+    #[serde(default)]
+    pub temp_dr: u8,
     /// Stat change history for debugging / the UI (empty unless logging).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mods: Vec<StatMod>,
@@ -171,6 +174,7 @@ impl Minion {
             cycle: 0,
             cycle_turn: 0,
             gained_dr: Vec::new(),
+            temp_dr: 0,
             mods: Vec::new(),
         }
     }
@@ -470,6 +474,9 @@ pub struct ShopSlot {
     /// the Tavern is full.
     #[serde(default)]
     pub filled: bool,
+    /// Cost reduction on this Tavern card (Crooked Banker, Hostile Haggler; patch 37.2).
+    #[serde(default)]
+    pub discount: i32,
 }
 
 impl ShopSlot {
@@ -481,6 +488,7 @@ impl ShopSlot {
             price: None,
             kept: false,
             filled: false,
+            discount: 0,
         }
     }
 }
@@ -591,6 +599,20 @@ pub struct PlayerStats {
     /// Cards played this turn (reset at turn start).
     pub cards_played_turn: i32,
     pub minions_played_turn: i32,
+    /// "Your Beasts have +X/+Y this game (wherever they are)" (Goldrinn's Blessing; 37.2).
+    #[serde(default)]
+    pub beast_atk: i32,
+    #[serde(default)]
+    pub beast_hp: i32,
+    /// Damage your hero has taken this game, armor included (Pain Promoter).
+    #[serde(default)]
+    pub hero_damage_taken: i32,
+    /// "Reduce the cost of the next Battlecry minion you buy" (Future Fighter).
+    #[serde(default)]
+    pub battlecry_discount_next: i32,
+    /// Extra stats one Tavern spell card in hand gives (hand id, Attack, Health): Squirky.
+    #[serde(default)]
+    pub spell_card_extra: Vec<(EntityId, i32, i32)>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

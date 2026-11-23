@@ -1558,6 +1558,15 @@ impl Game {
                     return Some((0, false, Some(totem)));
                 }
                 let mut price = s.price.unwrap_or_else(|| self.minion_price(p));
+                // Patch 37.2: Cut-rate Crewman costs (2); the next Battlecry minion costs less
+                // (Future Fighter); cost reductions on this Tavern card.
+                if s.price.is_none() && db().normal_of(card) == crate::cardid!("PREVIEW_010") {
+                    price = price.min(2);
+                }
+                if db().get(card).mech.has(Mech::BATTLECRY) {
+                    price -= pl.stats.battlecry_discount_next;
+                }
+                price = (price - s.discount).max(0);
                 // Electrode Attractor: Magnetic Mechs cost (2).
                 if m.is(Races::MECH)
                     && m.has(Kw::MAGNETIC)
@@ -1588,7 +1597,8 @@ impl Game {
                 Some((price, health || crate::content::sargeras_ready(pl), None))
             }
             Item::Spell { .. } => {
-                let price = self.spell_price(p, card);
+                let price =
+                    (s.price.unwrap_or_else(|| self.spell_price(p, card)) - s.discount).max(0);
                 // Bazaar Sticker: one Tavern spell each turn costs Health.
                 let bazaar = crate::cardid!("BG32_MagicItem_822");
                 if crate::content::is_tavern_spell(card)
@@ -1809,6 +1819,9 @@ impl Game {
                 pl.stats.cards_bought += 1;
                 if is_minion {
                     pl.stats.minions_bought += 1;
+                    if db().get(card).mech.has(Mech::BATTLECRY) {
+                        pl.stats.battlecry_discount_next = 0;
+                    }
                 } else if crate::content::is_tavern_spell(card) {
                     pl.stats.spell_discount_next = 0;
                 }

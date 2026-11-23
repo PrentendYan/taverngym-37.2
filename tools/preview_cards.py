@@ -17,7 +17,8 @@ preview.json:
      "golden": {"text_zh": "...", "text": "..."},        # optional; atk/hp default x2
      "source": "https://...", "status": "preview, values unconfirmed"}  # kept out of cards.json
   ],
-  "pools": {"minion": {"add": [], "remove": []}}         # optional, same as patch overlays
+  "pools": {"minion": {"add": [], "remove": []}},        # optional, same as patch overlays
+  "changes": {"BG28_814": {"cost": 2}}                    # optional: fields of existing cards
 }
 """
 
@@ -115,8 +116,14 @@ def main():
     for c in db["cards"]:
         if c["id"].startswith(PREFIX) and c["id"] not in listed:
             c["pools"], c["pool_tag"], c["reachable"] = [], 0, False
+    # "changes": field changes of cards already in the table (same format as patch overlays).
     db = apply_overlay(
-        db, {"cards": {}, "pools": spec.get("pools", {}), "meta": spec.get("meta", {})}
+        db,
+        {
+            "cards": spec.get("changes", {}),
+            "pools": spec.get("pools", {}),
+            "meta": spec.get("meta", {}),
+        },
     )
     db["meta"]["count"] = len(db["cards"])
     OUT.write_text(render(db))

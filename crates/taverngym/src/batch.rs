@@ -972,8 +972,19 @@ mod tests {
                     for p in 1..8 {
                         if g.players[p].alive {
                             assert!(want.contains(&cards(&g.players[p].board)), "seat {p}");
+                            // A seat that has ended its turn may hold what its own end of turn
+                            // effects gave it (Gem Rat's Gem Day); the next entry clears it.
                             assert!(
-                                g.players[p].hand.is_empty() && g.players[p].pending.is_empty()
+                                (g.players[p].hand.is_empty() || g.players[p].ended_turn)
+                                    && g.players[p].pending.is_empty(),
+                                "seat {p} turn {}: hand {:?}, pending {}",
+                                g.turn,
+                                g.players[p]
+                                    .hand
+                                    .iter()
+                                    .map(|h| crate::cards::db().get(h.item.card()).id.as_str())
+                                    .collect::<Vec<_>>(),
+                                g.players[p].pending.len()
                             );
                             checked += 1;
                         }
