@@ -632,6 +632,9 @@ pub struct Ctx<'g> {
     pub(crate) stack_floor: usize,
     pub(crate) trail: [(u8, u32); crate::guard::TRAIL],
     pub(crate) trail_n: u32,
+    /// The card of the excess summon being announced (`Event::ExcessSummon`): "if it doesn't
+    /// fit" effects that care about its type (Thundering Abomination).
+    pub excess_card: Option<CardId>,
 }
 
 impl<'g> Ctx<'g> {
@@ -695,6 +698,7 @@ impl<'g> Ctx<'g> {
             stack_floor: crate::guard::floor(),
             trail: [(0, 0); crate::guard::TRAIL],
             trail_n: 0,
+            excess_card: None,
         };
         if combat {
             // A Mishmash watches its Amalgam from the start of the combat. The one in the
@@ -916,6 +920,7 @@ impl<'g> Ctx<'g> {
             if !self.combat {
                 self.g.pool.return_minion(&m);
             }
+            self.excess_card = Some(m.card);
             self.emit(Event::ExcessSummon { side });
             return None;
         }
@@ -1000,6 +1005,7 @@ impl<'g> Ctx<'g> {
                 if ctx.board_full(side) {
                     // Each minion that does not fit is an excess summon.
                     for _ in i..n {
+                        ctx.excess_card = Some(card);
                         ctx.emit(Event::ExcessSummon { side });
                     }
                     break;
