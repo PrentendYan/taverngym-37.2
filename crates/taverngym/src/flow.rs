@@ -1093,6 +1093,9 @@ impl Game {
             self.repair_pairs();
             if self.players.iter().all(|p| !p.alive || p.ended_turn) {
                 self.combat_round();
+                // The round runs on into the next turn, whose start can kill a hero too (Dream
+                // Inquisitor and the spells cast at the start of turn).
+                self.recruit_deaths();
             }
         }
     }
