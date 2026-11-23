@@ -970,7 +970,12 @@ impl<'g> Ctx<'g> {
         if aura != (0, 0) {
             self.buff(eid, aura.0, aura.1);
         }
-        let name = self.boards[side][pos].name();
+        // By id: what the summon set off above (a total-Attack Quest, a Mishmash sync) may have
+        // moved or removed it already (fuzz: an index panic here, Zerek's copy).
+        let name = self.boards[side]
+            .iter()
+            .find(|x| x.eid == eid)
+            .map_or("?", |x| x.name());
         let who = self.who(side);
         self.g.log(|| format!("{who} summons {name} at {pos}"));
         self.emit(Event::Summoned { side, eid });
@@ -2703,6 +2708,13 @@ impl<'g> Ctx<'g> {
         let goal = crate::content::quest_goal(self.g.lobby_races, quest, reward);
         let who = self.who(side);
         let (qn, rn) = (&db().get(quest).name, &db().get(reward).name);
+        // At most 3 Quests at a time (the interface has 3 places, `invariants::N_QUESTS`): a
+        // further one is not taken (fuzz: Coin Pouch gave a 4th; the real rule is unknown).
+        if self.player_ref(side).is_some_and(|p| p.quests.len() >= 3) {
+            self.g
+                .log(|| format!("{who} has 3 Quests already: {qn} is not taken"));
+            return;
+        }
         self.g
             .log(|| format!("{who} takes Quest {qn} ({goal}) for {rn}"));
         if let Some(pl) = self.player(side) {

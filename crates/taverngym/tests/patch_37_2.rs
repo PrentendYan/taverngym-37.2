@@ -298,3 +298,15 @@ fn the_script_registry_builds() {
     assert!(r.script(cid("BGS_078")).is_some(), "Monstrous Macaw");
     assert!(r.script(cid("PREVIEW_077")).is_some(), "N'Zoth");
 }
+
+/// Fuzz finding: a player never has more than 3 Quests at a time.
+#[test]
+fn a_fourth_quest_is_not_taken() {
+    let mut g = game(9);
+    g.with_recruit(0, |c| {
+        for _ in 0..4 {
+            c.start_quest(0, cid("BG24_Quest_352"), cid("BG24_Reward_719"));
+        }
+    });
+    assert_eq!(g.players[0].quests.len(), 3);
+}
