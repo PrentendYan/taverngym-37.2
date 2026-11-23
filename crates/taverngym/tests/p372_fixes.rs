@@ -1,0 +1,67 @@
+//! Patch 37.2 audit fixes (p372-fixes): the second Hero Power of the Minor Timewarp in the
+//! global system, "once you have space" timing of Tavish / Teron, the 3-Chronum gate of the
+//! Major Timewarp and the Mission fields of the debug view.
+
+mod common;
+use common::*;
+use taverngym::config::ContentMode;
+
+const SKELETON: &str = "BG_ICC_026t";
+
+/// The global 37.2 Timewarp (not the experimental mode), every card of the pool offerable.
+fn timewarp_game(seed: u64) -> Game {
+    let mut g = game(seed);
+    g.cfg = RulesConfig {
+        content: ContentMode::AllVanilla,
+        triple_copies: 99,
+        ..RulesConfig::patch_37_2()
+    };
+    assert!(g.cfg.timewarp_enabled && !g.cfg.experimental_mode);
+    g
+}
+
+fn is_power_card(card: CardId) -> bool {
+    let d = db().get(card);
+    d.id.starts_with("BG34_HeroPowerSpell_") || d.text.contains("your second Hero Power")
+}
+
+// ------------------------------------------------------------------ #1 second Hero Power
+
+#[test]
+fn the_new_powers_are_hero_powers_of_the_minor_timewarp() {
+    for id in ["PREVIEW_101", "PREVIEW_102", "PREVIEW_103", "PREVIEW_104", "PREVIEW_105"] {
+        assert!(is_power_card(cid(id)), "{id} is a second Hero Power");
+    }
+}
+
+#[test]
+fn the_global_minor_timewarp_always_offers_exactly_one_second_hero_power() {
+    let mut g = timewarp_game(11);
+    let mut new_power_seen = false;
+    for i in 0..300 {
+        let offer = g.with_recruit(0, |c| taverngym::content::timewarp::offer(c, 0, false));
+        let powers: Vec<&str> = offer
+            .iter()
+            .filter(|x| is_power_card(x.0.card()))
+            .map(|x| db().get(x.0.card()).id.as_str())
+            .collect();
+        assert_eq!(powers.len(), 1, "offer {i}: {powers:?}");
+        new_power_seen |= powers[0].starts_with("PREVIEW_10");
+    }
+    assert!(new_power_seen, "the 5 new Powers are offered too");
+    // The Major Timewarp has none.
+    for _ in 0..50 {
+        let offer = g.with_recruit(0, |c| taverngym::content::timewarp::offer(c, 0, true));
+        assert!(offer.iter().all(|x| !is_power_card(x.0.card())));
+    }
+}
+
+#[test]
+fn a_player_with_two_hero_powers_is_offered_none() {
+    let mut g = timewarp_game(12);
+    g.players[0].set_hero_power(1, cid("TB_BaconShop_HP_001"));
+    for _ in 0..100 {
+        let offer = g.with_recruit(0, |c| taverngym::content::timewarp::offer(c, 0, false));
+        assert!(offer.iter().all(|x| !is_power_card(x.0.card())));
+    }
+}
