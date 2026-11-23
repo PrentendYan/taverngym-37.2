@@ -3954,6 +3954,32 @@
    "pools": [],
    "source": "official card image (user, 2026-11-23)",
    "status": "zh text is our own translation of the English card"
+  },
+  {
+   "id": "PREVIEW_078",
+   "kind": "minion",
+   "name": "Growing Ooze",
+   "name_zh": "成长软泥怪",
+   "tier": 1,
+   "atk": 2,
+   "hp": 1,
+   "races": [
+    "ABERRATION"
+   ],
+   "keywords": [
+    "TRIGGER_VISUAL"
+   ],
+   "text": "If you discard this, give your minions and Deity +2/+1. Improve future Growing Oozes. (Can't be tripled.)",
+   "text_zh": "如果你弃掉本牌，使你的随从和神明获得+2/+1。提升之后的成长软泥怪。（无法三连。）",
+   "pools": [],
+   "golden": {
+    "atk": 2,
+    "hp": 1,
+    "text": "If you discard this, give your minions and Deity +2/+1. Improve future Growing Oozes. (Can't be tripled.)",
+    "text_zh": "如果你弃掉本牌，使你的随从和神明获得+2/+1。提升之后的成长软泥怪。（无法三连。）"
+   },
+   "source": "https://hsbg.cards/patch-notes/37.2 (client-extracted preview data)",
+   "status": "zh text is our own translation; no golden form in the game (can't be tripled): the _G record is never reached"
   }
  ],
  "pools": {

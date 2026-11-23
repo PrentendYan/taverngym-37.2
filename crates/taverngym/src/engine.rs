@@ -323,6 +323,10 @@ impl UniverseIndex {
 /// Copies of `card` the player needs for a Golden one (Mister Clocksworth and two other
 /// effects lower it to 2).
 pub fn triple_need_of(p: &Player, cfg: &RulesConfig, card: CardId) -> usize {
+    // Growing Ooze: "Can't be tripled."
+    if db().normal_of(card) == crate::cardid!("PREVIEW_078") {
+        return usize::MAX;
+    }
     if p.has_power_id(crate::cardid!("BG34_HERO_002p"))
         || p.has_reward_id(crate::cardid!("BG24_Reward_350"))
     {

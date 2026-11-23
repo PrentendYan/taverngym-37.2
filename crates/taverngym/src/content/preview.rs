@@ -20,6 +20,7 @@ pub const DRAGONSTORM: &str = "PREVIEW_068";
 pub const BLESSING: &str = "PREVIEW_069"; // Goldrinn's Blessing
 pub const UNHOLY_RITUAL: &str = "PREVIEW_075";
 pub const MONKEY: &str = "PREVIEW_061t";
+pub const GROWING_OOZE: &str = "PREVIEW_078";
 /// The Elemental Invocations: Earth, Fire, Air, Water.
 pub const INVOCATIONS: [&str; 4] = ["PREVIEW_071", "PREVIEW_072", "PREVIEW_070", "PREVIEW_073"];
 
@@ -140,6 +141,19 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
     v.extend(new_spells());
     // N'Zoth: "Deity (3), Taunt. Deathrattle: Return to sleep. Reawakens after 3 friendly
     // Aberrations die (except Deities)." The count starts over when it goes back to sleep.
+    // Growing Ooze: "If you discard this, give your minions and Deity +2/+1. Improve future
+    // Growing Oozes. (Can't be tripled.)" -- the effect is in `content::on_discard`, the
+    // triple rule in `engine::triple_need_of`; here only the numbers shown.
+    v.push((
+        GROWING_OOZE,
+        Script {
+            shown: Some(|c, sh| {
+                let n = c.player_ref(sh.side).map_or(0, |p| p.stats.oozes_discarded);
+                vec![2 * (1 + n), 1 + n]
+            }),
+            ..E
+        },
+    ));
     v.push((
         "PREVIEW_077",
         Script {
@@ -774,6 +788,15 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
+        // Ominous Ooze: Battlecry and Deathrattle: get a Growing Ooze.
+        (
+            "PREVIEW_038",
+            Script {
+                battlecry: Some(|c, me, _| give_n(c, me.side, GROWING_OOZE, me.g() as usize)),
+                deathrattle: Some(|c, me| give_n(c, me.side, GROWING_OOZE, me.g() as usize)),
+                ..E
+            },
+        ),
         // Ossifier: whenever you cast a spell on this, summon a 1/1 Skeleton (3 times per turn).
         (
             "PREVIEW_039",
@@ -990,6 +1013,14 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     }
                     c.gain_gold(me.side, n * me.g());
                 })),
+                ..E
+            },
+        ),
+        // Sickly Ooze: Rally: get a Growing Ooze (golden: 2).
+        (
+            "PREVIEW_051",
+            Script {
+                rally: Some(|c, me, _| give_n(c, me.side, GROWING_OOZE, me.g() as usize)),
                 ..E
             },
         ),

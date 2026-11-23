@@ -83,7 +83,7 @@ fn next_opponent_board(c: &Ctx, side: Side) -> Option<(Vec<Minion>, u8)> {
     Some((c.g.fought_board(o).clone(), c.g.players[o].tier))
 }
 
-/// Growing Ooze (Timewarped Rot): the card is not in the data yet (official text unpublished).
+/// Growing Ooze (Timewarped Rot): PREVIEW_078.
 fn growing_ooze() -> Option<CardId> {
     db().iter()
         .find(|d| d.name == "Growing Ooze" && d.normal.is_none() && d.is_minion())

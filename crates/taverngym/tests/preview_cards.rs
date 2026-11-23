@@ -312,3 +312,94 @@ fn squirky_makes_one_spell_card_give_more() {
     cast_on(&mut g, 0, 1);
     assert_eq!(stats(&g, 0)[1], (7 + 3, 7 + 3));
 }
+
+// ------------------------------------------------------------------ Growing Ooze
+
+const OOZE: &str = "PREVIEW_078";
+
+fn discard_first(g: &mut Game, id: &str) {
+    let hid = g.players[0]
+        .hand
+        .iter()
+        .find(|h| h.item.card() == cid(id))
+        .map(|h| h.hid)
+        .unwrap();
+    g.with_recruit(0, |c| {
+        taverngym::recruit::discard_card(c, 0, hid).unwrap();
+    });
+}
+
+#[test]
+fn growing_ooze_buffs_minions_and_deity_when_discarded_and_improves() {
+    let mut g = game(31);
+    let d = db().get(cid(OOZE));
+    assert_eq!((d.tier, d.atk, d.hp), (1, 2, 1));
+    assert!(d.races == Races::ABERRATION && !d.pools.minion);
+    set_board(&mut g, 0, &[SKELETON, SKELETON]);
+    let deity = |g: &Game| {
+        let d = g.players[0].deity.as_ref().unwrap();
+        (d.atk, d.hp)
+    };
+    let d0 = deity(&g);
+    give(&mut g, 0, OOZE);
+    give(&mut g, 0, OOZE);
+    discard_first(&mut g, OOZE);
+    assert_eq!(stats(&g, 0), vec![(3, 2), (3, 2)]);
+    assert_eq!(deity(&g), (d0.0 + 2, d0.1 + 1));
+    // The second one is improved: +4/+2.
+    discard_first(&mut g, OOZE);
+    assert_eq!(stats(&g, 0), vec![(7, 4), (7, 4)]);
+    assert_eq!(deity(&g), (d0.0 + 6, d0.1 + 3));
+    assert_eq!(g.players[0].stats.oozes_discarded, 2);
+    // Played from hand it is a plain 2/1.
+    give(&mut g, 0, OOZE);
+    play_last(&mut g, 0);
+    assert_eq!(stats(&g, 0)[2], (2, 1));
+}
+
+#[test]
+fn growing_ooze_cannot_be_tripled() {
+    let mut g = game(32);
+    g.cfg.triple_copies = 3;
+    for _ in 0..4 {
+        give(&mut g, 0, OOZE);
+    }
+    g.with_recruit(0, |c| c.check_triples(0));
+    assert_eq!(in_hand(&g, OOZE), 4);
+    assert!(g.players[0].hand.iter().all(|h| !h.item.as_minion().unwrap().golden));
+}
+
+#[test]
+fn ominous_ooze_sickly_ooze_and_rot_give_growing_oozes() {
+    let mut g = game(33);
+    // Ominous Ooze: Battlecry and Deathrattle.
+    give(&mut g, 0, "PREVIEW_038");
+    play_last(&mut g, 0);
+    assert_eq!(in_hand(&g, OOZE), 1);
+    set_board(&mut g, 1, &[SKELETON]);
+    {
+        let mut c = combat_ctx(&mut g);
+        let e = c.boards[0][0].eid;
+        c.destroy(e);
+        c.resolve_deaths();
+    }
+    assert_eq!(in_hand(&g, OOZE), 2);
+    // Sickly Ooze: Rally (golden: 2).
+    g.players[0].hand.clear();
+    set_board(&mut g, 0, &["PREVIEW_051", "PREVIEW_051_G"]);
+    {
+        let mut c = combat_ctx(&mut g);
+        let (a, b, t) = (c.boards[0][0].eid, c.boards[0][1].eid, c.boards[1][0].eid);
+        c.trigger_rally(0, a, t);
+        c.trigger_rally(0, b, t);
+    }
+    assert_eq!(in_hand(&g, OOZE), 3);
+    // Timewarped Rot: after a spell is cast on it (twice per turn).
+    g.players[0].hand.clear();
+    set_board(&mut g, 0, &["PREVIEW_129"]);
+    for _ in 0..3 {
+        give(&mut g, 0, "BG28_897");
+        cast_on(&mut g, 0, 0);
+    }
+    assert_eq!(in_hand(&g, OOZE), 2);
+}

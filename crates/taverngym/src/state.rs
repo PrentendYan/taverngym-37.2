@@ -613,6 +613,9 @@ pub struct PlayerStats {
     /// Extra stats one Tavern spell card in hand gives (hand id, Attack, Health): Squirky.
     #[serde(default)]
     pub spell_card_extra: Vec<(EntityId, i32, i32)>,
+    /// Growing Oozes discarded this game: each one improves the future ones by the base +2/+1.
+    #[serde(default)]
+    pub oozes_discarded: i32,
     /// Ancestral Automatons summoned this game (37.2 ret-a; `engine::bonus_of`).
     #[serde(default)]
     pub automatons_summoned: i32,
