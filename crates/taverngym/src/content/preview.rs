@@ -124,7 +124,35 @@ pub fn hand_minions(c: &Ctx, side: Side) -> Vec<EntityId> {
 pub fn scripts() -> Vec<(&'static str, Script)> {
     let mut v = new_minions();
     v.extend(new_spells());
+    // N'Zoth: "Deity (3), Taunt. Deathrattle: Return to sleep. Reawakens after 3 friendly
+    // Aberrations die (except Deities)." The count starts over when it goes back to sleep.
+    v.push((
+        "PREVIEW_077",
+        Script {
+            deathrattle: Some(|c, me| {
+                let s = &mut c.cs[me.side];
+                s.deity_awakened = false;
+                s.aberration_deaths = 0;
+            }),
+            ..E
+        },
+    ));
     v
+}
+
+/// The goal of a card's Mission (its `counter` runs up to it), for the views. A Mission is
+/// complete once the counter has reached the goal.
+pub fn mission_goal(card: CardId) -> Option<i32> {
+    Some(match db().get(db().normal_of(card)).id.as_str() {
+        "PREVIEW_001" | "PREVIEW_042" => 1,
+        "PREVIEW_004" | "PREVIEW_031" | "PREVIEW_037" => 5,
+        "PREVIEW_006" | "PREVIEW_056" => 8,
+        "PREVIEW_008" => 18,
+        "PREVIEW_027" => 20,
+        "PREVIEW_034" => 60,
+        "BG36_763" => 35, // Treasure Parrot
+        _ => return None,
+    })
 }
 
 fn new_minions() -> Vec<(&'static str, Script)> {

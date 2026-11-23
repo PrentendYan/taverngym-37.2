@@ -198,6 +198,10 @@ pub struct RulesConfig {
 
     // --- Deity ------------------------------------------------------------------------
     pub deity_threshold: u32,
+    /// Patch 37.2: the Deity is summoned where the most recent friendly Aberration died
+    /// (official preview). Off (36.6.3): at the far right of the warband.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub deity_at_last_death: bool,
 
     /// Turn cap (simulator safety, not a game rule; 0 = none): after this turn's combat the
     /// survivors are ranked by Health + Armor. Real games end long before; without it a
@@ -289,6 +293,7 @@ impl Default for RulesConfig {
             last_game_warbands: vec![],
             triple_copies: 3,
             deity_threshold: 4,
+            deity_at_last_death: false,
             max_actions_per_turn: max_actions(),
             turn_action_caps: Vec::new(),
             freeze_presses_per_turn: freeze_presses(),
@@ -314,6 +319,22 @@ impl RulesConfig {
     /// A configuration written by hand: a JSON object of the fields to change. An unknown
     /// key is an error, and the result is validated. (A saved game's own configuration is read
     /// with serde: it may carry fields of an older build.)
+    /// The rules of patch 37.2 (Season 15) on top of the 36.6.3 defaults (config JSON:
+    /// `{"preset": "37.2"}`): the Timewarped Tavern is back for everyone (turns 6 and 9, 2
+    /// Chronum, the 34.2 offer rules); the season-wide trinket offers are gone (official);
+    /// the season-wide Dark Gift button is off (inferred: the article does not say so).
+    /// Heroes and cards that give trinkets or Dark Gifts themselves keep working.
+    pub fn patch_37_2() -> RulesConfig {
+        RulesConfig {
+            timewarp_enabled: true,
+            deity_at_last_death: true,
+            lesser_trinket_turn: 0,
+            greater_trinket_turn: 0,
+            dark_gift_uses: 0,
+            ..RulesConfig::default()
+        }
+    }
+
     pub fn from_json(s: &str) -> Result<RulesConfig, String> {
         let v: serde_json::Value =
             serde_json::from_str(s).map_err(|e| format!("bad config: {e}"))?;
@@ -322,10 +343,35 @@ impl RulesConfig {
         };
         let known = serde_json::to_value(RulesConfig::default()).map_err(|e| e.to_string())?;
         for k in map.keys() {
-            if known.get(k).is_none() && !Self::UNWRITTEN_AT_DEFAULT.contains(&k.as_str()) {
+            if known.get(k).is_none()
+                && !Self::UNWRITTEN_AT_DEFAULT.contains(&k.as_str())
+                && k != "preset"
+            {
                 return Err(format!("bad config: unknown field {k:?}"));
             }
         }
+        // "preset": the rules of a patch as the base; the other fields override it.
+        let v = match map.get("preset") {
+            None => v,
+            Some(name) => {
+                let base = match name.as_str() {
+                    Some("36.6.3") => RulesConfig::default(),
+                    Some("37.2") => RulesConfig::patch_37_2(),
+                    _ => return Err(format!("bad config: unknown preset {name}")),
+                };
+                let mut base = serde_json::to_value(base).map_err(|e| e.to_string())?;
+                if let serde_json::Value::Object(b) = &mut base {
+                    // A key that only repeats the 36.6.3 default (a client sending the whole
+                    // default config plus the preset) does not undo the preset.
+                    for (k, x) in map {
+                        if k != "preset" && known.get(k) != Some(x) {
+                            b.insert(k.clone(), x.clone());
+                        }
+                    }
+                }
+                base
+            }
+        };
         let cfg: RulesConfig = serde_json::from_value(v).map_err(|e| format!("bad config: {e}"))?;
         cfg.validate()?;
         Ok(cfg)
@@ -333,7 +379,8 @@ impl RulesConfig {
 
     /// The fields that are not written while they have their default (the default config
     /// stays the same): `from_json` knows them by name.
-    const UNWRITTEN_AT_DEFAULT: [&'static str; 4] = [
+    const UNWRITTEN_AT_DEFAULT: [&'static str; 5] = [
+        "deity_at_last_death",
         "hero_bans",
         "freeze_presses_per_turn",
         "experimental_mode",

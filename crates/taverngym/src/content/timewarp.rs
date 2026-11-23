@@ -24,6 +24,7 @@ const INVESTMENT: &str = "BG34_Treasure_300";
 /// Timewarp "Power of X" spells (a second Hero Power; Minor Timewarp only).
 fn is_power(d: &CardDef) -> bool {
     d.id.starts_with("BG34_HeroPowerSpell_")
+        || (d.kind == CardKind::TavernSpell && d.text.contains("your second Hero Power"))
 }
 
 /// Card-specific offer conditions (Developer Insight).
@@ -127,10 +128,16 @@ fn eligible(c: &mut Ctx, side: Side, major: bool) -> (Vec<&'static CardDef>, Rac
     let powers = c.g.players[p].powers.len();
     let owned: Vec<CardId> = c.g.players[p].power_cards().collect();
 
+    let budget = c.g.cfg.timewarp_chronum + c.g.players[p].chronum_saved;
+    let unlimited = c.g.cfg.experimental_mode;
     let cands: Vec<&CardDef> = db()
         .iter()
         .filter(|d| d.pools.timewarp && d.normal.is_none() && d.tier == tier)
         .filter(|d| all || script(d.cid).is_some())
+        // A card that costs 3 or more Chronum is a special offer: only on a visit that has that
+        // much (a Chronum saved by Timewarped Investment), then picked like any other card
+        // (user, 11-23; its odds are its `tw_weight`).
+        .filter(|d| d.cost < 3 || unlimited || d.cost <= budget)
         .filter(|d| {
             // One and the same type must be in the lobby and one the player is in.
             d.tw_types.is_none() || d.tw_types.intersects(Races(lobby.0 & in_types.0))
@@ -251,7 +258,10 @@ pub fn offer(c: &mut Ctx, side: Side, major: bool) -> Vec<(Item, i32)> {
     let mut shapes = [(3usize, 0usize), (2, 1), (1, 2)];
     c.g.rng.shuffle(&mut shapes);
     let mut best: Vec<&CardDef> = vec![];
-    let needs_power = experimental && !major && cands.iter().any(|d| is_power(d));
+    // The Minor Timewarp offers a second Hero Power while the player has only one (the global
+    // system of 34.2 / 37.2 as well as the experimental mode).
+    let needs_power =
+        (experimental || c.g.cfg.timewarp_enabled) && !major && cands.iter().any(|d| is_power(d));
     for (m1, s1) in shapes {
         if needs_power && s1 == 0 {
             continue;

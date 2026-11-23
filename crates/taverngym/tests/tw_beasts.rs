@@ -170,6 +170,7 @@ fn golden_nellies_ship_crews_two_pirates_and_replaces_them_each_turn() {
 #[test]
 fn every_third_boar_death_gives_a_golden_beast() {
     let mut g = game_with(5, Races::BEAST);
+    g.players[0].tier = 4; // the 37.2 pool has no scripted Tier 1 Beast for now
     for _ in 0..3 {
         give(&mut g, 0, BOAR);
         play_last(&mut g, 0);

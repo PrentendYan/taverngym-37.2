@@ -561,6 +561,8 @@ pub fn minion_json(m: &Minion) -> Value {
         "activate_cost": activate,
         "activations": m.activations,
         "implemented": implemented(m.card),
+        "mission_goal": crate::content::preview::mission_goal(m.card),
+        "mission_done": crate::content::preview::mission_goal(m.card).map(|g| m.counter >= g),
     })
 }
 

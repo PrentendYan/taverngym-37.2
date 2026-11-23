@@ -410,12 +410,14 @@ pub enum SpaceReq {
 }
 
 impl SpaceReq {
-    /// A card's "when / once you have space" effect (not a Deity, a Redemption, an owed or
-    /// in-place minion).
+    /// A card's "when / once you have space" effect, Tavish's owed minion (Lock and Load) and
+    /// Teron's in-place copy (Rapid Reanimation) included; not a Deity or a Redemption.
     pub fn when_you_have_space(&self) -> bool {
         matches!(
             self,
             SpaceReq::Minion(_)
+                | SpaceReq::InPlace(..)
+                | SpaceReq::Owed(..)
                 | SpaceReq::FromHand(_)
                 | SpaceReq::FromHandBest(_)
                 | SpaceReq::CopyHighest { .. }
@@ -2087,7 +2089,8 @@ impl<'g> Ctx<'g> {
                 let name = m.name();
                 let who = self.who(s);
                 self.g.log(|| format!("{who}'s {name} dies"));
-                if m.races.intersects(Races::ABERRATION) {
+                // "... friendly Aberrations die (except Deities)".
+                if m.races.intersects(Races::ABERRATION) && !crate::content::is_deity(m.card) {
                     self.cs[s].aberration_deaths += 1;
                     self.cs[s].last_aberration_pos = Some(pos);
                 }
@@ -2401,11 +2404,20 @@ impl<'g> Ctx<'g> {
     /// The Deity is summoned where the most recent friendly Aberration died (patch 37.2).
     fn deity_pos(&self, side: Side) -> usize {
         let len = self.boards[side].len();
+        // Before 37.2 (the 36.6.3 defaults): at the far right.
+        if !self.g.cfg.deity_at_last_death {
+            return len;
+        }
         self.cs[side].last_aberration_pos.map_or(len, |p| p.min(len))
     }
 
     fn check_deity(&mut self, side: Side) {
         if self.cs[side].deity_awakened {
+            return;
+        }
+        // A Deity still on the board (N'Zoth's Reborn body after it "returned to sleep").
+        let e = self.cs[side].deity_eid;
+        if e != 0 && self.on_board(e) {
             return;
         }
         let Some(d) = self.player_ref(side).and_then(|p| p.deity.clone()) else {

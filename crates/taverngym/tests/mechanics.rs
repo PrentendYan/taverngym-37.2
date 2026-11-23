@@ -94,12 +94,14 @@ fn buy_sell_gold() {
         .iter()
         .position(|s| matches!(s.item, Item::Minion(_)))
         .unwrap();
+    // 3 Gold, except Cut-rate Crewman (37.2), which costs (2).
+    let price = g.slot_price(0, slot).unwrap().0;
     g.apply(0, Action::Buy(slot)).unwrap();
-    assert_eq!(g.players[0].gold, 0);
+    assert_eq!(g.players[0].gold, 3 - price);
     g.apply(0, Action::Play { hand: 0, pos: 0 }).unwrap();
     assert_eq!(g.players[0].board.len(), 1);
     g.apply(0, Action::Sell(0)).unwrap();
-    assert_eq!(g.players[0].gold, 1);
+    assert_eq!(g.players[0].gold, 3 - price + 1);
     assert!(g.players[0].board.is_empty());
 }
 
@@ -669,7 +671,7 @@ fn pool_tag_rule_excludes_rot_hide_gnoll_by_default() {
         .iter()
         .filter(|c| c.pools.minion && c.pool_tag <= 1 && !c.id.starts_with("PREVIEW_"))
         .count();
-    assert_eq!(eligible, 244, "245 bundle candidates minus Rot Hide Gnoll");
+    assert_eq!(eligible, 173, "174 candidates (37.2 rotation) minus Rot Hide Gnoll");
     let excl = RulesConfig {
         excluded_cards: vec!["BG25_001".into()],
         ..RulesConfig::default()
@@ -3537,7 +3539,7 @@ fn immediate_and_recurring_card_trinkets() {
     // Knockoff Wisdomball: the next Refresh has a copy of a warband minion.
     let mut g = game(415);
     g.players[0].gold = 10;
-    set_board(&mut g, 0, &["BG36_345"]);
+    set_board(&mut g, 0, &["BG24_715"]);
     give(&mut g, 0, "BG30_802");
     play_last(&mut g, 0);
     g.apply(0, Action::Refresh).unwrap();
@@ -3545,7 +3547,7 @@ fn immediate_and_recurring_card_trinkets() {
         g.players[0]
             .shop
             .iter()
-            .any(|s| s.item.card() == cid("BG36_345"))
+            .any(|s| s.item.card() == cid("BG24_715"))
     );
     // Duplicating Lens: only Tier 3 or below.
     let mut g = game(416);
@@ -4260,7 +4262,7 @@ fn dark_gift_compatibility() {
 #[test]
 fn m1_generated_minions_use_the_pool() {
     let mut g = game(600);
-    let card = cid("BG36_345");
+    let card = cid("BG24_715");
     let before = g.pool.get(card);
     g.players[0].hand.clear();
     g.with_recruit(0, |c| {
@@ -4591,7 +4593,7 @@ fn n3_summons_left_of_the_attacker_wait() {
 }
 
 #[test]
-fn n7_cleave_carries_venomous_and_n6_damage_triggers_wait() {
+fn n7_cleave_venomous_spares_the_neighbours_and_n6_damage_triggers_wait() {
     let mut g = game(802);
     set_board(&mut g, 0, &["BG36_345"]);
     set_board(&mut g, 1, &["BG35_602", "BG35_602", "BG35_602"]);
@@ -4602,7 +4604,11 @@ fn n7_cleave_carries_venomous_and_n6_damage_triggers_wait() {
     let d = c.boards[1][1].eid;
     taverngym::combat::do_attack(&mut c, 0, a, d);
     c.resolve_deaths();
-    assert!(c.boards[1].is_empty(), "all three hits were Venomous");
+    assert_eq!(
+        c.boards[1].len(),
+        2,
+        "37.2: Venomous destroys the attacked minion only, the neighbours take the damage"
+    );
 }
 
 #[test]
@@ -5218,7 +5224,8 @@ fn lobby_without_forced_aberrations() {
                     .iter()
                     .filter(|c| db().get(**c).id.starts_with("BG36_360t"))
                     .count(),
-                1
+                0,
+                "Dark Paradox left the pool with the 37.2 rotation"
             );
         }
     }
@@ -6296,7 +6303,8 @@ fn patch_36_6_3_data_and_defaults() {
     let d = db();
     assert_eq!(d.get(cid("BGFYM_000")).tier, 1, "C'Thun");
     assert_eq!(d.get(cid("BGFYM_011")).tier, 1, "Y'Shaarj");
-    for id in ["BG33_828", "BG34_403", "BG28_583", "BG36_333"] {
+    // Ship Master Eudora and Eternal Tycoon left the pool with the 37.2 rotation.
+    for id in ["BG28_583", "BG36_333"] {
         let c = d.get(cid(id));
         assert!(c.pools.minion || c.pools.tier7, "{id} in the pool");
     }
@@ -6546,17 +6554,18 @@ fn aberration_subset_needs_aberrations_in_the_lobby() {
         let aberrations = g.lobby_races.intersects(Races::ABERRATION);
         // The Deity exists only with Aberrations.
         assert!(g.players.iter().all(|p| p.deity.is_some() == aberrations));
-        // Dark Paradox: one form in every lobby.
+        // Dark Paradox left the pool with the 37.2 rotation: no form in any lobby.
         let forms = g
             .universe
             .iter()
             .filter(|c| db().get(**c).id.starts_with("BG36_360t"))
             .count();
-        assert_eq!(forms, 1, "seed {seed}");
+        assert_eq!(forms, 0, "seed {seed}");
         // Energizing Chamber ("give your Deity +7/+7") and Sludge Portrait follow the lobby.
         let chamber = cid("BG36_371");
+        // (the Chamber left the Tavern spell pool with the 37.2 rotation: in no lobby.)
         let spell = g.with_recruit(0, |c| c.random_spell(|d| d.cid == chamber));
-        assert_eq!(spell.is_some(), aberrations, "seed {seed}");
+        assert!(spell.is_none(), "seed {seed}");
         g.turn = 9;
         g.players[0].tier = 5;
         let offer = g.trinket_offer(0, taverngym::cards::CardKind::TrinketGreater);
@@ -6647,9 +6656,9 @@ fn sylvanas_discovers_a_minion_that_died_last_combat() {
 fn a_failed_summon_returns_its_pool_copy() {
     // Found by the fuzzer: a copy summoned onto a full board kept its pool copy.
     let mut g = game(914);
-    let ids = ["BG36_345"; 7];
+    let ids = ["BG24_715"; 7];
     set_board(&mut g, 0, &ids);
-    let card = cid("BG36_345");
+    let card = cid("BG24_715");
     let before = g.pool.get(card);
     g.with_recruit(0, |c| {
         let orig = c.boards[0][0].clone();
@@ -7470,8 +7479,8 @@ fn lobby_game(t: taverngym::types::Races, present: bool) -> Game {
 fn minions_and_rewards_tied_to_a_type_need_it_in_the_lobby() {
     use taverngym::types::Races;
     let (nadina, robber) = (cid("BGS_040"), cid("BG28_303"));
-    assert!(lobby_game(Races::DRAGON, true).universe.contains(&nadina));
-    assert!(!lobby_game(Races::DRAGON, false).universe.contains(&nadina));
+    // Nadina the Red (Dragons) left the pool with the 37.2 rotation: in no lobby.
+    assert!(!lobby_game(Races::DRAGON, true).universe.contains(&nadina));
     assert!(lobby_game(Races::UNDEAD, true).universe.contains(&robber));
     assert!(!lobby_game(Races::UNDEAD, false).universe.contains(&robber));
     // Magicfin Relic gives Murlocs.
@@ -8316,7 +8325,7 @@ fn eudora_dug_golden_gives_a_triple_reward() {
         g.apply(0, Action::HeroPower(0)).unwrap();
     }
     let dug = g.players[0].hand[0].item.as_minion().unwrap();
-    assert!(dug.golden && dug.triple_reward);
+    assert!(dug.golden && dug.triple_reward, "{}", dug.name());
     g.apply(0, Action::Play { hand: 0, pos: 0 }).unwrap();
     while !g.players[0].pending.is_empty() {
         g.apply(0, Action::Choose(0)).unwrap();
@@ -11612,11 +11621,12 @@ fn a_bought_card_is_in_hand_before_the_payment_sets_anything_off() {
         .position(|s| s.item.as_minion().is_some())
         .unwrap();
     let bought = g.players[0].shop[slot].item.card();
+    let price = g.slot_price(0, slot).unwrap().0; // 3, or 2 for Cut-rate Crewman (37.2)
     g.apply(0, Action::Buy(slot)).unwrap();
     let hand = &g.players[0].hand;
     assert_eq!(hand.len(), 10);
     assert_eq!(hand.last().unwrap().item.card(), bought);
-    assert_eq!(g.players[0].gold, 7);
+    assert_eq!(g.players[0].gold, 10 - price);
 }
 
 #[test]
@@ -13605,7 +13615,11 @@ fn boon_of_light_does_not_target_a_divine_shield() {
     let tavern: Vec<_> = g.players[0]
         .shop
         .iter()
-        .filter(|s| s.item.as_minion().is_some())
+        .filter(|s| {
+            s.item
+                .as_minion()
+                .is_some_and(|m| !m.has(Kw::DIVINE_SHIELD))
+        })
         .map(|s| s.sid)
         .collect();
     assert!(!tavern.is_empty() && tavern.iter().all(|t| options.contains(t)));

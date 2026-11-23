@@ -488,10 +488,12 @@ mod tests {
         let d = db();
         // Patch-preview cards (tools/preview_cards.py) are not in the bundle.
         let d: Vec<_> = d.iter().filter(|c| !c.id.starts_with("PREVIEW_")).collect();
-        assert_eq!(d.iter().filter(|c| c.pools.minion).count(), 245);
+        // After the 37.2 rotation (245 - 112 + 41 minions, 70 - 9 + 4 spells, 236 - 20 + 1
+        // trinkets).
+        assert_eq!(d.iter().filter(|c| c.pools.minion).count(), 174);
         assert_eq!(d.iter().filter(|c| c.pools.hero).count(), 116);
-        assert_eq!(d.iter().filter(|c| c.pools.spell).count(), 70);
-        assert_eq!(d.iter().filter(|c| c.pools.trinket).count(), 236);
+        assert_eq!(d.iter().filter(|c| c.pools.spell).count(), 65);
+        assert_eq!(d.iter().filter(|c| c.pools.trinket).count(), 217);
     }
 
     #[test]

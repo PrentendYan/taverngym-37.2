@@ -709,22 +709,26 @@ pub fn do_attack(ctx: &mut Ctx, side: Side, attacker: EntityId, defender: Entity
     } else {
         vec![]
     };
-    // The exchange deals all its damage first, then the damage triggers fire; Cleave carries
-    // Venomous to every target it hits.
+    // The exchange deals all its damage first, then the damage triggers fire.
     ctx.defer_hits = true;
-    let venom = ctx.minion(attacker).is_some_and(|m| m.has(Kw::VENOMOUS));
-    ctx.keep_venom = cleave && venom;
-    let mut dealt = ctx.damage(attacker, defender, atk_a);
-    for n in splash {
-        dealt = dealt.saturating_add(ctx.damage(attacker, n, splash_dmg));
+    ctx.damage(attacker, defender, atk_a);
+    // Patch 37.2: a minion with Cleave and Venomous no longer destroys the adjacent minions --
+    // Venomous acts on the attacked minion only (and stays if a Divine Shield stopped it).
+    let venom_left = cleave && ctx.minion(attacker).is_some_and(|m| m.has(Kw::VENOMOUS));
+    if venom_left && let Some(m) = ctx.minion_mut(attacker) {
+        m.kw.clear(Kw::VENOMOUS);
     }
-    if ctx.keep_venom {
-        ctx.keep_venom = false;
-        if dealt > 0
-            && let Some(m) = ctx.minion_mut(attacker)
-        {
-            m.remove(Kw::VENOMOUS);
-        }
+    for n in splash {
+        // A Resilient neighbour takes half of the Cleave damage too (user ruling 11-23).
+        let dmg = if ctx.minion(n).is_some_and(|m| m.has(Kw::RESILIENT)) {
+            splash_dmg / 2 + splash_dmg % 2
+        } else {
+            splash_dmg
+        };
+        ctx.damage(attacker, n, dmg);
+    }
+    if venom_left && let Some(m) = ctx.minion_mut(attacker) {
+        m.kw.set(Kw::VENOMOUS);
     }
     if !immune_attacking {
         ctx.damage(defender, attacker, atk_d);

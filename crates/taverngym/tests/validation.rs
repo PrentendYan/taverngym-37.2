@@ -168,7 +168,9 @@ fn t20_yshaarj_lobby_bans() {
         // The forms are banned by Tavern Tier, not by id suffix: Tier 5 = BG36_360t4 (3-hit
         // Divine Shield), Tier 6 = BG36_360t9 (Deathrattle Golem).
         let paradox = db().get(g.paradox.unwrap());
-        assert!(g.universe.contains(&paradox.cid), "seed {seed}");
+        // (Dark Paradox left the pool with the 37.2 rotation: the form is still chosen, but
+        // it is not in the lobby's minions.)
+        assert!(!g.universe.contains(&paradox.cid), "seed {seed}");
         if deity == cid("BGFYM_011") {
             yshaarj += 1;
             assert!(
@@ -201,9 +203,6 @@ fn t20_yshaarj_lobby_bans() {
 #[test]
 fn t21_temporary_bans_are_in_no_pool() {
     for id in [
-        "BG34_Giant_585",
-        "BG34_Giant_585_G",
-        "BGS_121",
         "BG30_MagicItem_973",
         "BG36_MagicItem_412",
         "BG36_MagicItem_412t2",

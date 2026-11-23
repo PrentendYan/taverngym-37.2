@@ -72,7 +72,8 @@ pub const PARADOX_VARIANTS: [&str; 5] = [
     "BG36_360t6",
     "BG36_360t9",
 ];
-pub const DEITIES: [&str; 2] = ["BGFYM_000", "BGFYM_011"];
+/// C'Thun, Y'Shaarj and (patch 37.2) N'Zoth.
+pub const DEITIES: [&str; 3] = ["BGFYM_000", "BGFYM_011", "PREVIEW_077"];
 
 impl Game {
     /// The heroes of the hero pool that belong in this lobby (`hero_fits`): the same set
@@ -490,7 +491,8 @@ impl Game {
         };
         // Two separate tests: a Greater offer moved onto the Lesser turn (Marin with Ornate
         // Clock) comes that turn too, on top of the Lesser one.
-        let greater_due = turn >= greater && !pl.greater_offered;
+        // A turn of 0 switches the season-wide offer off (patch 37.2: trinkets rotated out).
+        let greater_due = greater > 0 && turn >= greater && !pl.greater_offered;
         if turn == lesser {
             self.offer_trinkets(p, CardKind::TrinketLesser);
         }

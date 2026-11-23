@@ -47,6 +47,18 @@ fn the_deity_needs_four_dead_aberrations_and_comes_where_the_last_one_died() {
         &[SKELETON, TENTACLE, TENTACLE, TENTACLE, TENTACLE, SKELETON],
     );
     set_board(&mut g, 1, &[SKELETON]);
+    // 36.6.3 defaults: at the far right.
+    {
+        let mut c = combat_ctx(&mut g);
+        for _ in 0..4 {
+            let e = c.boards[0][1].eid;
+            c.destroy(e);
+            c.resolve_deaths();
+        }
+        assert_eq!(c.cs[0].deity_eid, c.boards[0][2].eid, "36.6.3: far right");
+    }
+    // 37.2: where the most recent Aberration died (official preview).
+    g.cfg.deity_at_last_death = true;
     let mut c = combat_ctx(&mut g);
     for n in 1..=4 {
         let e = c.boards[0][1].eid;
@@ -76,4 +88,204 @@ fn once_you_have_space_effects_wait_for_start_of_combat_to_finish() {
     c.soc_hold = false;
     c.flush_waiting();
     assert_eq!(c.boards[0].len(), 2);
+}
+
+// ------------------------------------------------------------------ the 37.2 rules preset
+
+/// `common::game` under the 37.2 preset (the rule switches are read as the game runs).
+fn game_37_2(seed: u64) -> Game {
+    let mut g = game(seed);
+    g.cfg = RulesConfig {
+        aberration_forced: true,
+        triple_copies: g.cfg.triple_copies,
+        ..RulesConfig::patch_37_2()
+    };
+    g
+}
+
+/// Everyone leaves a Timewarp visit, answers other choices with option 0 and ends the turn.
+fn next_turn(g: &mut Game) {
+    for p in 0..8 {
+        g.players[p].health = 200;
+        while let Some(pd) = g.players[p].pending.last() {
+            let i = if matches!(pd, Pending::Timewarp { .. }) {
+                pd.len() - 1
+            } else {
+                0
+            };
+            g.apply(p, Action::Choose(i)).unwrap();
+        }
+        if g.needs_action(p) {
+            g.apply(p, Action::EndTurn).unwrap();
+        }
+    }
+}
+
+fn json(c: &RulesConfig) -> serde_json::Value {
+    serde_json::to_value(c).unwrap()
+}
+
+fn timewarp_visit(g: &Game) -> Option<bool> {
+    g.players[0].pending.iter().find_map(|x| match x {
+        Pending::Timewarp { major, .. } => Some(*major),
+        _ => None,
+    })
+}
+
+fn trinket_offer(g: &Game) -> bool {
+    g.players[0]
+        .pending
+        .iter()
+        .any(|x| matches!(x, Pending::Trinket { .. }))
+}
+
+#[test]
+fn the_preset_is_a_config_field_with_overrides() {
+    let cfg = RulesConfig::from_json(r#"{"preset": "37.2"}"#).unwrap();
+    assert_eq!(json(&cfg), json(&RulesConfig::patch_37_2()));
+    assert!(cfg.timewarp_enabled && cfg.timewarp_turns == [6, 9] && cfg.timewarp_chronum == 2);
+    assert_eq!((cfg.lesser_trinket_turn, cfg.greater_trinket_turn), (0, 0));
+    assert_eq!(cfg.dark_gift_uses, 0);
+    assert!(cfg.deity_at_last_death && !RulesConfig::default().deity_at_last_death);
+    let cfg = RulesConfig::from_json(r#"{"preset": "37.2", "timewarp_chronum": 3}"#).unwrap();
+    assert!(cfg.timewarp_enabled && cfg.timewarp_chronum == 3);
+    let old = RulesConfig::from_json(r#"{"preset": "36.6.3"}"#).unwrap();
+    assert_eq!(json(&old), json(&RulesConfig::default()));
+    assert!(RulesConfig::from_json(r#"{"preset": "99.9"}"#).is_err());
+    // The whole default config plus the preset (what the platform sends): the preset wins
+    // over the keys that only repeat a default.
+    let mut all = json(&RulesConfig::default());
+    all["preset"] = "37.2".into();
+    all["num_players"] = json(&RulesConfig::default())["num_players"].clone();
+    let cfg = RulesConfig::from_json(&all.to_string()).unwrap();
+    assert_eq!(json(&cfg), json(&RulesConfig::patch_37_2()));
+}
+
+#[test]
+fn a_37_2_game_visits_the_timewarp_on_turns_6_and_9_without_season_trinkets_or_dark_gifts() {
+    let mut g = game_37_2(5);
+    while g.turn < 10 {
+        let turn = g.turn;
+        let want = match turn {
+            6 => Some(false),
+            9 => Some(true),
+            _ => None,
+        };
+        assert_eq!(timewarp_visit(&g), want, "turn {turn}");
+        assert!(!trinket_offer(&g), "turn {turn}: no season-wide trinket offer");
+        g.players[0].gold = 10;
+        assert!(!g.can_dark_gift(0), "turn {turn}: no season-wide Dark Gift");
+        next_turn(&mut g);
+        assert_eq!(g.turn, turn + 1);
+    }
+}
+
+#[test]
+fn the_36_6_3_defaults_still_offer_trinkets_and_dark_gifts() {
+    let mut g = game(5);
+    let (mut trinkets, mut gifts) = (vec![], false);
+    while g.turn < 10 {
+        let turn = g.turn;
+        assert_eq!(timewarp_visit(&g), None);
+        if trinket_offer(&g) {
+            trinkets.push(turn);
+        }
+        g.players[0].gold = 10;
+        gifts |= g.can_dark_gift(0);
+        next_turn(&mut g);
+    }
+    assert_eq!(trinkets, vec![6, 9]);
+    assert!(gifts);
+}
+
+#[test]
+fn marin_buttons_and_xavius_keep_their_own_trinkets_and_dark_gifts_in_37_2() {
+    // Marin: a Lesser Trinket on Turn 5; Buttons: a Greater one on Turn 8; Xavius: a Dark Gift
+    // minion every 4 turns.
+    for (power, at) in [("BG30_HERO_304p", 5), ("BG32_HERO_002p", 8), ("BG36_HERO_105p", 4)] {
+        let mut g = game_37_2(6);
+        g.players[0].powers.clear();
+        g.players[0].set_hero_power(0, cid(power));
+        while g.turn < at {
+            assert!(!trinket_offer(&g), "{power} turn {}", g.turn);
+            next_turn(&mut g);
+        }
+        if power == "BG36_HERO_105p" {
+            let Some(Pending::Discover { source, options }) = g.players[0].pending.last() else {
+                panic!("Xavius: expected a Dark Gift Discover on turn {at}")
+            };
+            assert_eq!(*source, cid(power));
+            assert!(options.iter().all(|o| {
+                o.as_minion().is_some_and(|m| !m.attached.is_empty())
+            }));
+        } else {
+            assert!(trinket_offer(&g), "{power}: a trinket offer on turn {at}");
+        }
+    }
+}
+
+// ------------------------------------------------------------------ N'Zoth, the third Deity
+
+#[test]
+fn nzoth_awakens_after_three_aberrations_with_taunt_and_returns_to_sleep() {
+    let mut g = game(7);
+    let nzoth = cid("PREVIEW_077");
+    {
+        let d = g.players[0].deity.as_mut().unwrap();
+        d.card = nzoth;
+        d.atk = 5;
+        d.hp = 5;
+    }
+    set_board(&mut g, 0, &[TENTACLE; 6]);
+    set_board(&mut g, 1, &[SKELETON]);
+    let mut c = combat_ctx(&mut g);
+    let kill_tentacle = |c: &mut Ctx| {
+        let e = c.boards[0]
+            .iter()
+            .find(|m| m.is_card(TENTACLE))
+            .map(|m| m.eid)
+            .unwrap();
+        c.destroy(e);
+        c.resolve_deaths();
+    };
+    kill_tentacle(&mut c);
+    kill_tentacle(&mut c);
+    assert_eq!(c.cs[0].deity_eid, 0, "two Aberrations died: asleep");
+    kill_tentacle(&mut c);
+    let e = c.cs[0].deity_eid;
+    let m = c.minion(e).expect("N'Zoth awakens after 3").clone();
+    assert!(m.card == nzoth && m.has(Kw::TAUNT));
+    assert_eq!((m.atk, m.hp), (5, 5));
+    // It dies: back to sleep, and its own death is not one of the next three.
+    c.destroy(e);
+    c.resolve_deaths();
+    assert!(!c.cs[0].deity_awakened);
+    assert_eq!(c.cs[0].aberration_deaths, 0);
+    kill_tentacle(&mut c);
+    kill_tentacle(&mut c);
+    assert!(!c.boards[0].iter().any(|m| m.card == nzoth));
+    kill_tentacle(&mut c);
+    assert!(c.boards[0].iter().any(|m| m.card == nzoth), "reawakened");
+}
+
+#[test]
+fn cleave_with_venomous_spares_the_neighbours_and_resilient_halves_the_splash() {
+    let mut g = game(8);
+    set_board(&mut g, 0, &[SKELETON]);
+    set_board(&mut g, 1, &[SKELETON, SKELETON, SKELETON]);
+    g.players[0].board[0].set_stats(7, 50);
+    g.players[0].board[0].give(Kw::CLEAVE);
+    g.players[0].board[0].give(Kw::VENOMOUS);
+    for m in g.players[1].board.iter_mut() {
+        m.set_stats(1, 50);
+    }
+    g.players[1].board[2].give(Kw::RESILIENT);
+    let mut c = combat_ctx(&mut g);
+    let (a, mid) = (c.boards[0][0].eid, c.boards[1][1].eid);
+    taverngym::combat::do_attack(&mut c, 0, a, mid);
+    assert!(c.boards[1][1].destroyed, "Venomous destroys the attacked minion");
+    assert!(!c.boards[1][0].destroyed && !c.boards[1][2].destroyed);
+    assert_eq!(c.boards[1][0].hp, 50 - 7);
+    assert_eq!(c.boards[1][2].hp, 50 - 4, "a Resilient neighbour takes half");
+    assert!(!c.boards[0][0].has(Kw::VENOMOUS), "used up on the target");
 }

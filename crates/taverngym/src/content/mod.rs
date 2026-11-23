@@ -1658,6 +1658,12 @@ pub const BONUS_KWS: [Kw; 6] = [
     Kw::RESILIENT,
 ];
 
+/// The Deity cards (C'Thun, Y'Shaarj, N'Zoth), normal or Golden.
+pub fn is_deity(card: CardId) -> bool {
+    let id = db().get(db().normal_of(card)).id.as_str();
+    crate::flow::DEITIES.contains(&id)
+}
+
 /// Friendly Aberrations that must die in a combat for a Deity to awaken (patch 37.2: each
 /// Deity has its own number; C'Thun and Y'Shaarj `base` = 4, N'Zoth 3).
 pub fn deity_threshold(base: u32, deity: CardId) -> u32 {
