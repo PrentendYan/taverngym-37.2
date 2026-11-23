@@ -32,6 +32,16 @@ const HERO_BANNED_WITH: [(&str, Races); 10] = [
     ("TB_BaconShop_HERO_08", Races::DRAGON), // Illidan Stormrage
     ("BG20_HERO_301", Races::NAGA),       // Mutanus the Devourer
 ];
+/// Patch 37.2 lobby limits (`RulesConfig::hero_lobby_37_2`): no longer banned with Aberrations.
+const UNBANNED_37_2: [&str; 2] = [
+    "BG34_HERO_000", // Murozond, Unbounded
+    "BG34_HERO_004", // Morchie
+];
+/// Patch 37.2 lobby limits: newly banned (taken out after the shuffle, like the late bans).
+const HERO_BANNED_WITH_37_2: [(&str, Races); 2] = [
+    ("TB_BaconShop_HERO_27", Races::PIRATE), // Sindragosa
+    ("TB_BaconShop_HERO_49", Races::PIRATE), // Millhouse Manastorm
+];
 /// Y'Shaarj lobbies additionally ban these.
 const YSHAARJ_HERO_BANS: [&str; 4] = [
     "TB_BaconShop_HERO_33",
@@ -55,9 +65,15 @@ fn hero_fits_from(
 ) -> bool {
     let aberrations = lobby.intersects(Races::ABERRATION);
     let id = c.id.as_str();
+    let p372 = cfg.hero_lobby_37_2;
     !HERO_BANNED_WITH[..bans]
         .iter()
-        .any(|(h, r)| *h == id && lobby.intersects(*r))
+        .any(|(h, r)| *h == id && lobby.intersects(*r) && !(p372 && UNBANNED_37_2.contains(h)))
+        && !(p372
+            && bans == HERO_BANNED_WITH.len()
+            && HERO_BANNED_WITH_37_2
+                .iter()
+                .any(|(h, r)| *h == id && lobby.intersects(*r)))
         && !(aberrations && yshaarj && YSHAARJ_HERO_BANS.contains(&id))
         && !cfg.hero_bans.iter().any(|b| b == id)
         && (!cfg.hero_type_filter || c.assoc.is_none() || c.assoc.intersects(lobby))

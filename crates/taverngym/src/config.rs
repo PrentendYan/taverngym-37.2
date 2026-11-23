@@ -105,6 +105,12 @@ pub struct RulesConfig {
     /// `hero_pool` is offered all the same.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hero_bans: Vec<String>,
+    /// Patch 37.2 hero lobby limits: Sindragosa and Millhouse Manastorm are out of lobbies with
+    /// Pirates; Murozond, Unbounded and Morchie are no longer out of lobbies with Aberrations.
+    /// Off by default (36.6.3 limits; the lobby's random stream stays the same). Not written
+    /// while off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hero_lobby_37_2: bool,
 
     // --- Combat / damage (inherited schedule) --------------------------------------
     /// (first_turn, cap) steps; cap applies while more than `damage_cap_until_alive` remain.
@@ -265,6 +271,7 @@ impl Default for RulesConfig {
             guaranteed_heroes: guaranteed_heroes(),
             hero_pool: vec![],
             hero_bans: vec![],
+            hero_lobby_37_2: false,
             damage_caps: vec![(1, 5), (4, 10), (8, 15)],
             damage_cap_until_alive: 4,
             max_combat_attacks: 400,
@@ -328,6 +335,7 @@ impl RulesConfig {
         RulesConfig {
             timewarp_enabled: true,
             deity_at_last_death: true,
+            hero_lobby_37_2: true,
             lesser_trinket_turn: 0,
             greater_trinket_turn: 0,
             dark_gift_uses: 0,
@@ -379,9 +387,10 @@ impl RulesConfig {
 
     /// The fields that are not written while they have their default (the default config
     /// stays the same): `from_json` knows them by name.
-    const UNWRITTEN_AT_DEFAULT: [&'static str; 5] = [
+    const UNWRITTEN_AT_DEFAULT: [&'static str; 6] = [
         "deity_at_last_death",
         "hero_bans",
+        "hero_lobby_37_2",
         "freeze_presses_per_turn",
         "experimental_mode",
         "last_game_warbands",
