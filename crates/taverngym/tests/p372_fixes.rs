@@ -5,6 +5,7 @@
 mod common;
 use common::*;
 use taverngym::config::ContentMode;
+use taverngym::engine::SpaceReq;
 
 const SKELETON: &str = "BG_ICC_026t";
 
@@ -64,4 +65,30 @@ fn a_player_with_two_hero_powers_is_offered_none() {
         let offer = g.with_recruit(0, |c| taverngym::content::timewarp::offer(c, 0, false));
         assert!(offer.iter().all(|x| !is_power_card(x.0.card())));
     }
+}
+
+// ------------------------------------------------------------------ #2 Tavish / Teron wait
+
+fn held_until_start_of_combat_ends(req: impl Fn(&mut Ctx) -> SpaceReq) {
+    let mut g = game(4);
+    set_board(&mut g, 0, &[SKELETON]);
+    set_board(&mut g, 1, &[SKELETON]);
+    let mut c = combat_ctx(&mut g);
+    c.soc_hold = true;
+    let r = req(&mut c);
+    c.when_space(0, r);
+    assert_eq!(c.boards[0].len(), 1, "held while Start of Combat effects resolve");
+    c.soc_hold = false;
+    c.flush_waiting();
+    assert_eq!(c.boards[0].len(), 2);
+}
+
+#[test]
+fn tavish_owed_minion_waits_for_start_of_combat_to_finish() {
+    held_until_start_of_combat_ends(|c| SpaceReq::Owed(c.new_minion(0, cid(SKELETON)), false));
+}
+
+#[test]
+fn teron_in_place_copy_waits_for_start_of_combat_to_finish() {
+    held_until_start_of_combat_ends(|c| SpaceReq::InPlace(c.new_minion(0, cid(SKELETON)), 0, 0));
 }
