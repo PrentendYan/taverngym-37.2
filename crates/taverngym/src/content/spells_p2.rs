@@ -141,12 +141,17 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 let Some(new) = c.random_minion(|d| d.tier == (tier + 1).min(6)) else {
                     return;
                 };
-                for (card, copies) in pool {
-                    c.g.pool.put(card, copies);
-                }
+                // A minion of a combat board (cast in combat, e.g. by a Battlecry Monstrous
+                // Macaw triggers) is gone after the fight: its pool copies stay where they are.
+                let combat_only = c.combat && c.minion(t).is_some();
                 let mut m = c.new_minion(me.side, new);
                 m.set_stats(a, h);
-                c.take_pool_copy(&mut m);
+                if !combat_only {
+                    for (card, copies) in pool {
+                        c.g.pool.put(card, copies);
+                    }
+                    c.take_pool_copy(&mut m);
+                }
                 if let Some(slot) = c.find_any_mut(t) {
                     m.eid = slot.eid;
                     *slot = m;

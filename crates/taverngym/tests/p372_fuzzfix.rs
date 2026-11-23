@@ -35,3 +35,30 @@ fn a_hero_killed_at_the_start_of_the_next_turn_is_eliminated_too() {
     assert!(!g.players[2].alive, "eliminated at once");
     assert!(taverngym::invariants::check(&g).is_empty(), "{:?}", taverngym::invariants::check(&g));
 }
+
+/// fuzz372 exp seed 5065997: in combat, Monstrous Macaw with Macaw Portrait triggered a
+/// Battlecry that cast random Tavern spells; Robust Evolution transformed a minion of the
+/// combat board and took a pool copy for the new minion, lost with the combat board after the
+/// fight (pool 1518 != 1519, Bristleback Bully).
+#[test]
+fn robust_evolution_in_combat_leaves_the_pool_alone() {
+    const ROBUST_EVOLUTION: &str = "BG30_804";
+    let mut g = game(5065997);
+    set_board(&mut g, 0, &["BG_ICC_026t"]);
+    set_board(&mut g, 1, &["BG_ICC_026t"]);
+    let before = g.pool.counts.clone();
+    {
+        let mut c = combat_ctx(&mut g);
+        let t = c.boards[0][0].eid;
+        c.cast_spell(0, cid(ROBUST_EVOLUTION), 0, t, 0);
+        assert_ne!(c.boards[0][0].card, cid("BG_ICC_026t"), "transformed");
+        assert_eq!(c.boards[0][0].eid, t);
+    }
+    assert!(g.pool.counts == before, "a combat-only minion takes no pool copy");
+    // In the Tavern the new minion takes its copy as before.
+    let t = g.players[0].board[0].eid;
+    g.with_recruit(0, |c| c.cast_spell(0, cid(ROBUST_EVOLUTION), 0, t, 0));
+    let m = &g.players[0].board[0];
+    assert_eq!(m.pool_copies, 1);
+    assert_eq!(g.pool.get(m.card) + 1, before[m.card.idx()]);
+}
