@@ -144,7 +144,7 @@ fn telescope_discovers_gifted_minions_of_the_most_common_type() {
     let mut g = game(3);
     g.turn = 8;
     g.players[0].tier = 4;
-    let beast = plain_minion(&g, 1, |d| d.races == Races::BEAST);
+    let beast = plain_minion(&g, 3, |d| d.races == Races::BEAST);
     set_board(&mut g, 0, &[&beast, &beast]);
     give(&mut g, 0, TELESCOPE);
     play_last(&mut g, 0);
@@ -347,7 +347,7 @@ fn fruit_vendor_gets_three_bananas() {
 #[test]
 fn graverobber_destroys_a_minion_and_summons_it_on_death_until_next_turn() {
     let mut g = game(14);
-    let body = plain_minion(&g, 1, |_| true);
+    let body = plain_minion(&g, 1, |d| d.id != "BG32_236"); // not the always-Golden Laureate
     set_board(&mut g, 0, &[GRAVEROBBER, &body]);
     g.players[0].board[1].atk = 11;
     let t = eid(&g, 0, 1);

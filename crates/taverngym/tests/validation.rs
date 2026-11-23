@@ -288,6 +288,11 @@ fn t15_t16_trinket_turns_and_early_trinket_heroes() {
         let mut seen = vec![];
         for turn in 2..=9 {
             advance_to(&mut g, turn);
+            // Only the offer turns are under test: what a bought trinket does to later offers
+            // (Mysterious Orb, Trip Vouchers) is taken away again.
+            g.players[0].trinkets.clear();
+            g.players[0].next_trinket_lesser = false;
+            g.players[0].greater_turn = 0;
             if let Some(k) = trinket_offer_kind(&g, 0) {
                 seen.push((turn, k));
             }

@@ -336,7 +336,7 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                 listens: ev::CARD_ADDED,
                 // "Mission: Add 15 cards to your hand for your Tavern spells to give an extra
                 // +5/+5 this game. (15 left!)"
-                shown: Some(|_, sh| vec![15, 5, 5, (15 - sh.counter()).max(0)]),
+                shown: Some(|_, sh| vec![15, 5 * sh.g(), 5 * sh.g(), (15 - sh.counter()).max(0)]),
                 ..E
             },
         ),

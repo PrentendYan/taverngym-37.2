@@ -336,7 +336,7 @@ fn eye_of_gorath_gains_the_deity_stats() {
 
 #[test]
 fn flat_tusk_gems_quilboar_every_five_gold() {
-    let boar = typed(Races::QUILBOAR);
+    let boar = "BG20_101"; // Roadboar (the 37.2 pool has no Quilboar without any effect)
     let mut g = game(13);
     set_board(&mut g, 0, &[FLAT_TUSK, boar, SKELETON]);
     g.with_recruit(0, |c| c.emit(Event::GoldSpent { side: 0, amount: 3 }));

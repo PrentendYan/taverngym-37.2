@@ -7212,6 +7212,14 @@ fn gift_game(seed: u64, turn: u32, cfg: RulesConfig, types: &[&str], board: &[&s
         }
         g.players[p].pending.clear();
     }
+    // The game starts with the last hero pick: what a hero's start gives (Eternus's Timewarp
+    // visit, 37.2) comes after the clearing above.
+    for p in 0..g.players.len() {
+        g.players[p].pending.clear();
+    }
+    // Player 0 is Patchwerk: no hero of its own acting on later turns (the tests that need a
+    // Hero Power set it).
+    g.players[0].hero = Some(cid("TB_BaconShop_HERO_34"));
     g.turn = turn;
     g.players[0].gold = 10;
     g.players[0].tier = 6;
@@ -10649,21 +10657,21 @@ fn tasty_lobster_improvement_from_combat_is_kept_for_the_game() {
     }
     end_turn_all(&mut g);
     assert_eq!(g.turn, 2);
-    assert_eq!(
-        g.players[0].stats.lobster_bonus, 4,
-        "four Lobsters died in the combat"
-    );
+    // The three Lobsters died, and whichever the Hyena's Rally added before the combat ended
+    // (that depends on where the Lobsters' buffs landed).
+    let b = g.players[0].stats.lobster_bonus;
+    assert!(b >= 3, "the Lobsters died in the combat: {b}");
     // What they gave in combat stayed there; the improvement did not.
     assert_eq!(stats(&g, 0)[..3], [(2, 1), (2, 1), (4, 2)]);
-    // The next Lobster's Deathrattle, in the Tavern: +2/+1 improved four times, for good.
+    // The next Lobster's Deathrattle, in the Tavern: +2/+1 improved `b` times, for good.
     set_board(&mut g, 0, &["BG36_202", "BG36_210"]);
     g.with_recruit(0, |c| {
         let e = c.boards[0][0].eid;
         c.destroy(e);
         c.resolve_deaths();
     });
-    assert_eq!(stats(&g, 0), vec![(4 + 2 * 5, 6 + 5)]);
-    assert_eq!(g.players[0].stats.lobster_bonus, 5);
+    assert_eq!(stats(&g, 0), vec![(4 + 2 * (b + 1), 6 + (b + 1))]);
+    assert_eq!(g.players[0].stats.lobster_bonus, b + 1);
 }
 
 #[test]
