@@ -567,17 +567,18 @@ fn cast_on_buy_investment_avoids_hand_and_pays_next_actual_visit() {
 #[test]
 fn purchased_turn_start_minion_does_not_replay_turn_start() {
     let mut g = experiment(PATCH);
-    let item = Item::Minion(minion(&mut g, 0, "BG34_PreMadeChamp_076"));
+    // Timewarped Winner: start of turn, a Triple Reward (37.2: Bloodbinder is an Activate now).
+    let item = Item::Minion(minion(&mut g, 0, "BG34_Giant_039"));
     g.players[0].pending.push(Pending::Timewarp {
         options: vec![(item, 1)],
         chronum: 2,
-        major: true,
+        major: false,
     });
     g.apply(0, Action::Choose(0)).unwrap();
     play_last(&mut g, 0);
     assert!(g.players[0].hand.is_empty());
     g.start_turn();
-    assert_eq!(g.players[0].hand.len(), 5);
+    assert_eq!(g.players[0].hand.len(), 1);
 }
 
 #[test]

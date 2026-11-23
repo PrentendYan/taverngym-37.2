@@ -13385,32 +13385,15 @@ fn a_lockbox_or_a_locked_card_is_never_discarded() {
         );
     }
     assert!(g.players[0].hand.iter().any(|h| h.item.card() == lb));
-    // Timewarped Bandit discards a random spell at the start of the turn: never the Lockbox.
+    // Timewarped Bandit (37.2: Activate (0): discard a card): with only the Lockbox in hand it
+    // has nothing to discard, so it can't be Activated.
     let mut g = game(9202);
     give(&mut g, 0, "BG36_520t");
     set_board(&mut g, 0, &["BG34_PreMadeChamp_078"]);
-    let before = g.players[0].board[0].hp;
-    g.with_recruit(0, |c| {
-        let s = taverngym::script::script(cid("BG34_PreMadeChamp_078")).unwrap();
-        let eid = c.boards[0][0].eid;
-        let me = taverngym::script::Me {
-            side: 0,
-            eid,
-            card: cid("BG34_PreMadeChamp_078"),
-            golden: false,
-            opt: 0,
-            pos: 0,
-            data: 0,
-        };
-        (s.start_of_turn.unwrap())(c, me);
-    });
+    assert!(!g.can_activate(0, 0), "the Lockbox is no discard target");
     assert!(
         g.players[0].hand.iter().any(|h| h.item.card() == lb),
         "the Lockbox stays"
-    );
-    assert_eq!(
-        g.players[0].board[0].hp, before,
-        "no spell discarded, no Gems"
     );
 }
 
