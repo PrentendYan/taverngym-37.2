@@ -92,3 +92,22 @@ fn tavish_owed_minion_waits_for_start_of_combat_to_finish() {
 fn teron_in_place_copy_waits_for_start_of_combat_to_finish() {
     held_until_start_of_combat_ends(|c| SpaceReq::InPlace(c.new_minion(0, cid(SKELETON)), 0, 0));
 }
+
+// ------------------------------------------------------------------ #5 3-Chronum gate
+
+#[test]
+fn three_chronum_cards_need_a_saved_chronum() {
+    let mut g = timewarp_game(13);
+    let dear = |g: &mut Game| {
+        (0..300)
+            .filter(|_| {
+                let offer =
+                    g.with_recruit(0, |c| taverngym::content::timewarp::offer(c, 0, true));
+                offer.iter().any(|x| x.1 >= 3)
+            })
+            .count()
+    };
+    assert_eq!(dear(&mut g), 0, "2 Chronum: never offered");
+    g.players[0].chronum_saved = 1;
+    assert!(dear(&mut g) > 0, "3 Chronum (one saved by Investment): can be offered");
+}
