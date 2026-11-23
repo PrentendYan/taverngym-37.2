@@ -172,3 +172,82 @@ fn hero_lobby_limits_of_37_2() {
     // The default stays 36.6.3: the same lobby, the same random stream.
     assert_eq!(lobby(seed, false).lobby_races, lobby(seed, true).lobby_races);
 }
+
+#[test]
+fn new_heroes_offered_with_weight_5() {
+    // 37.2 preset: Vanessa and Eternus weigh 5 in the hero offer draws; the 36.6.3 default
+    // stays uniform. (Guaranteed heroes off, so only the weights shape the deal.)
+    assert!(RulesConfig::default().hero_offer_weights.is_empty());
+    let new = ["PREVIEW_300", "PREVIEW_301"];
+    let cfg = RulesConfig {
+        guaranteed_heroes: vec![],
+        ..RulesConfig::patch_37_2()
+    };
+    assert_eq!(
+        cfg.hero_offer_weights,
+        vec![("PREVIEW_300".to_string(), 5), ("PREVIEW_301".to_string(), 5)]
+    );
+    use std::collections::HashMap;
+    // Per hero: lobbies it could be offered in, lobbies it was the first draw, lobbies offered.
+    let mut eligible: HashMap<String, u32> = HashMap::new();
+    let mut first: HashMap<String, u32> = HashMap::new();
+    let mut offered: HashMap<String, u32> = HashMap::new();
+    let seeds = 6000u64;
+    for seed in 0..seeds {
+        let g = Game::new(seed, cfg.clone());
+        for h in g.lobby_heroes() {
+            *eligible.entry(h.id.clone()).or_default() += 1;
+        }
+        let mut dealt = vec![];
+        for p in &g.players {
+            let Some(Pending::HeroSelect { options }) = p.pending.first() else {
+                panic!("no hero offer")
+            };
+            dealt.extend(options.iter().map(|c| db().get(*c).id.clone()));
+        }
+        *first.entry(dealt[0].clone()).or_default() += 1;
+        let n = dealt.len();
+        dealt.sort();
+        dealt.dedup();
+        assert_eq!(dealt.len(), n, "a hero offered to two seats (seed {seed})");
+        for h in dealt {
+            *offered.entry(h).or_default() += 1;
+        }
+    }
+    let rate = |m: &HashMap<String, u32>, h: &str| {
+        m.get(h).copied().unwrap_or(0) as f64 / eligible[h] as f64
+    };
+    let others: Vec<&String> = eligible.keys().filter(|h| !new.contains(&h.as_str())).collect();
+    let mean = |m: &HashMap<String, u32>| {
+        others.iter().map(|h| rate(m, h)).sum::<f64>() / others.len() as f64
+    };
+    let (first_other, offered_other) = (mean(&first), mean(&offered));
+    let first_new = new.iter().map(|h| rate(&first, h)).sum::<f64>() / 2.0;
+    for h in new {
+        eprintln!(
+            "{h}: first draw {:.4} ({:.2}x), offered {:.4} ({:.2}x)",
+            rate(&first, h),
+            rate(&first, h) / first_other,
+            rate(&offered, h),
+            rate(&offered, h) / offered_other
+        );
+    }
+    eprintln!("other heroes ({}): first draw {first_other:.4}, offered {offered_other:.4}", others.len());
+    // One draw: 5x (the first seat's first option is one draw from the whole lobby).
+    let ratio = first_new / first_other;
+    assert!((4.25..=5.75).contains(&ratio), "first-draw ratio {ratio:.2}");
+    // Over the whole deal (16 draws without replacement) the new heroes are still far ahead.
+    for h in new {
+        assert!(rate(&offered, h) > 2.5 * offered_other, "{h} offered rate");
+    }
+}
+
+#[test]
+fn hero_offer_weights_validated() {
+    let bad = r#"{"preset": "37.2", "hero_offer_weights": [["PREVIEW_300", 0]]}"#;
+    assert!(RulesConfig::from_json(bad).is_err());
+    let cfg = RulesConfig::from_json(r#"{"preset": "37.2"}"#).unwrap();
+    assert_eq!(cfg.hero_offer_weights.len(), 2);
+    let cfg = RulesConfig::from_json(r#"{"preset": "36.6.3"}"#).unwrap();
+    assert!(cfg.hero_offer_weights.is_empty());
+}

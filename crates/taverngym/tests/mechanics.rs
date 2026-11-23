@@ -9651,6 +9651,7 @@ fn heroes_banned_by_a_type_in_the_lobby() {
         ("TB_BaconShop_HERO_08", Races::DRAGON),    // Illidan Stormrage
         ("BG20_HERO_301", Races::NAGA),             // Mutanus the Devourer
         ("BG23_HERO_306", Races::ABERRATION),       // Sylvanas Windrunner
+        ("TB_BaconShop_HERO_71", Races::ELEMENTAL), // Jandice Barov (official 29.4.2/30.2.3)
     ];
     let mut g = game(9920);
     let has = |g: &Game, id: &str| g.lobby_heroes().any(|h| h.id == id);

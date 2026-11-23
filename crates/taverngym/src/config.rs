@@ -111,6 +111,13 @@ pub struct RulesConfig {
     /// while off.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hero_lobby_37_2: bool,
+    /// Hero offer weights (card id, weight >= 1); a hero not listed weighs 1. The offers are
+    /// dealt by weighted draws without replacement, so one draw picks a hero with weight 5 five
+    /// times as often as a hero with weight 1. Empty = uniform (the 36.6.3 deal and random
+    /// stream). Patch 37.2: the two new heroes weigh 5 (user rule, not in the official notes).
+    /// Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hero_offer_weights: Vec<(String, u32)>,
 
     // --- Combat / damage (inherited schedule) --------------------------------------
     /// (first_turn, cap) steps; cap applies while more than `damage_cap_until_alive` remain.
@@ -272,6 +279,7 @@ impl Default for RulesConfig {
             hero_pool: vec![],
             hero_bans: vec![],
             hero_lobby_37_2: false,
+            hero_offer_weights: vec![],
             damage_caps: vec![(1, 5), (4, 10), (8, 15)],
             damage_cap_until_alive: 4,
             max_combat_attacks: 400,
@@ -336,6 +344,7 @@ impl RulesConfig {
             timewarp_enabled: true,
             deity_at_last_death: true,
             hero_lobby_37_2: true,
+            hero_offer_weights: vec![("PREVIEW_300".into(), 5), ("PREVIEW_301".into(), 5)],
             lesser_trinket_turn: 0,
             greater_trinket_turn: 0,
             dark_gift_uses: 0,
@@ -387,9 +396,10 @@ impl RulesConfig {
 
     /// The fields that are not written while they have their default (the default config
     /// stays the same): `from_json` knows them by name.
-    const UNWRITTEN_AT_DEFAULT: [&'static str; 6] = [
+    const UNWRITTEN_AT_DEFAULT: [&'static str; 7] = [
         "deity_at_last_death",
         "hero_bans",
+        "hero_offer_weights",
         "hero_lobby_37_2",
         "freeze_presses_per_turn",
         "experimental_mode",
@@ -499,6 +509,14 @@ impl RulesConfig {
                 .find(|k| crate::types::Kw::from_name(k).0 == 0)
             {
                 return Err(format!("last_game_warbands: unknown keyword {k}"));
+            }
+        }
+        for (h, w) in &self.hero_offer_weights {
+            if *w == 0 {
+                return Err(format!("hero_offer_weights: {h} has weight 0 (use hero_bans)"));
+            }
+            if crate::cards::db().find(h).is_none() {
+                return Err(format!("hero_offer_weights: {h} is not a card"));
             }
         }
         for h in &self.hero_bans {

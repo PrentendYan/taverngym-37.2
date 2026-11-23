@@ -20,7 +20,7 @@ use crate::types::{EntityId, Kw, PlayerId, Races};
 /// the others after it (`Game::new`): taking them out late leaves the other heroes in the same
 /// order and keeps the lobby's random stream.
 const HERO_BANS_BEFORE_SHUFFLE: usize = 4;
-const HERO_BANNED_WITH: [(&str, Races); 10] = [
+const HERO_BANNED_WITH: [(&str, Races); 11] = [
     ("BG34_HERO_000", Races::ABERRATION), // Murozond, Unbounded
     ("BG34_HERO_004", Races::ABERRATION), // Morchie
     ("BG23_HERO_306", Races::ABERRATION), // Sylvanas Windrunner
@@ -31,6 +31,9 @@ const HERO_BANNED_WITH: [(&str, Races); 10] = [
     ("BG20_HERO_282", Races::DRAGON),     // Tamsin Roame
     ("TB_BaconShop_HERO_08", Races::DRAGON), // Illidan Stormrage
     ("BG20_HERO_301", Races::NAGA),       // Mutanus the Devourer
+    // Jandice Barov: banned with Elementals since 29.4.2 (official 30.2.3 notes: still banned
+    // there; wiki Availability). Not in the 253932 tag data the entries above came from.
+    ("TB_BaconShop_HERO_71", Races::ELEMENTAL),
 ];
 /// Patch 37.2 lobby limits (`RulesConfig::hero_lobby_37_2`): no longer banned with Aberrations.
 const UNBANNED_37_2: [&str; 2] = [
@@ -78,6 +81,23 @@ fn hero_fits_from(
         && !cfg.hero_bans.iter().any(|b| b == id)
         && (!cfg.hero_type_filter || c.assoc.is_none() || c.assoc.intersects(lobby))
         && (c.lobby_req.is_none() || c.lobby_req.intersects(lobby))
+}
+
+/// Reorder `items` by weighted draws without replacement: each position takes one of the
+/// remaining items with probability weight / remaining weight. The seats' offers are the
+/// leading items, so they are dealt the same way and never repeat a hero.
+fn weighted_order(rng: &mut Rng, items: &mut [CardId], weight: impl Fn(CardId) -> usize) {
+    let mut left: usize = items.iter().map(|h| weight(*h)).sum();
+    for i in 0..items.len() {
+        let mut r = rng.below(left.max(1));
+        let mut j = i;
+        while j + 1 < items.len() && r >= weight(items[j]) {
+            r -= weight(items[j]);
+            j += 1;
+        }
+        left -= weight(items[j]);
+        items.swap(i, j);
+    }
 }
 
 /// Dark Paradox variants (one per lobby).
@@ -246,6 +266,15 @@ impl Game {
         rng.shuffle(&mut heroes);
         if cfg.hero_pool.is_empty() {
             heroes.retain(|h| hero_fits(&cfg, lobby, yshaarj, d.get(*h)));
+        }
+        if !cfg.hero_offer_weights.is_empty() {
+            weighted_order(&mut rng, &mut heroes, |h| {
+                let id = &d.get(h).id;
+                cfg.hero_offer_weights
+                    .iter()
+                    .find(|(w, _)| w == id)
+                    .map_or(1, |(_, w)| *w as usize)
+            });
         }
         // New-hero guarantee: move each guaranteed hero into a distinct random player's
         // offer (swapping with whatever was dealt there).
