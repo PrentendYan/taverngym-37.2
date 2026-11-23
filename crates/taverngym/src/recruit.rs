@@ -627,6 +627,7 @@ impl Ctx<'_> {
         let value = self.g.cfg.sell_value;
         let who = self.who(side);
         let m = self.boards[side].remove(idx);
+        crate::content::note_sold(&m);
         self.gain_gold(side, value);
         self.g.pool.return_minion(&m);
         let name = m.name();
@@ -2789,6 +2790,7 @@ pub fn discard_effects(ctx: &mut Ctx, side: Side, h: HandCard) {
     ctx.emit(Event::Discarded { side, card });
     if let Item::Minion(m) = &h.item {
         crate::content::writhing_tentacles(ctx, side, m);
+        crate::content::tumor_discarded(ctx, side, m);
     }
 }
 

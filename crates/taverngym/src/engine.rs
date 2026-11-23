@@ -1175,6 +1175,7 @@ impl<'g> Ctx<'g> {
         if atk > 0 || hp > 0 {
             self.stat_watchers(eid);
             self.timewarp_stat_watchers(eid, atk.max(0));
+            crate::content::soldier_stat_gain(self, eid, atk, hp);
         }
         self.after_stats(eid);
         // Buddies reacting to stat gains (Titanic Guardian, Sinestra).
@@ -5140,6 +5141,11 @@ fn bonus_of(
         let n = (st.automatons_summoned as i64 - i64::from(m.counter.clamp(0, 1))).max(0);
         atk += 3 * g * n;
         hp += 2 * g * n;
+    }
+    // Timewarped Duke: +4/+4 for each card you've discarded this game.
+    if normal == crate::cardid!("PREVIEW_114") {
+        atk += 4 * g * st.cards_discarded as i64;
+        hp += 4 * g * st.cards_discarded as i64;
     }
     if normal == crate::cardid!("BG36_372") && health <= 15 {
         atk += 30 * g;

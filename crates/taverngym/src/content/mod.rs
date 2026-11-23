@@ -74,6 +74,7 @@ mod p372_ret_a;
 mod p372_ret_b;
 mod p372_tw_major;
 mod p372_tw_minor;
+pub use p372_tw_minor::{note_sold, soldier_stat_gain, tumor_discarded};
 pub mod preview;
 mod putricide;
 mod quilboar;
@@ -415,6 +416,7 @@ pub fn hand_start_of_turn(c: &mut Ctx, side: Side) {
     for _ in 0..opened {
         open_lockbox(c, side);
     }
+    p372_tw_minor::piggy_banks_upgrade(c, side);
     // In-hand turn hooks.
     let cards: Vec<(EntityId, CardId, bool)> = c.g.players[p]
         .hand

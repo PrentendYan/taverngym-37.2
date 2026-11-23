@@ -620,6 +620,10 @@ pub struct PlayerStats {
     /// Trainer; `recruit::tavern_aura`).
     #[serde(default)]
     pub tavern_tier: Vec<(u8, i32, i32)>,
+    /// Timewarped Graverobber: (its id, the minion it destroyed) for "Deathrattle: summon that
+    /// minion" until next turn.
+    #[serde(default)]
+    pub tw_graves: Vec<(EntityId, Minion)>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
