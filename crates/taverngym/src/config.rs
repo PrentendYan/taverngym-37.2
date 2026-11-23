@@ -345,6 +345,8 @@ impl RulesConfig {
             deity_at_last_death: true,
             hero_lobby_37_2: true,
             hero_offer_weights: vec![("PREVIEW_300".into(), 5), ("PREVIEW_301".into(), 5)],
+            // Official 37.2: both new heroes are offered in every game for the first two weeks.
+            guaranteed_heroes: vec!["PREVIEW_300".into(), "PREVIEW_301".into()],
             lesser_trinket_turn: 0,
             greater_trinket_turn: 0,
             dark_gift_uses: 0,

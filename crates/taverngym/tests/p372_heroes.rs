@@ -251,3 +251,46 @@ fn hero_offer_weights_validated() {
     let cfg = RulesConfig::from_json(r#"{"preset": "36.6.3"}"#).unwrap();
     assert!(cfg.hero_offer_weights.is_empty());
 }
+
+#[test]
+fn new_heroes_guaranteed_in_37_2() {
+    // 37.2: both new heroes are offered in every game (official: "For the first two weeks
+    // after the patch goes live, both new heroes are offered in every game"). The 36.6.3
+    // default keeps Drest'agath and Kith'ix. As with the old guarantee, a hero the deal
+    // already gave to a seat stays there (both can share a seat); one moved in by the
+    // guarantee goes to a seat that has no guaranteed hero yet.
+    let cfg = RulesConfig::patch_37_2();
+    assert_eq!(cfg.guaranteed_heroes, vec!["PREVIEW_300".to_string(), "PREVIEW_301".to_string()]);
+    assert_eq!(
+        RulesConfig::default().guaranteed_heroes,
+        vec!["BG36_HERO_000".to_string(), "BG36_HERO_002".to_string()]
+    );
+    let mut shared = 0;
+    for seed in 0..500u64 {
+        let g = Game::new(seed, cfg.clone());
+        let seat_of = |id: &str| {
+            g.players.iter().position(|p| {
+                let Some(Pending::HeroSelect { options }) = p.pending.first() else {
+                    panic!("no hero offer")
+                };
+                options.iter().any(|c| db().get(*c).id == id)
+            })
+        };
+        let (a, b) = (seat_of("PREVIEW_300"), seat_of("PREVIEW_301"));
+        assert!(a.is_some() && b.is_some(), "seed {seed}: {a:?} {b:?}");
+        shared += usize::from(a == b);
+        let mut dealt: Vec<CardId> = g
+            .players
+            .iter()
+            .flat_map(|p| match p.pending.first() {
+                Some(Pending::HeroSelect { options }) => options.clone(),
+                _ => vec![],
+            })
+            .collect();
+        let n = dealt.len();
+        dealt.sort();
+        dealt.dedup();
+        assert_eq!(dealt.len(), n, "seed {seed}: a hero offered twice");
+    }
+    eprintln!("both new heroes in one seat: {shared}/500");
+}
