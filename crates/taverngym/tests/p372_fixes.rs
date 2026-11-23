@@ -111,3 +111,19 @@ fn three_chronum_cards_need_a_saved_chronum() {
     g.players[0].chronum_saved = 1;
     assert!(dear(&mut g) > 0, "3 Chronum (one saved by Investment): can be offered");
 }
+
+// ------------------------------------------------------------------ #8 Mission view
+
+#[test]
+fn the_debug_view_shows_the_mission_goal_and_completion() {
+    let mut g = game(5);
+    set_board(&mut g, 0, &["PREVIEW_004", SKELETON]);
+    let mut m = g.players[0].board[0].clone();
+    let v = taverngym::debug::minion_json(&m);
+    assert_eq!(v["mission_goal"], 5);
+    assert_eq!(v["mission_done"], false);
+    m.counter = 5;
+    assert_eq!(taverngym::debug::minion_json(&m)["mission_done"], true);
+    let plain = taverngym::debug::minion_json(&g.players[0].board[1]);
+    assert!(plain["mission_goal"].is_null() && plain["mission_done"].is_null());
+}
