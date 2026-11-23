@@ -108,17 +108,23 @@ impl Kw {
     pub const IMMUNE: Kw = Kw(1 << 10);
     /// Takes no damage while attacking (Invulnerability gift).
     pub const IMMUNE_ATTACKING: Kw = Kw(1 << 11);
+    /// Takes half damage when attacked, rounded up (patch 37.2).
+    pub const RESILIENT: Kw = Kw(1 << 12);
 
-    /// The "Bonus Keywords" set: Taunt, Divine Shield, Reborn, Venomous, Windfury, Stealth.
+    /// The "Bonus Keywords" set: Taunt, Divine Shield, Reborn, Venomous, Windfury, Resilient
+    /// (patch 37.2: Resilient joined the pool, Stealth rotated out).
     pub const BONUS: [Kw; 6] = [
         Kw::TAUNT,
         Kw::DIVINE_SHIELD,
         Kw::REBORN,
         Kw::VENOMOUS,
         Kw::WINDFURY,
-        Kw::STEALTH,
+        Kw::RESILIENT,
     ];
-    pub const NAMES: [&'static str; 12] = [
+    /// Keyword bits in observations and card attributes: the first 12 names. Resilient
+    /// (bit 12) is left out so that the observation layout of 9eb7b47 is unchanged.
+    pub const OBS_COUNT: usize = 12;
+    pub const NAMES: [&'static str; 13] = [
         "TAUNT",
         "DIVINE_SHIELD",
         "WINDFURY",
@@ -131,6 +137,7 @@ impl Kw {
         "CLEAVE",
         "IMMUNE",
         "IMMUNE_ATTACKING",
+        "RESILIENT",
     ];
 
     pub fn from_name(s: &str) -> Kw {
@@ -184,6 +191,8 @@ impl Mech {
     pub const AURA: Mech = Mech(1 << 8);
     pub const MAGNETIC: Mech = Mech(1 << 9);
     pub const ACTIVATE: Mech = Mech(1 << 10);
+    /// "Mission:" a goal with a one-time reward (patch 37.2).
+    pub const MISSION: Mech = Mech(1 << 11);
 
     pub fn from_name(s: &str) -> Mech {
         match s {
@@ -197,6 +206,7 @@ impl Mech {
             "DISCOVER" => Mech::DISCOVER,
             "AURA" => Mech::AURA,
             "MAGNETIC" => Mech::MAGNETIC,
+            "MISSION" => Mech::MISSION,
             _ => Mech(0),
         }
     }

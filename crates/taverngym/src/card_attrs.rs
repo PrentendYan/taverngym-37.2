@@ -68,7 +68,7 @@ const NUMBER_SLOTS: usize = 4;
 pub const BASE_F: usize = KINDS.len()
     + Races::COUNT
     + Races::COUNT
-    + Kw::NAMES.len()
+    + Kw::OBS_COUNT
     + MECHS.len()
     + SCALARS.len()
     + 2
@@ -89,7 +89,7 @@ pub fn attr_names() -> Vec<String> {
     let mut n: Vec<String> = KINDS.iter().map(|k| format!("kind={}", k.1)).collect();
     n.extend(Races::NAMES.iter().map(|r| format!("race={r}")));
     n.extend(Races::NAMES.iter().map(|r| format!("assoc={r}")));
-    n.extend(Kw::NAMES.iter().map(|k| format!("keyword={k}")));
+    n.extend(Kw::NAMES[..Kw::OBS_COUNT].iter().map(|k| format!("keyword={k}")));
     n.extend(MECHS.iter().map(|m| format!("mech={m}")));
     n.extend(SCALARS.iter().map(|s| s.to_string()));
     n.push("has_golden".into());
@@ -186,7 +186,7 @@ fn fill(d: &CardDb, c: &CardDef, row: &mut [f32]) {
     }
     bits(row, &mut i, c.races.0 as u32, Races::COUNT);
     bits(row, &mut i, c.assoc.0 as u32, Races::COUNT);
-    bits(row, &mut i, c.kw.0, Kw::NAMES.len());
+    bits(row, &mut i, c.kw.0, Kw::OBS_COUNT);
     bits(row, &mut i, c.mech.0, MECHS.len());
     let golden = c.golden.map(|g| d.get(g));
     for v in [

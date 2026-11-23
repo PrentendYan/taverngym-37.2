@@ -11,7 +11,7 @@ use crate::engine::{Game, Phase};
 use crate::state::{Item, Minion, Pending};
 use crate::types::{Kw, PlayerId, Races};
 
-pub const MINION_F: usize = 8 + Kw::NAMES.len() + Races::COUNT;
+pub const MINION_F: usize = 8 + Kw::OBS_COUNT + Races::COUNT;
 /// Item header: present, is-minion, cost, locked, temporary, Choose-One-combined, frozen
 /// (Tavern: frozen; hand: dies if played this turn, Tomb Turning), kept from last turn
 /// (Tavern), marked (Tavern: Darkmoon Ticket; hand: linked group).
@@ -71,7 +71,7 @@ fn push_minion(f: &mut Vec<f32>, m: Option<&Minion>) {
     f.push(m.golden as u8 as f32);
     f.push(m.attached.len() as f32 / 3.0);
     f.push(m.shield_hits as f32 / 3.0);
-    for i in 0..Kw::NAMES.len() {
+    for i in 0..Kw::OBS_COUNT {
         f.push((m.kw.0 >> i & 1) as f32);
     }
     for i in 0..Races::COUNT {

@@ -1645,8 +1645,18 @@ pub const BONUS_KWS: [Kw; 6] = [
     Kw::WINDFURY,
     Kw::REBORN,
     Kw::VENOMOUS,
-    Kw::STEALTH,
+    Kw::RESILIENT,
 ];
+
+/// Friendly Aberrations that must die in a combat for a Deity to awaken (patch 37.2: each
+/// Deity has its own number; C'Thun and Y'Shaarj `base` = 4, N'Zoth 3).
+pub fn deity_threshold(base: u32, deity: CardId) -> u32 {
+    if db().get(db().normal_of(deity)).name == "N'Zoth" {
+        3
+    } else {
+        base
+    }
+}
 
 /// Number of different Bonus Keywords in `side`'s warband.
 pub fn distinct_bonus_keywords(c: &Ctx, side: Side) -> i32 {

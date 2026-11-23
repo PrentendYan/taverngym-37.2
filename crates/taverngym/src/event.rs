@@ -167,6 +167,12 @@ pub enum Event {
         card: CardId,
         eid: EntityId,
     },
+    /// A board minion gained a Bonus Keyword it did not have (one event per keyword).
+    KeywordGained {
+        side: Side,
+        eid: EntityId,
+        kw: Kw,
+    },
 }
 
 /// Bit per event kind; scripts declare which kinds they listen to.
@@ -196,6 +202,7 @@ pub mod ev {
     pub const CONSUMED: u32 = 1 << 22;
     pub const DISCOVERED: u32 = 1 << 23;
     pub const ATTACK_DONE: u32 = 1 << 24;
+    pub const KEYWORD_GAINED: u32 = 1 << 25;
 }
 
 impl Event {
@@ -226,6 +233,7 @@ impl Event {
             Event::Consumed { .. } => ev::CONSUMED,
             Event::Discovered { .. } => ev::DISCOVERED,
             Event::AttackDone { .. } => ev::ATTACK_DONE,
+            Event::KeywordGained { .. } => ev::KEYWORD_GAINED,
         }
     }
 
@@ -256,7 +264,8 @@ impl Event {
             | Event::GemPlayed { side, .. }
             | Event::Consumed { side, .. }
             | Event::Discovered { side, .. }
-            | Event::AttackDone { side, .. } => side,
+            | Event::AttackDone { side, .. }
+            | Event::KeywordGained { side, .. } => side,
         }
     }
 }

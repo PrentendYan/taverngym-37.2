@@ -409,6 +409,21 @@ pub enum SpaceReq {
     Redeem(Minion, EntityId, usize, CardId),
 }
 
+impl SpaceReq {
+    /// A card's "when / once you have space" effect (not a Deity, a Redemption, an owed or
+    /// in-place minion).
+    pub fn when_you_have_space(&self) -> bool {
+        matches!(
+            self,
+            SpaceReq::Minion(_)
+                | SpaceReq::FromHand(_)
+                | SpaceReq::FromHandBest(_)
+                | SpaceReq::CopyHighest { .. }
+                | SpaceReq::Tracked(..)
+        )
+    }
+}
+
 /// Per-side combat bookkeeping.
 #[derive(Clone, Debug, Default)]
 pub struct SideState {
@@ -421,6 +436,8 @@ pub struct SideState {
     /// The awakened Deity on the board this combat (0 = none).
     pub deity_eid: EntityId,
     pub deity_waiting: bool,
+    /// Where the most recent friendly Aberration died (the Deity is summoned there).
+    pub last_aberration_pos: Option<usize>,
     /// Friendly minions that died this combat, in order.
     pub dead: Vec<DeadRecord>,
     pub tier: u8,
@@ -554,6 +571,8 @@ pub struct Ctx<'g> {
     /// The side that attacks first this combat: it also resolves first at Start of Combat, for
     /// simultaneous deaths and for queued summons.
     pub first: Side,
+    /// Start of Combat effects are resolving: "when you have space" requests are held.
+    pub soc_hold: bool,
     /// A combat exchange is dealing its damage: Damaged / ShieldLost wait until both sides dealt
     /// theirs.
     pub defer_hits: bool,
@@ -654,6 +673,7 @@ impl<'g> Ctx<'g> {
             shop_fill_cap: None,
             shop_priority: Vec::new(),
             first: 0,
+            soc_hold: false,
             defer_hits: false,
             deferred: Vec::new(),
             keep_venom: false,
@@ -1619,11 +1639,31 @@ impl<'g> Ctx<'g> {
     }
 
     pub fn give_kw(&mut self, eid: EntityId, k: Kw) {
+        let before = self.find_any(eid).map(|m| m.kw);
         if let Some(m) = self.find_any_mut(eid) {
             m.give(k);
         }
         if self.combat {
             self.keep_combat_gain(eid, 0, 0, k);
+        }
+        if let Some(b) = before {
+            self.keyword_gained(eid, Kw(k.0 & !b.0));
+        }
+    }
+
+    /// "Whenever a friendly minion gains a Bonus Keyword": one event per Bonus Keyword a
+    /// board minion did not have before.
+    fn keyword_gained(&mut self, eid: EntityId, gained: Kw) {
+        if gained.count_bonus() == 0 {
+            return;
+        }
+        let Some((side, _)) = self.locate(eid) else {
+            return;
+        };
+        for kw in Kw::BONUS {
+            if gained.has(kw) {
+                self.emit(Event::KeywordGained { side, eid, kw });
+            }
         }
     }
 
@@ -1650,13 +1690,16 @@ impl<'g> Ctx<'g> {
     /// does not have yet are temporary; what it has for good stays for good, and what it
     /// had until next turn still ends then.
     pub fn give_kw_temp(&mut self, eid: EntityId, k: Kw) {
+        let mut gained = Kw::NONE;
         if let Some(m) = self.find_any_mut(eid) {
-            let temp = Kw(m.temp_kw.0 | (k.0 & !m.kw.0));
+            gained = Kw(k.0 & !m.kw.0);
+            let temp = Kw(m.temp_kw.0 | gained.0);
             let bonus = m.bonus_kw;
             m.give(k);
             m.bonus_kw = bonus;
             m.temp_kw = temp;
         }
+        self.keyword_gained(eid, gained);
     }
 
     /// Find a minion instance in arena boards, owner hands or the recruit tavern.
@@ -2041,6 +2084,7 @@ impl<'g> Ctx<'g> {
                 self.g.log(|| format!("{who}'s {name} dies"));
                 if m.races.intersects(Races::ABERRATION) {
                     self.cs[s].aberration_deaths += 1;
+                    self.cs[s].last_aberration_pos = Some(pos);
                 }
                 self.cs[s].dead.push(DeadRecord {
                     eid: m.eid,
@@ -2349,14 +2393,23 @@ impl<'g> Ctx<'g> {
         }
     }
 
+    /// The Deity is summoned where the most recent friendly Aberration died (patch 37.2).
+    fn deity_pos(&self, side: Side) -> usize {
+        let len = self.boards[side].len();
+        self.cs[side].last_aberration_pos.map_or(len, |p| p.min(len))
+    }
+
     fn check_deity(&mut self, side: Side) {
-        let thr = self.g.cfg.deity_threshold;
-        if self.cs[side].deity_awakened || self.cs[side].aberration_deaths < thr {
+        if self.cs[side].deity_awakened {
             return;
         }
         let Some(d) = self.player_ref(side).and_then(|p| p.deity.clone()) else {
             return;
         };
+        let thr = crate::content::deity_threshold(self.g.cfg.deity_threshold, d.card);
+        if self.cs[side].aberration_deaths < thr {
+            return;
+        }
         self.cs[side].deity_awakened = true;
         self.cstats[side].deity_wakes += 1;
         let card = if d.golden {
@@ -2369,7 +2422,7 @@ impl<'g> Ctx<'g> {
         if d.reborn {
             m.give(Kw::REBORN);
         }
-        let pos = self.boards[side].len();
+        let pos = self.deity_pos(side);
         if self.board_full(side) {
             self.cs[side].waiting.push(SpaceReq::Deity(m));
             return;
@@ -2913,8 +2966,21 @@ impl<'g> Ctx<'g> {
     /// Serve "when you have space" requests while there is room (first in, first out).
     pub fn flush_waiting(&mut self) {
         for s in [self.first, 1 - self.first] {
-            while !self.cs[s].waiting.is_empty() && !self.board_full(s) {
-                let req = self.cs[s].waiting.remove(0);
+            loop {
+                if self.board_full(s) {
+                    break;
+                }
+                // During Start of Combat the "when you have space" effects wait for every
+                // Start of Combat effect to resolve (patch 37.2); the rest is served as usual.
+                let hold = self.soc_hold;
+                let Some(i) = self.cs[s]
+                    .waiting
+                    .iter()
+                    .position(|r| !hold || !r.when_you_have_space())
+                else {
+                    break;
+                };
+                let req = self.cs[s].waiting.remove(i);
                 let pos = self.boards[s].len();
                 match req {
                     SpaceReq::Minion(m) => {
@@ -2973,6 +3039,7 @@ impl<'g> Ctx<'g> {
                     }
                     SpaceReq::Deity(m) => {
                         let (card, golden) = (m.card, m.golden);
+                        let pos = self.deity_pos(s);
                         if let Some(e) = self.summon(s, pos, m) {
                             self.cs[s].deity_eid = e;
                             let me = Me {

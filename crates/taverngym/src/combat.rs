@@ -354,6 +354,12 @@ fn first_attacker(ctx: &mut Ctx) -> Side {
 /// Start of Combat, stage by stage (see the order below); the side that attacks first resolves
 /// first within each stage.
 fn start_of_combat(ctx: &mut Ctx) {
+    ctx.soc_hold = true;
+    start_of_combat_effects(ctx);
+    ctx.soc_hold = false;
+}
+
+fn start_of_combat_effects(ctx: &mut Ctx) {
     let first = ctx.first;
     let order = [first, 1 - first];
     // Order (official 30.6 notes): Trinkets, Quest Rewards and Quests first, then Hero Powers,
@@ -677,7 +683,13 @@ pub fn do_attack(ctx: &mut Ctx, side: Side, attacker: EntityId, defender: Entity
     if !a.alive() || !d.alive() {
         return;
     }
-    let atk_a = a.atk;
+    // Resilient: the attacked minion takes half the attacker's damage, rounded up.
+    let atk_a = if d.has(Kw::RESILIENT) {
+        a.atk / 2 + a.atk % 2
+    } else {
+        a.atk
+    };
+    let splash_dmg = a.atk;
     let atk_d = d.atk;
     // Wildfire Elemental: excess damage when it kills the defender (golden: both neighbours).
     static WILDFIRE: std::sync::OnceLock<crate::cards::CardId> = std::sync::OnceLock::new();
@@ -704,7 +716,7 @@ pub fn do_attack(ctx: &mut Ctx, side: Side, attacker: EntityId, defender: Entity
     ctx.keep_venom = cleave && venom;
     let mut dealt = ctx.damage(attacker, defender, atk_a);
     for n in splash {
-        dealt = dealt.saturating_add(ctx.damage(attacker, n, atk_a));
+        dealt = dealt.saturating_add(ctx.damage(attacker, n, splash_dmg));
     }
     if ctx.keep_venom {
         ctx.keep_venom = false;
