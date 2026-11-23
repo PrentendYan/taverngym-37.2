@@ -1423,7 +1423,9 @@ impl Ctx<'_> {
         let from_gift = matches!(
             db().get(source).kind,
             CardKind::DarkGift | CardKind::TrinketLesser | CardKind::TrinketGreater
-        ) || crate::content::gift_discover_source(source);
+        ) || crate::content::gift_discover_source(source)
+            // p372 tw-major: Timewarped Fuel / Wallow.
+            || crate::content::p372_tw_major::gift_source(source);
         // The source may take the pick itself (`Script::discover_pick`).
         let item = match script(source).and_then(|s| s.discover_pick) {
             Some(f) => match f(self, side, source, item) {
@@ -1566,6 +1568,8 @@ impl Game {
                 }
                 if db().get(card).mech.has(Mech::BATTLECRY) {
                     price -= pl.stats.battlecry_discount_next;
+                    // p372 tw-major: Timewarped Future Fighter.
+                    price -= crate::content::p372_tw_major::future_fighter_discount(pl);
                 }
                 price = (price - s.discount).max(0);
                 // Electrode Attractor: Magnetic Mechs cost (2).
@@ -1733,7 +1737,9 @@ impl Game {
                 .iter()
                 .find(|x| x.0 == reserve)
                 .map_or(0, |x| x.1);
-        (db().get(card).cost - pl.stats.spell_discount_next - mirage).max(0)
+        // p372 tw-major: Timewarped Concierge.
+        let concierge = crate::content::p372_tw_major::concierge_discount(pl, card);
+        (db().get(card).cost - pl.stats.spell_discount_next - mirage - concierge).max(0)
     }
     pub fn hero_power_price(&self, p: PlayerId, slot: usize) -> Option<i32> {
         let h = self.players[p].powers.get(slot)?;

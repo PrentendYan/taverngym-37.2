@@ -1177,7 +1177,7 @@ impl<'g> Ctx<'g> {
             self.timewarp_stat_watchers(eid, atk.max(0));
             crate::content::soldier_stat_gain(self, eid, atk, hp);
         }
-        self.after_stats(eid);
+        self.after_stats(eid, atk);
         // Buddies reacting to stat gains (Titanic Guardian, Sinestra).
         crate::content::on_stat_gain(self, eid, atk.max(0), hp.max(0));
         if let Some((s, _)) = self.locate(eid) {
@@ -1363,7 +1363,8 @@ impl<'g> Ctx<'g> {
     }
 
     /// Run the `on_stats` hook of a board minion whose stats changed (Scarlet Survivor).
-    fn after_stats(&mut self, eid: EntityId) {
+    /// `me.data` = the Attack it gained (p372 tw-major: Timewarped Sergeant).
+    fn after_stats(&mut self, eid: EntityId, atk: i32) {
         let Some((side, i)) = self.locate(eid) else {
             return;
         };
@@ -1381,7 +1382,7 @@ impl<'g> Ctx<'g> {
             golden: m.golden,
             opt: 0,
             pos: i,
-            data: 0,
+            data: atk,
         };
         f(self, me);
     }
@@ -1612,7 +1613,7 @@ impl<'g> Ctx<'g> {
             // Guardian and Sinestra. Makeshift Master's Deity is left to permanent gains.
             self.stat_watchers(eid);
             self.timewarp_stat_watchers(eid, atk.max(0));
-            self.after_stats(eid);
+            self.after_stats(eid, atk.max(0));
             crate::content::on_temp_stat_gain(self, eid, atk.max(0), hp.max(0));
         }
         if let Some((s, _)) = self.locate(eid) {
@@ -1857,6 +1858,8 @@ impl<'g> Ctx<'g> {
                 m.remove(Kw::DIVINE_SHIELD);
                 self.emit(Event::ShieldLost { side, eid: target });
             }
+            // p372 tw-major: Timewarped Hardlight ("after a friendly Divine Shield prevents damage").
+            crate::content::p372_tw_major::shield_prevented(self, side, amount);
             return 0;
         }
         m.hp = m.hp.saturating_sub(amount);

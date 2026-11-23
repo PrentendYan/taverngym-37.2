@@ -51,6 +51,10 @@ const OUTCOMES: [(u8, u64); 11] = [
 
 /// Whether this Refresh is helpful; uses up the source that made it so.
 fn take_source(c: &mut Ctx, side: Side) -> bool {
+    // p372 tw-major: Timewarped Wisdomball.
+    if super::p372_tw_major::wisdomball_helpful(c, side) {
+        return true;
+    }
     let knockoff = cid(KNOCKOFF);
     let left = c.card_data(side, knockoff);
     if left > 0 {

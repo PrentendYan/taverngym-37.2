@@ -72,7 +72,7 @@ pub mod helpful;
 mod p372_heroes;
 mod p372_ret_a;
 mod p372_ret_b;
-mod p372_tw_major;
+pub mod p372_tw_major;
 mod p372_tw_minor;
 pub use p372_tw_minor::{note_sold, soldier_stat_gain, tumor_discarded};
 pub mod preview;
