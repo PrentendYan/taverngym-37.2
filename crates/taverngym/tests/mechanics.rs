@@ -3539,7 +3539,7 @@ fn immediate_and_recurring_card_trinkets() {
     // Knockoff Wisdomball: the next Refresh has a copy of a warband minion.
     let mut g = game(415);
     g.players[0].gold = 10;
-    set_board(&mut g, 0, &["BG24_715"]);
+    set_board(&mut g, 0, &["BG36_354"]);
     give(&mut g, 0, "BG30_802");
     play_last(&mut g, 0);
     g.apply(0, Action::Refresh).unwrap();
@@ -3547,7 +3547,7 @@ fn immediate_and_recurring_card_trinkets() {
         g.players[0]
             .shop
             .iter()
-            .any(|s| s.item.card() == cid("BG24_715"))
+            .any(|s| s.item.card() == cid("BG36_354"))
     );
     // Duplicating Lens: only Tier 3 or below.
     let mut g = game(416);
@@ -4262,7 +4262,7 @@ fn dark_gift_compatibility() {
 #[test]
 fn m1_generated_minions_use_the_pool() {
     let mut g = game(600);
-    let card = cid("BG24_715");
+    let card = cid("BG36_354");
     let before = g.pool.get(card);
     g.players[0].hand.clear();
     g.with_recruit(0, |c| {
@@ -8911,6 +8911,8 @@ fn quest_reward_rules() {
     g.players[0].quests[0].goal = 1; // Crack the Case: one attack
     set_board(&mut g, 0, &["BG35_155"]);
     set_board(&mut g, 1, &["BG36_345"]);
+    // The enemy can't attack: whoever goes first, the friendly minion makes the attack.
+    g.players[1].board[0].set_stats(0, 3);
     fight(&mut g);
     assert_eq!(g.players[0].rewards, vec![cid("BG24_Reward_719")]);
     assert_eq!(count(&g, "BG24_Reward_719t"), 0);
