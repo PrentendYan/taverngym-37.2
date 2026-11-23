@@ -158,7 +158,10 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
 /// complete once the counter has reached the goal.
 pub fn mission_goal(card: CardId) -> Option<i32> {
     Some(match db().get(db().normal_of(card)).id.as_str() {
-        "PREVIEW_001" | "PREVIEW_042" => 1,
+        // Free Travel Winner and Scarlet Survivor: counter 1 = complete.
+        "PREVIEW_001" | "PREVIEW_042" | "BG30_103" | "BG35_814" => 1,
+        "PREVIEW_119" => 3,  // Timewarped Muscle-o-Tron
+        "PREVIEW_113" => 15, // Timewarped Cutlassier
         "PREVIEW_004" | "PREVIEW_031" | "PREVIEW_037" => 5,
         "PREVIEW_006" | "PREVIEW_056" => 8,
         "PREVIEW_008" => 18,

@@ -1817,19 +1817,7 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [
-    "BEAST",
-    "DEMON",
-    "DRAGON",
-    "ELEMENTAL",
-    "MECHANICAL",
-    "MURLOC",
-    "PIRATE",
-    "QUILBOAR",
-    "UNDEAD",
-    "ABERRATION",
-    "NAGA"
-   ],
+   "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
@@ -2686,19 +2674,7 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [
-    "BEAST",
-    "DEMON",
-    "DRAGON",
-    "ELEMENTAL",
-    "MECHANICAL",
-    "MURLOC",
-    "PIRATE",
-    "QUILBOAR",
-    "UNDEAD",
-    "ABERRATION",
-    "NAGA"
-   ],
+   "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
@@ -3427,19 +3403,7 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [
-    "BEAST",
-    "DEMON",
-    "DRAGON",
-    "ELEMENTAL",
-    "MECHANICAL",
-    "MURLOC",
-    "PIRATE",
-    "QUILBOAR",
-    "UNDEAD",
-    "ABERRATION",
-    "NAGA"
-   ],
+   "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
@@ -3785,19 +3749,7 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [
-    "BEAST",
-    "DEMON",
-    "DRAGON",
-    "ELEMENTAL",
-    "MECHANICAL",
-    "MURLOC",
-    "PIRATE",
-    "QUILBOAR",
-    "UNDEAD",
-    "ABERRATION",
-    "NAGA"
-   ],
+   "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
@@ -4053,7 +4005,11 @@
     "BG34_Giant_686",
     "BG34_Giant_686_G",
     "BG34_Giant_599",
-    "BG34_Giant_599_G"
+    "BG34_Giant_599_G",
+    "BG34_Giant_207",
+    "BG34_Giant_207_G",
+    "BG34_Giant_687",
+    "BG34_Giant_687_G"
    ]
   },
   "minion": {

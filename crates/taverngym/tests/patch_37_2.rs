@@ -325,25 +325,35 @@ fn new_timewarp_minions_carry_their_types_and_all_type_cards_go_to_any_typed_pla
     assert!(races("PREVIEW_115").is_none(), "Fruit Vendor has no type");
     for id in ["PREVIEW_106", "PREVIEW_201", "PREVIEW_228", "PREVIEW_241"] {
         assert_eq!(races(id), Races::ALL, "{id}: names with Amalgam are all types");
-        assert_eq!(d.get(cid(id)).tw_types, Races::ALL);
+        // Neutral for the offer rules, like a trinket without a type: anyone may be offered it.
+        assert!(d.get(cid(id)).tw_types.is_none());
         assert_eq!(d.get(d.golden_of(cid(id))).races, Races::ALL, "{id} golden");
     }
     // A player "in" one type (three minions of it, in the lobby) is offered the all-type cards
-    // of the Major Timewarp, whatever that type is; typed cards of another type are not.
-    for (ty, body) in [(Races::BEAST, "PREVIEW_066"), (Races::DEMON, "PREVIEW_029")] {
+    // of the Major Timewarp, whatever that type is, and so is a player with no typed minion at
+    // all (`Races::NONE`: a warband of typeless minions); typed cards of another type are not.
+    for (ty, body) in [
+        (Races::BEAST, "PREVIEW_066"),
+        (Races::DEMON, "PREVIEW_029"),
+        (Races::NONE, "PREVIEW_037"),
+    ] {
         let mut g = game(31);
-        g.lobby_races = ty;
+        g.lobby_races = if ty.is_none() { Races::BEAST } else { ty };
         set_board(&mut g, 0, &[body, body, body]);
         let mut seen = std::collections::BTreeSet::new();
         for _ in 0..300 {
             let offer = g.with_recruit(0, |c| taverngym::content::timewarp::offer(c, 0, true));
             for (item, _) in offer {
                 let def = d.get(item.card());
+                // (A hero tied to a type may also be offered that type's cards.)
                 assert!(
-                    def.tw_types.is_none() || def.tw_types.intersects(ty),
+                    def.tw_types.is_none() || def.tw_types.intersects(g.lobby_races),
                     "{} offered to a {ty:?} player",
                     def.name
                 );
+                if ty.is_none() {
+                    assert!(def.tw_types.is_none(), "{}: no typed minion", def.name);
+                }
                 seen.insert(def.id.clone());
             }
         }
@@ -353,5 +363,33 @@ fn new_timewarp_minions_carry_their_types_and_all_type_cards_go_to_any_typed_pla
                 .any(|id| seen.contains(*id)),
             "{ty:?}: an all-type card is offered"
         );
+    }
+}
+
+/// Every Mission card has its goal in the view table (the web UI shows progress from it).
+#[test]
+fn every_mission_card_has_a_goal_for_the_view() {
+    for c in db().iter().filter(|c| c.text.contains("Mission:")) {
+        assert!(
+            taverngym::content::preview::mission_goal(c.cid).is_some(),
+            "{} {} has no mission goal",
+            c.id,
+            c.name
+        );
+    }
+}
+
+/// The 37.2 Timewarp pools match the official lists: 97 Minor and 108 Major cards (Timewarped
+/// Murcules and Nest Swarmer are not on them).
+#[test]
+fn the_timewarp_pools_have_the_official_card_counts() {
+    let count = |tier: u8| {
+        db().iter()
+            .filter(|c| c.pools.timewarp && c.normal.is_none() && c.tier == tier)
+            .count()
+    };
+    assert_eq!((count(3), count(5)), (97, 108));
+    for id in ["BG34_Giant_207", "BG34_Giant_687"] {
+        assert!(!db().get(cid(id)).pools.timewarp, "{id}");
     }
 }
