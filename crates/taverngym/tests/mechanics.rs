@@ -6505,6 +6505,8 @@ fn trinkets_36_6_3() {
     // Maldraxxus Dagger: a Discover now, then at the start of every second turn.
     let mut g = game(909);
     g.turn = 6; // Dark Gifts are on offer
+    // No triples: a Double Vision copy would merge the warband minion away.
+    g.cfg.triple_copies = 99;
     set_board(&mut g, 0, &["BG36_345"]);
     buy_trinket(&mut g, 0, "BG36_MagicItem_370");
     assert_eq!(g.players[0].pending.len(), 1);
@@ -7220,6 +7222,9 @@ fn gift_game(seed: u64, turn: u32, cfg: RulesConfig, types: &[&str], board: &[&s
     // Player 0 is Patchwerk: no hero of its own acting on later turns (the tests that need a
     // Hero Power set it).
     g.players[0].hero = Some(cid("TB_BaconShop_HERO_34"));
+    g.players[0].powers.clear();
+    g.players[0].set_hero_power(0, cid("TB_BaconShop_HP_035"));
+    g.players[0].counters.clear(); // Master Nguyen's Power of the Storm
     g.turn = turn;
     g.players[0].gold = 10;
     g.players[0].tier = 6;
