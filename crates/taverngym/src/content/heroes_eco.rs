@@ -3,13 +3,9 @@
 use super::heroes::shown_left;
 use super::*;
 
+/// King Mukla's banana (37.2): a Tavern Dish Banana.
 fn give_banana(c: &mut Ctx, side: Side) {
-    let card = if c.g.rng.chance(33, 100) {
-        "BG_TB_006"
-    } else {
-        "BG_EX1_014t"
-    };
-    c.give_card(side, cid(card));
+    c.give_card(side, cid(super::preview::BANANA));
 }
 
 fn passive(s: Script) -> Script {
@@ -367,13 +363,12 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             }),
         ),
-        // King Mukla: at the start of your turn, get 2 Bananas and give everyone else one.
+        // King Mukla (37.2): at the start of each turn, get 2 Tavern Dish Bananas and give
+        // everyone else one.
         (
             "TB_BaconShop_HP_038",
             passive(Script {
                 start_of_turn: Some(|c, me| {
-                    // Official 26.6.2: each recipient's banana independently has a 33%
-                    // chance to be a Big Banana; both spells may target any minion.
                     for _ in 0..2 {
                         give_banana(c, me.side);
                     }

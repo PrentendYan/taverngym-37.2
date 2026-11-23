@@ -93,22 +93,18 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Hackerfin: Battlecry: your other minions +3/+2 (+6/+4), improved (by the base) for
-        // each different Bonus Keyword in your warband.
+        // Hackerfin (37.2): Battlecry: give your other minions +3/+2 (+6/+4). Repeat for each
+        // different Bonus Keyword in your warband (counted when the Battlecry starts).
         (
             "BG31_148",
             Script {
                 battlecry: Some(|c, me, _| {
-                    let k = me.g() * (1 + distinct_bonus_keywords(c, me.side));
-                    for t in c.friendly_where(me.side, |m| m.eid != me.eid) {
-                        c.buff(t, 3 * k, 2 * k);
+                    let times = 1 + distinct_bonus_keywords(c, me.side);
+                    for _ in 0..times {
+                        for t in c.friendly_where(me.side, |m| m.eid != me.eid) {
+                            c.buff(t, 3 * me.g(), 2 * me.g());
+                        }
                     }
-                }),
-                // "Battlecry: Give your other minions +3/+2. (Improved by each different
-                // Bonus Keyword in your warband!)"
-                shown: Some(|c, sh| {
-                    let k = sh.g() * (1 + distinct_bonus_keywords(c, sh.side));
-                    vec![3 * k, 2 * k]
                 }),
                 ..E
             },

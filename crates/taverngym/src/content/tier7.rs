@@ -216,17 +216,23 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Stone Age Slab: once per turn, after you buy a minion, give it +20/+20 and double
-        // (triple) its stats (counter = used this turn).
+        // Stone Age Slab (37.2): Activate (0): give the next minion you buy this turn +20/+20 and
+        // double (triple) its stats. counter = 1 while that is waiting for the next buy (this
+        // turn only; Activate is once per turn).
         (
             "BG34_950",
             Script {
                 flags: flag::TURN_USES,
+                activate: Some((0, TargetSpec::None, |c, me, _| {
+                    if let Some(m) = c.minion_mut(me.eid) {
+                        m.counter = 1;
+                    }
+                })),
                 on_event: Some(|c, me, e| {
                     let Event::Bought { side, eid, .. } = e else {
                         return;
                     };
-                    if *side != me.side || c.minion(me.eid).is_none_or(|m| m.counter > 0) {
+                    if *side != me.side || c.minion(me.eid).is_none_or(|m| m.counter != 1) {
                         return;
                     }
                     let Some((a, h)) = c
@@ -238,7 +244,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         return;
                     };
                     if let Some(m) = c.minion_mut(me.eid) {
-                        m.counter = 1;
+                        m.counter = 0;
                     }
                     let mult = if me.golden { 3 } else { 2 };
                     let extra = |v: i32| {

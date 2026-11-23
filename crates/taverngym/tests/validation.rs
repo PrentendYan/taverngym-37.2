@@ -279,7 +279,9 @@ fn advance_to(g: &mut Game, turn: u32) {
 #[test]
 fn t15_t16_trinket_turns_and_early_trinket_heroes() {
     let offers = |power: Option<&str>| -> Vec<(u32, CardKind)> {
-        let mut g = game(715);
+        // Seed 716: 715's random stream (37.2 card scripts) offers Trip Vouchers first, whose
+        // Greater offer on turn 8 is not what this test is about.
+        let mut g = game(716);
         if let Some(hp) = power {
             g.set_hero_power(0, 0, cid(hp));
         }
