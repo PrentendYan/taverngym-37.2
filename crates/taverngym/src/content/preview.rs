@@ -9,23 +9,23 @@
 use super::*;
 use crate::engine::SpaceReq;
 
-const BANANA: &str = "BG28_897"; // Tavern Dish Banana
-const BIG_BRANN_PLAY: &str = "BGS_Treasures_030";
-const ELEMENTAL_OF_SURPRISE: &str = "BG26_175";
-const ECHOING_ROAR: &str = "BG28_814";
-const SANCTIFY: &str = "BG33_817";
-const AUTOMATON: &str = "BG_TTN_401"; // Ancestral Automaton
-const COMMAND: &str = "PREVIEW_067"; // Command the Elements
-const DRAGONSTORM: &str = "PREVIEW_068";
-const BLESSING: &str = "PREVIEW_069"; // Goldrinn's Blessing
-const UNHOLY_RITUAL: &str = "PREVIEW_075";
-const MONKEY: &str = "PREVIEW_061t";
+pub const BANANA: &str = "BG28_897"; // Tavern Dish Banana
+pub const BIG_BRANN_PLAY: &str = "BGS_Treasures_030";
+pub const ELEMENTAL_OF_SURPRISE: &str = "BG26_175";
+pub const ECHOING_ROAR: &str = "BG28_814";
+pub const SANCTIFY: &str = "BG33_817";
+pub const AUTOMATON: &str = "BG_TTN_401"; // Ancestral Automaton
+pub const COMMAND: &str = "PREVIEW_067"; // Command the Elements
+pub const DRAGONSTORM: &str = "PREVIEW_068";
+pub const BLESSING: &str = "PREVIEW_069"; // Goldrinn's Blessing
+pub const UNHOLY_RITUAL: &str = "PREVIEW_075";
+pub const MONKEY: &str = "PREVIEW_061t";
 /// The Elemental Invocations: Earth, Fire, Air, Water.
 pub const INVOCATIONS: [&str; 4] = ["PREVIEW_071", "PREVIEW_072", "PREVIEW_070", "PREVIEW_073"];
 
 /// Mission progress: add `n` to the minion's counter (kept through combat). True once, when
 /// the counter reaches `goal`; a completed Mission stays completed (counter >= goal).
-fn mission(c: &mut Ctx, me: Me, n: i32, goal: i32) -> bool {
+pub fn mission(c: &mut Ctx, me: Me, n: i32, goal: i32) -> bool {
     let Some(before) = c.minion(me.eid).map(|m| m.counter) else {
         return false;
     };
@@ -36,7 +36,7 @@ fn mission(c: &mut Ctx, me: Me, n: i32, goal: i32) -> bool {
 }
 
 /// A Golden copy of `card` to the hand (it gives its Triple Reward when played).
-fn give_golden(c: &mut Ctx, side: Side, card: CardId) {
+pub fn give_golden(c: &mut Ctx, side: Side, card: CardId) {
     let mut m = c.new_minion(side, db().golden_of(card));
     m.triple_reward = true;
     c.take_pool_copy(&mut m);
@@ -44,7 +44,7 @@ fn give_golden(c: &mut Ctx, side: Side, card: CardId) {
 }
 
 /// A random Bonus Keyword the minion doesn't have, until next turn.
-fn random_bonus_keyword_temp(c: &mut Ctx, eid: EntityId) {
+pub fn random_bonus_keyword_temp(c: &mut Ctx, eid: EntityId) {
     let have = c.find_any(eid).map(|m| m.kw).unwrap_or(Kw::NONE);
     let missing: Vec<Kw> = BONUS_KWS
         .iter()
@@ -56,25 +56,25 @@ fn random_bonus_keyword_temp(c: &mut Ctx, eid: EntityId) {
     }
 }
 
-fn random_invocations(c: &mut Ctx, side: Side, n: i32) {
+pub fn random_invocations(c: &mut Ctx, side: Side, n: i32) {
     give_random_of(c, side, &INVOCATIONS, n);
 }
 
-fn friendly_of(c: &Ctx, side: Side, r: Races) -> Vec<EntityId> {
+pub fn friendly_of(c: &Ctx, side: Side, r: Races) -> Vec<EntityId> {
     c.friendly_where(side, |m| m.is(r))
 }
 
-fn gained_keyword(me: Me, e: &Event) -> bool {
+pub fn gained_keyword(me: Me, e: &Event) -> bool {
     matches!(e, Event::KeywordGained { side, .. } if *side == me.side)
 }
 
-fn attacked(me: Me, e: &Event) -> bool {
+pub fn attacked(me: Me, e: &Event) -> bool {
     matches!(e, Event::Attacks { defender, .. } if *defender == me.eid)
 }
 
 /// Where a Deathrattle (or an on-board effect) summons: the death position, or right of the
 /// minion while it is alive.
-fn summon_pos(c: &Ctx, me: Me) -> usize {
+pub fn summon_pos(c: &Ctx, me: Me) -> usize {
     if me.pos == 0 && c.on_board(me.eid) {
         c.pos_right_of(me.eid)
     } else {
@@ -84,7 +84,7 @@ fn summon_pos(c: &Ctx, me: Me) -> usize {
 
 /// Cast Tavern spell `s` for `side`, aimed at `prefer` when that is a legal target, else at a
 /// random legal one (not cast when it needs a target and has none).
-fn cast_preferring(c: &mut Ctx, side: Side, s: CardId, data: i32, prefer: EntityId) {
+pub fn cast_preferring(c: &mut Ctx, side: Side, s: CardId, data: i32, prefer: EntityId) {
     let spec = effect_target_spec(s).unwrap_or(TargetSpec::None);
     let t = if spec == TargetSpec::None {
         0
@@ -109,7 +109,7 @@ fn invocation(c: &mut Ctx, me: Me, t: EntityId, n: i32, kw: Kw) {
     }
 }
 
-fn hand_minions(c: &Ctx, side: Side) -> Vec<EntityId> {
+pub fn hand_minions(c: &Ctx, side: Side) -> Vec<EntityId> {
     c.player_ref(side)
         .map(|p| {
             p.hand

@@ -69,7 +69,12 @@ pub use trinkets_p6::{cube_turn_start, grant_trinket, replace_trinket};
 pub use trinkets_p8::writhing_tentacles;
 pub use yogg::wheel_of_yogg;
 pub mod helpful;
-mod preview;
+mod p372_heroes;
+mod p372_ret_a;
+mod p372_ret_b;
+mod p372_tw_major;
+mod p372_tw_minor;
+pub mod preview;
 mod putricide;
 mod quilboar;
 mod quilboar_p1;
@@ -198,6 +203,11 @@ pub fn all_scripts() -> Vec<(&'static str, Script)> {
     v.extend(tw_quilboar_neutral::scripts());
     v.extend(tw_spells::scripts());
     v.extend(preview::scripts());
+    v.extend(p372_ret_a::scripts());
+    v.extend(p372_ret_b::scripts());
+    v.extend(p372_heroes::scripts());
+    v.extend(p372_tw_minor::scripts());
+    v.extend(p372_tw_major::scripts());
     v
 }
 
