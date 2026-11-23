@@ -64,8 +64,50 @@ fn first_stone_drake(c: &Ctx, side: Side) -> Option<EntityId> {
         })
 }
 
+/// Timewarped Summoning (Timewarped Summoner's Spellcraft spell): transform every minion in the
+/// Tavern into a random minion of the same Tier that shares a type with the chosen minion (from
+/// the pool, as `trinkets_p8::transform_any`). A minion of every type matches any type.
+fn summoning(c: &mut Ctx, me: Me, t: EntityId) {
+    let Some(races) = c.find_any(t).map(|m| m.races) else {
+        return;
+    };
+    if races.is_none() {
+        return;
+    }
+    let Some(p) = c.owner[me.side] else { return };
+    let slots: Vec<(EntityId, u8)> = c.g.players[p]
+        .shop
+        .iter()
+        .filter_map(|s| s.item.as_minion().map(|m| (s.sid, m.tier)))
+        .collect();
+    for (sid, tier) in slots {
+        if let Some(card) = c.random_minion(|d| d.tier == tier && d.races.intersects(races)) {
+            super::trinkets_p8::transform_any(c, me.side, sid, card);
+        }
+    }
+}
+
 pub fn scripts() -> Vec<(&'static str, Script)> {
     vec![
+        // Timewarped Summoner: Spellcraft (its spell is given by the engine:
+        // `Ctx::give_spellcraft`; the golden one gives the same spell, `_Gt`).
+        ("BG34_Giant_324", E),
+        (
+            "BG34_Giant_324t",
+            Script {
+                spell: Some(summoning),
+                spell_target: TargetSpec::AnyTyped,
+                ..E
+            },
+        ),
+        (
+            "BG34_Giant_324_Gt",
+            Script {
+                spell: Some(summoning),
+                spell_target: TargetSpec::AnyTyped,
+                ..E
+            },
+        ),
         // Timewarped Molten Rock: after you play an Elemental, gain +1/+1 (+2/+2) and improve
         // this (by the base amount; counter = improvements).
         (
@@ -114,7 +156,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         ),
         // Timewarped Lubber: the Tavern always offers 1 (2) extra Tavern spell(s).
         // "Always" = whenever the Tavern is Refreshed, like Land Lubber.
-        // "Your Tavern spells give an extra +1/+1 (+2/+2)" is a board aura: `Ctx::spell_extra`.
+        // "Your Tavern spells give an extra +2/+2 (+4/+4)" is a board aura: `Ctx::spell_extra`.
         (
             "BG34_Giant_066",
             Script {

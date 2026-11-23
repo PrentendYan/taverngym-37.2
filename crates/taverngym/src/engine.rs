@@ -3841,11 +3841,11 @@ impl<'g> Ctx<'g> {
             )
         });
         for m in self.boards[side].iter().filter(|m| m.alive()) {
-            // Timewarped Lubber: your Tavern spells give an extra +1/+1 (+2/+2).
+            // Timewarped Lubber: your Tavern spells give an extra +2/+2 (+4/+4).
             if db().normal_of(m.card) == lubber {
                 let g = if m.golden { 2 } else { 1 };
-                a = a.saturating_add(g);
-                h = h.saturating_add(g);
+                a = a.saturating_add(2 * g);
+                h = h.saturating_add(2 * g);
             }
             if db().normal_of(m.card) == gozz {
                 let g = if m.golden { 2 } else { 1 };

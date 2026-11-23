@@ -445,6 +445,37 @@ pub fn hand_start_of_turn(c: &mut Ctx, side: Side) {
         );
         c.src = prev_src;
     }
+    // In-hand turn hooks of spells (Timewarped Scroll).
+    let spells: Vec<(EntityId, CardId)> = c.g.players[p]
+        .hand
+        .iter()
+        .filter(|h| h.locked == 0)
+        .filter_map(|h| match h.item {
+            Item::Spell { card, .. } => Some((h.hid, card)),
+            _ => None,
+        })
+        .filter(|(_, card)| {
+            script(*card)
+                .is_some_and(|s| s.has_flag(flag::TURN_IN_HAND) && s.start_of_turn.is_some())
+        })
+        .collect();
+    for (hid, card) in spells {
+        let fx = script(card).and_then(|s| s.start_of_turn).unwrap();
+        let prev_src = c.src.replace(card);
+        fx(
+            c,
+            Me {
+                side,
+                eid: hid,
+                card,
+                golden: false,
+                opt: 0,
+                pos: 0,
+                data: 0,
+            },
+        );
+        c.src = prev_src;
+    }
 }
 
 /// `Script::shown` of a Tavern spell that gives "+atk/+hp" through `Ctx::spell_buff`: the

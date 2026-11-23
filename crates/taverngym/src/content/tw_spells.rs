@@ -112,8 +112,40 @@ fn big_winner(c: &mut Ctx, me: Me) {
     );
 }
 
+/// Timewarped Scroll: at the start of each turn it is in your hand, it becomes a random card of
+/// Chronum cost 2 from the Minor Timewarp (`tw_quilboar_neutral::minor_timewarp`: scripted cards
+/// of this lobby, no "Power of X"; uniform, not pooled). Runs from `content::hand_start_of_turn`
+/// (flag TURN_IN_HAND); `me.eid` is the hand id.
+fn scroll_turn(c: &mut Ctx, me: Me) {
+    let cands = super::tw_quilboar_neutral::minor_timewarp(c, |d| d.cost == 2);
+    let Some(&card) = c.g.rng.pick(&cands) else {
+        return;
+    };
+    let Some(p) = c.owner[me.side] else { return };
+    if !c.g.players[p].hand.iter().any(|h| h.hid == me.eid) {
+        return;
+    }
+    let item = if db().get(card).kind == crate::cards::CardKind::Minion {
+        Item::Minion(c.new_minion(me.side, card))
+    } else {
+        Item::spell(card)
+    };
+    if let Some(h) = c.g.players[p].hand.iter_mut().find(|h| h.hid == me.eid) {
+        h.item = item;
+    }
+}
+
 pub fn scripts() -> Vec<(&'static str, Script)> {
     vec![
+        // Timewarped Scroll: no effect of its own when cast; `scroll_turn`.
+        (
+            "BG34_Treasure_610",
+            Script {
+                start_of_turn: Some(scroll_turn),
+                flags: flag::TURN_IN_HAND,
+                ..E
+            },
+        ),
         // Timewarped Beanstalk: Discover a 1-Cost card from the Major Timewarp. Lock it in
         // your hand for 1 turn.
         (

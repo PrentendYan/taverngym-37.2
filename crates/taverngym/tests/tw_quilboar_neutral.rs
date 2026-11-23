@@ -60,21 +60,21 @@ fn nomi_buffs_the_tavern_this_game() {
     assert!(!before.is_empty());
     give(&mut g, 0, &elemental.id);
     play_last(&mut g, 0);
-    // Normal +4/+3, golden +8/+6.
+    // Normal +5/+5, golden +10/+10.
     let after: Vec<(i32, i32)> = g.players[0]
         .shop
         .iter()
         .filter_map(|s| s.item.as_minion().map(|m| (m.atk, m.hp)))
         .collect();
     for (b, a) in before.iter().zip(&after) {
-        assert_eq!((a.0 - b.0, a.1 - b.1), (12, 9));
+        assert_eq!((a.0 - b.0, a.1 - b.1), (15, 15));
     }
-    assert_eq!(g.players[0].stats.tavern_atk, 12);
-    assert_eq!(g.players[0].stats.tavern_hp, 9);
+    assert_eq!(g.players[0].stats.tavern_atk, 15);
+    assert_eq!(g.players[0].stats.tavern_hp, 15);
     // A non-Elemental does nothing.
     give(&mut g, 0, JAZZER);
     play_last(&mut g, 0);
-    assert_eq!(g.players[0].stats.tavern_atk, 12);
+    assert_eq!(g.players[0].stats.tavern_atk, 15);
 }
 
 #[test]
@@ -86,16 +86,26 @@ fn elise_gilds_the_tavern_after_five_refreshes() {
             .filter(|s| s.item.as_minion().is_some_and(|m| m.golden))
             .count()
     };
+    // A Refresh can offer a Golden minion by itself (37.2 pool): the count is taken against the
+    // same Refreshes without Elise.
+    let plain = |n: usize| {
+        let mut g = game(2);
+        g.players[0].gold = 20;
+        for _ in 0..n {
+            g.apply(0, Action::Refresh).unwrap();
+        }
+        goldens(&g)
+    };
     let mut g = game(2);
     set_board(&mut g, 0, &[ELISE]);
     g.players[0].gold = 20;
     for _ in 0..4 {
         g.apply(0, Action::Refresh).unwrap();
     }
-    assert_eq!(goldens(&g), 0);
+    assert_eq!(goldens(&g), plain(4));
     assert_eq!(g.players[0].board[0].counter, 4);
     g.apply(0, Action::Refresh).unwrap();
-    assert_eq!(goldens(&g), 1);
+    assert_eq!(goldens(&g), plain(5) + 1);
     assert_eq!(g.players[0].board[0].counter, 0);
 
     // Golden: the two highest-Tier minions.
@@ -105,7 +115,7 @@ fn elise_gilds_the_tavern_after_five_refreshes() {
     for _ in 0..5 {
         g.apply(0, Action::Refresh).unwrap();
     }
-    assert_eq!(goldens(&g), 2);
+    assert_eq!(goldens(&g), plain(5) + 2);
 }
 
 #[test]
@@ -187,17 +197,19 @@ fn bonker_rally_plays_permanent_gems_on_the_others() {
 }
 
 #[test]
-fn nalaa_buffs_one_minion_of_each_type_on_a_spell() {
+fn nalaa_buffs_one_minion_of_each_type_at_end_of_turn() {
+    // 37.2: at end of turn, not on a spell; Nalaa is of every type.
     let mut g = game(6);
     set_board(&mut g, 0, &[NALAA, PIPER, BONKER]);
     give(&mut g, 0, GEM);
     cast_on(&mut g, 0, 0);
+    assert_eq!(stats(&g, 0)[0], (14, 14), "only the Blood Gem's +1/+1");
+    g.apply(0, Action::EndTurn).unwrap();
+    // One minion per type: Nalaa (any type) and exactly one of the two Quilboar get +3/+3.
     let s = stats(&g, 0);
-    // Nalaa has no type: only the Blood Gem's +1/+1.
-    assert_eq!(s[0], (13, 13));
-    // Exactly one of the two Quilboar gets +4/+3.
-    let piper = s[1] == (6, 11);
-    let bonker = s[2] == (11, 17);
+    assert_eq!(s[0], (17, 17));
+    let piper = s[1] == (5, 11);
+    let bonker = s[2] == (10, 17);
     assert!(piper != bonker, "{s:?}");
     assert!(piper || s[1] == (2, 8));
     assert!(bonker || s[2] == (7, 14));
@@ -245,8 +257,9 @@ fn lil_quilboar_gems_your_quilboar() {
     c.resolve_deaths();
     let m = c.minion(piper).unwrap();
     assert_eq!((m.atk, m.hp, m.gems), (5, 11, 3));
+    // 37.2: Nalaa is of every type, a Quilboar too.
     let m = c.minion(nalaa).unwrap();
-    assert_eq!((m.atk, m.hp), (12, 12));
+    assert_eq!((m.atk, m.hp, m.gems), (16, 16, 3));
     // Reborn comes back after the Deathrattle: no gems on it.
     assert_eq!(c.boards[0].len(), 3);
     assert_eq!((c.boards[0][0].atk, c.boards[0][0].hp), (5, 1));
@@ -306,9 +319,9 @@ fn henchman_copies_the_second_kill() {
 fn botani_and_tipper_at_end_of_turn() {
     let mut g = game(10);
     set_board(&mut g, 0, &[BOTANI, TIPPER]);
-    // Turn 1: 3 unspent Gold.
+    // Turn 1: 3 unspent Gold; the 37.2 Tipper does nothing at the end of the turn.
     end_turn_all(&mut g);
-    assert_eq!(g.players[0].max_gold_bonus, 1);
+    assert_eq!(g.players[0].max_gold_bonus, 0);
     let hand = hand_cards(&g, 0);
     assert_eq!(hand.len(), 1);
     let d = db().get(hand[0]);
@@ -318,7 +331,7 @@ fn botani_and_tipper_at_end_of_turn() {
     g.players[0].hand.clear();
     g.players[0].board[0] = minion(&mut g, 0, "BG34_Giant_594_G");
     end_turn_all(&mut g);
-    assert_eq!(g.players[0].max_gold_bonus, 1);
+    assert_eq!(g.players[0].max_gold_bonus, 0);
     assert_eq!(g.players[0].hand.len(), 2);
 }
 
@@ -434,11 +447,13 @@ fn lucky_egg_hatches_in_two_turns() {
 
 #[test]
 fn bloodbinder_gives_gems_and_bandit_discards_one() {
+    // 37.2: both are Activates.
     let mut g = game(15);
     set_board(&mut g, 0, &[BLOODBINDER, BANDIT]);
-    end_turn_all(&mut g);
-    // Bloodbinder (left) gives 5 Blood Gems first; Bandit discards one of them and plays 4
-    // Blood Gems on each minion.
+    g.apply(0, Action::Activate(0)).unwrap();
+    // Bandit discards one of the 5 Blood Gems and plays 4 Blood Gems on each minion.
+    g.apply(0, Action::Activate(1)).unwrap();
+    g.apply(0, Action::Choose(0)).unwrap();
     let hand = &g.players[0].hand;
     assert_eq!(hand.len(), 4);
     for h in hand {
@@ -450,9 +465,8 @@ fn bloodbinder_gives_gems_and_bandit_discards_one() {
     cast_on(&mut g, 0, 0);
     assert_eq!(stats(&g, 0)[0], (17, 13));
 
-    // No spell in hand: the Bandit does nothing.
+    // No card in hand: the Bandit can't be Activated.
     let mut g = game(15);
     set_board(&mut g, 0, &[BANDIT]);
-    end_turn_all(&mut g);
-    assert_eq!(stats(&g, 0), vec![(7, 13)]);
+    assert!(!g.can_activate(0, 0));
 }

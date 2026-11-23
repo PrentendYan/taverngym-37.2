@@ -262,10 +262,10 @@ fn peggy_buffs_pirates_when_a_card_is_added() {
     let mut g = game(8);
     set_board(&mut g, 0, &[PEGGY, BUSKER, DEVILSAUR]);
     give(&mut g, 0, STRIKE_OIL);
-    assert_eq!(stats(&g, 0), vec![(10, 6), (5, 3), (8, 8)]);
+    assert_eq!(stats(&g, 0), vec![(10, 6), (7, 5), (8, 8)]);
     set_board(&mut g, 0, &["BG34_Giant_327_G", BUSKER, DEVILSAUR]);
     give(&mut g, 0, STRIKE_OIL);
-    assert_eq!(stats(&g, 0), vec![(20, 12), (6, 4), (8, 8)]);
+    assert_eq!(stats(&g, 0), vec![(20, 12), (8, 6), (8, 8)]);
 }
 
 #[test]
@@ -297,7 +297,7 @@ fn sailor_adds_pirates_to_each_refresh() {
 }
 
 #[test]
-fn collector_cleaves_and_shields_with_four_goldens() {
+fn collector_cleaves_and_shields_with_other_goldens() {
     let mut g = game(9);
     let golden_busker = "BG34_Giant_001_G";
     set_board(
@@ -313,11 +313,11 @@ fn collector_cleaves_and_shields_with_four_goldens() {
         let mut c = combat_ctx(&mut g);
         run_rally(&mut c, 0, col, foe);
         assert!(
-            !c.minion(col).unwrap().has(Kw::DIVINE_SHIELD),
-            "only 3 Golden"
+            c.minion(col).unwrap().has(Kw::DIVINE_SHIELD),
+            "37.2: another Golden minion is enough"
         );
     }
-    // A Golden Collector counts itself.
+    // A Golden Collector with other Golden minions.
     set_board(
         &mut g,
         0,
@@ -357,9 +357,10 @@ fn duskmaw_and_prismscale_avenge() {
         c.resolve_deaths();
         assert_eq!(st(&c, ids[0]), (18, 22));
     }
-    assert_eq!(hand_count(&g, 0, AZERITE), 1);
+    // 37.2: Prismscale has no Avenge any more.
+    assert_eq!(hand_count(&g, 0, AZERITE), 0);
 
-    // Golden: +12/+8 and 2 Azerite Empowerments.
+    // Golden: +12/+8.
     let mut g = game(10);
     set_board(
         &mut g,
@@ -380,7 +381,7 @@ fn duskmaw_and_prismscale_avenge() {
         // Two deaths: Avenge (1) twice.
         assert_eq!(c.minion(ids[0]).map(|m| (m.atk, m.hp)), Some((36, 44)));
     }
-    assert_eq!(hand_count(&g, 0, AZERITE), 2);
+    assert_eq!(hand_count(&g, 0, AZERITE), 0);
 }
 
 #[test]
@@ -392,24 +393,24 @@ fn raider_buffs_pirates_after_a_tier_4_plus_card() {
     play_last(&mut g, 0);
     give(&mut g, 0, STRIKE_OIL);
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0), vec![(14, 6), (8, 8), (4, 2)]);
+    assert_eq!(stats(&g, 0), vec![(14, 6), (8, 8), (6, 4)]);
     // Tier 5 minion (a Pirate: it is in play when the effect resolves).
     give(&mut g, 0, PLUNDERER);
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0), vec![(17, 8), (8, 8), (7, 4), (18, 7)]);
+    assert_eq!(stats(&g, 0), vec![(17, 8), (8, 8), (9, 6), (18, 7)]);
     // Playing a Raider doesn't trigger itself, only the one already in play.
     give(&mut g, 0, "BG34_PreMadeChamp_065_G");
     play_last(&mut g, 0);
     assert_eq!(
         stats(&g, 0),
-        vec![(20, 10), (8, 8), (10, 6), (21, 9), (31, 14)]
+        vec![(20, 10), (8, 8), (12, 8), (21, 9), (31, 14)]
     );
     // Tier 6 spell (Azerite: +2/+2 twice to all); normal Raider once, golden twice.
     give(&mut g, 0, AZERITE);
     play_last(&mut g, 0);
     assert_eq!(
         stats(&g, 0),
-        vec![(33, 20), (12, 12), (23, 16), (34, 19), (44, 24)]
+        vec![(33, 20), (12, 12), (25, 18), (34, 19), (44, 24)]
     );
 }
 

@@ -6,12 +6,67 @@ use crate::script::{Hook, minion_has};
 /// Azerite Empowerment (Tavern spell): give your minions +2/+2 twice.
 const AZERITE_EMPOWERMENT: &str = "BG28_169";
 
+/// Monstrous Macaw and the trinket Macaw Portrait.
+const MACAW: &str = "BGS_078";
+const MACAW_PORTRAIT: &str = "BG32_MagicItem_803";
+
 /// Timewarped Pagle's per-combat state in `Minion::counter` (combat copy only).
 const PAGLE_ATTACKING: i32 = 1;
 const PAGLE_USED: i32 = 2;
 
 pub fn scripts() -> Vec<(&'static str, Script)> {
     vec![
+        // Timewarped Vaelastrasz: Rally: get 1 (2) random Dragons (up to your Tier, as the other
+        // "get a random <type>" cards).
+        (
+            "BG34_Giant_585",
+            Script {
+                rally: Some(|c, me, _| {
+                    let tier = c.tier(me.side);
+                    for _ in 0..me.g() {
+                        if let Some(d) =
+                            c.random_minion(|d| d.tier <= tier && d.races.intersects(Races::DRAGON))
+                        {
+                            c.give_card(me.side, d);
+                        }
+                    }
+                }),
+                ..E
+            },
+        ),
+        // Monstrous Macaw: Rally: trigger your left-most Deathrattle except this minion's
+        // (golden: twice). With Macaw Portrait (one per Portrait): also trigger your left-most
+        // Battlecry as many times (a targeted Battlecry takes a random legal target).
+        (
+            MACAW,
+            Script {
+                rally: Some(|c, me, _| {
+                    let portraits = c
+                        .player_ref(me.side)
+                        .map_or(0, |p| p.trinket_count(cid(MACAW_PORTRAIT)));
+                    for _ in 0..me.g() {
+                        if let Some(t) = leftmost_with(c, me.side, Hook::Deathrattle, me.eid) {
+                            c.trigger_deathrattles(me.side, t);
+                        }
+                        for _ in 0..portraits {
+                            if let Some(t) = leftmost_with(c, me.side, Hook::Battlecry, me.eid) {
+                                c.trigger_battlecry_ext(me.side, t);
+                            }
+                        }
+                    }
+                }),
+                ..E
+            },
+        ),
+        // Macaw Portrait (lesser trinket): get a Monstrous Macaw; the Battlecry part is the
+        // Macaw's Rally.
+        (
+            MACAW_PORTRAIT,
+            Script {
+                on_attach: Some(|c, me| give_n(c, me.side, MACAW, 1)),
+                ..E
+            },
+        ),
         // Timewarped Busker: Battlecry and Deathrattle: gain 1 (2) Gold next turn.
         (
             "BG34_Giant_001",
@@ -185,14 +240,15 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Collector: also damages adjacent minions. Rally: if you control 4 Golden
-        // minions, gain Divine Shield (same golden text). "4" = at least 4, itself included.
+        // Timewarped Collector: also damages adjacent minions. Rally: if you control other
+        // Golden minions, gain Divine Shield (same golden text). "Other golden minions" = at
+        // least one Golden friendly minion besides this one.
         (
             "BG34_Giant_680",
             Script {
                 innate: Kw::CLEAVE,
                 rally: Some(|c, me, _| {
-                    if c.friendly_where(me.side, |m| m.golden).len() >= 4 {
+                    if !c.friendly_where(me.side, |m| m.golden && m.eid != me.eid).is_empty() {
                         c.give_kw(me.eid, Kw::DIVINE_SHIELD);
                     }
                 }),
@@ -211,13 +267,16 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Prismscale: Avenge (2): get 1 (2) Azerite Empowerment(s).
+        // Timewarped Prismscale: at the end of your turn, cast Azerite Empowerment twice (golden:
+        // four times). Cast by you (`Ctx::you_cast`): it counts as your Tavern spell.
         (
             "BG34_PreMadeChamp_022",
             Script {
-                avenge: Some((2, 2, |c, me| {
-                    give_n(c, me.side, AZERITE_EMPOWERMENT, me.g() as usize)
-                })),
+                end_of_turn: Some(|c, me| {
+                    for _ in 0..2 * me.g() {
+                        c.you_cast(me.side, cid(AZERITE_EMPOWERMENT), 0, 0, 0);
+                    }
+                }),
                 ..E
             },
         ),
@@ -301,6 +360,14 @@ fn rightmost_with(c: &Ctx, side: Side, h: Hook) -> Option<EntityId> {
         .iter()
         .rev()
         .find(|m| m.alive() && minion_has(m, h))
+        .map(|m| m.eid)
+}
+
+/// The left-most living friendly minion other than `except` that has hook `h`.
+fn leftmost_with(c: &Ctx, side: Side, h: Hook, except: EntityId) -> Option<EntityId> {
+    c.boards[side]
+        .iter()
+        .find(|m| m.alive() && m.eid != except && minion_has(m, h))
         .map(|m| m.eid)
 }
 
