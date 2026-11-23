@@ -193,8 +193,9 @@ fn assistant_adds_fodder_on_battlecry_and_rally() {
 #[test]
 fn avalanche_caller_sells_a_minion_and_takes_its_stats_and_keywords() {
     let mut g = game(6);
-    let body = plain_minion(&g, 1, |_| true);
-    set_board(&mut g, 0, &[AVALANCHE, &body]);
+    // Only a friendly Elemental can be sold (Dune Dweller), not the Skeleton.
+    let body = "BG31_815".to_string();
+    set_board(&mut g, 0, &[AVALANCHE, &body, "BG_ICC_026t"]);
     {
         let m = &mut g.players[0].board[1];
         m.atk = 5;
@@ -205,8 +206,13 @@ fn avalanche_caller_sells_a_minion_and_takes_its_stats_and_keywords() {
     }
     let gold = g.players[0].gold;
     let t = eid(&g, 0, 1);
-    activate(&mut g, 0, 0, Some(t));
-    assert_eq!(g.players[0].board.len(), 1);
+    g.apply(0, Action::Activate(0)).unwrap();
+    let Some(Pending::Target { options, .. }) = g.players[0].pending.last() else {
+        panic!("expected a target choice")
+    };
+    assert_eq!(options, &vec![t], "only the Elemental");
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert_eq!(g.players[0].board.len(), 2);
     assert_eq!(g.players[0].gold, gold + 1);
     assert_eq!(stats(&g, 0)[0], (4 + 5, 6 + 7));
     let m = &g.players[0].board[0];

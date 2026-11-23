@@ -781,9 +781,11 @@ fn minions_b() -> Vec<(&'static str, Script)> {
             SABERCAT,
             Script {
                 on_event: Some(|c, me, e| {
-                    if let Event::Died { side, card, .. } = e
+                    if let Event::Died {
+                        side, eid, card, ..
+                    } = e
                         && *side == me.side
-                        && db().get(*card).mech.has(Mech::DEATHRATTLE)
+                        && died_with_deathrattle(c, *side, *eid, *card)
                     {
                         let g = me.g();
                         c.bump_player_stat(me.side, |st| {
@@ -922,10 +924,11 @@ fn minions_b() -> Vec<(&'static str, Script)> {
             TOUR_GROUP,
             Script {
                 on_event: Some(|c, me, e| {
-                    let Event::CardPlayed { side, card, .. } = e else {
+                    let Event::CardPlayed { side, card, eid } = e else {
                         return;
                     };
-                    if *side != me.side {
+                    // Not its own play: it reacts once it is in play.
+                    if *side != me.side || *eid == me.eid {
                         return;
                     }
                     let tier = db().get(*card).tier;

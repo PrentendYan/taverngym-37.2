@@ -155,27 +155,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Monstrous Macaw: Rally: trigger your left-most Deathrattle, except this minion's
-        // (golden: twice).
-        (
-            "BGS_078",
-            Script {
-                rally: Some(|c, me, _| {
-                    for _ in 0..me.g() {
-                        let left = c.boards[me.side]
-                            .iter()
-                            .find(|m| {
-                                m.alive() && m.eid != me.eid && minion_has(m, Hook::Deathrattle)
-                            })
-                            .map(|m| m.eid);
-                        if let Some(t) = left {
-                            c.trigger_deathrattles(me.side, t);
-                        }
-                    }
-                }),
-                ..E
-            },
-        ),
+        // Monstrous Macaw (BGS_078): scripted in `tw_dragons_pirates.rs` with Macaw Portrait.
         // Shadowdancer: Taunt. Deathrattle: get a (golden: 2) Staff of Enrichment.
         (
             "BG32_891",

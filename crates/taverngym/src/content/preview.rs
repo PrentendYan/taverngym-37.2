@@ -56,6 +56,13 @@ pub fn random_bonus_keyword_temp(c: &mut Ctx, eid: EntityId) {
     }
 }
 
+/// Whether the minion that just died had a Deathrattle then: its own, an attached or a gained
+/// one (the death record); the printed tag when there is no record.
+pub fn died_with_deathrattle(c: &Ctx, side: Side, eid: EntityId, card: CardId) -> bool {
+    c.dead_record(side, eid)
+        .map_or(db().get(card).mech.has(Mech::DEATHRATTLE), |d| d.had_deathrattle)
+}
+
 pub fn random_invocations(c: &mut Ctx, side: Side, n: i32) {
     give_random_of(c, side, &INVOCATIONS, n);
 }
@@ -66,6 +73,13 @@ pub fn friendly_of(c: &Ctx, side: Side, r: Races) -> Vec<EntityId> {
 
 pub fn gained_keyword(me: Me, e: &Event) -> bool {
     matches!(e, Event::KeywordGained { side, .. } if *side == me.side)
+}
+
+/// "Whenever a friendly Elemental gains a Bonus Keyword" (the official zh-CN text of Desert
+/// Duelist and Driftaway Djinni; the en article says "a friendly minion").
+pub fn elemental_gained_keyword(c: &Ctx, me: Me, e: &Event) -> bool {
+    matches!(e, Event::KeywordGained { side, eid, .. }
+        if *side == me.side && c.minion(*eid).is_some_and(|m| m.is(Races::ELEMENTAL)))
 }
 
 pub fn attacked(me: Me, e: &Event) -> bool {
@@ -361,13 +375,13 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Desert Duelist: whenever a friendly minion gains a Bonus Keyword, give your minions
+        // Desert Duelist: whenever a friendly Elemental gains a Bonus Keyword, give your minions
         // +6/+6.
         (
             "PREVIEW_013",
             Script {
                 on_event: Some(|c, me, e| {
-                    if gained_keyword(me, e) {
+                    if elemental_gained_keyword(c, me, e) {
                         for t in c.friendly(me.side) {
                             c.buff(t, 6 * me.g(), 6 * me.g());
                         }
@@ -377,12 +391,12 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Driftaway Djinni: whenever a friendly minion gains a Bonus Keyword, gain +3/+4.
+        // Driftaway Djinni: whenever a friendly Elemental gains a Bonus Keyword, gain +3/+4.
         (
             "PREVIEW_014",
             Script {
                 on_event: Some(|c, me, e| {
-                    if gained_keyword(me, e) {
+                    if elemental_gained_keyword(c, me, e) {
                         c.buff(me.eid, 3 * me.g(), 4 * me.g());
                     }
                 }),
@@ -929,14 +943,16 @@ fn new_minions() -> Vec<(&'static str, Script)> {
             },
         ),
         // Shackled Shade: whenever a friendly Deathrattle minion dies, your Undead have +2
-        // Attack this game (a printed Deathrattle; gained ones are not seen here).
+        // Attack this game (any Deathrattle it had when it died, gained ones included).
         (
             "PREVIEW_049",
             Script {
                 on_event: Some(|c, me, e| {
-                    if let Event::Died { side, card, .. } = e
+                    if let Event::Died {
+                        side, eid, card, ..
+                    } = e
                         && *side == me.side
-                        && db().get(*card).mech.has(Mech::DEATHRATTLE)
+                        && died_with_deathrattle(c, *side, *eid, *card)
                     {
                         let k = 2 * me.g();
                         c.bump_player_stat(me.side, |st| {

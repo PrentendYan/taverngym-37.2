@@ -289,3 +289,12 @@ fn cleave_with_venomous_spares_the_neighbours_and_resilient_halves_the_splash() 
     assert_eq!(c.boards[1][2].hp, 50 - 4, "a Resilient neighbour takes half");
     assert!(!c.boards[0][0].has(Kw::VENOMOUS), "used up on the target");
 }
+
+/// Every script registers once: a card scripted in two content files panics here (and in
+/// every game), so this fails fast after a merge.
+#[test]
+fn the_script_registry_builds() {
+    let r = taverngym::script::registry();
+    assert!(r.script(cid("BGS_078")).is_some(), "Monstrous Macaw");
+    assert!(r.script(cid("PREVIEW_077")).is_some(), "N'Zoth");
+}

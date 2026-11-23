@@ -366,7 +366,8 @@ fn timewarp_offer_follows_the_official_rules() {
             assert_eq!(minions, 3);
             let powers = offer
                 .iter()
-                .filter(|o| db().get(o.0.card()).id.starts_with("BG34_HeroPowerSpell_"))
+                // "Power of X" cards, the 37.2 ones (PREVIEW_101..105) included.
+                .filter(|o| db().get(o.0.card()).text.contains("your second Hero Power"))
                 .count();
             assert_eq!(powers, usize::from(!major), "seed {seed} major {major}");
             // Two of the three minions are tied to the most common type (the warband is

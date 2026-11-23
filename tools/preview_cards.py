@@ -81,7 +81,8 @@ def records(spec, n):
             "dbf": DBF_BASE + 2 * n + 1,
             "golden": "",
             "normal": cid,
-            "pools": [],
+            # Golden Timewarp cards carry the pool tag too, like the official ones.
+            "pools": ["timewarp"] if "timewarp" in normal["pools"] else [],
             "pool_tag": 0,
             "reachable": normal["reachable"],
             "atk": g.get("atk", 2 * base["atk"]),

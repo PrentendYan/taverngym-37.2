@@ -46,7 +46,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Battlecry: Give a minion in your hand +12/+12. (Improved by Tavern spells you've cast this turn!)",
+    "text_zh": "战吼：使你手牌中的一张随从牌获得+12/+12。（在本回合中你每施放过一个酒馆法术都会提升！）"
+   }
   },
   {
    "id": "PREVIEW_003",
@@ -182,7 +186,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Mission: Once 18 friendly minions die, your Undead have +20 Attack this game, wherever they are. (18 left!)",
+    "text_zh": "使命：一旦18个友方随从死亡，在本局对战中你的亡灵拥有+20攻击力（无论它们在哪）。（还剩18个！）"
+   }
   },
   {
    "id": "PREVIEW_009",
@@ -290,13 +298,17 @@
    "keywords": [
     "TRIGGER_VISUAL"
    ],
-   "text": "Whenever a friendly minion gains a Bonus Keyword, give your minions +6/+6.",
+   "text": "Whenever a friendly Elemental gains a Bonus Keyword, give your minions +6/+6.",
    "text_zh": "每当一个友方元素获得一个额外关键词，使你的随从获得+6/+6。",
    "pools": [
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever a friendly Elemental gains a Bonus Keyword, give your minions +12/+12.",
+    "text_zh": "每当一个友方元素获得一个额外关键词，使你的随从获得+12/+12。"
+   }
   },
   {
    "id": "PREVIEW_014",
@@ -312,13 +324,17 @@
    "keywords": [
     "TRIGGER_VISUAL"
    ],
-   "text": "Whenever a friendly minion gains a Bonus Keyword, gain +3/+4.",
+   "text": "Whenever a friendly Elemental gains a Bonus Keyword, gain +3/+4.",
    "text_zh": "每当一个友方元素获得一个额外关键词，获得+3/+4。",
    "pools": [
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever a friendly Elemental gains a Bonus Keyword, gain +6/+8.",
+    "text_zh": "每当一个友方元素获得一个额外关键词，获得+6/+8。"
+   }
   },
   {
    "id": "PREVIEW_015",
@@ -338,7 +354,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "At the end of your turn, give a friendly minion of each type +6/+6 and improve this.",
+    "text_zh": "在你的回合结束时，使每个类型的各一个友方随从获得+6/+6并提升此效果。"
+   }
   },
   {
    "id": "PREVIEW_016",
@@ -383,7 +403,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever you cast a spell on this, give your Beasts +4/+4 this game (wherever they are).",
+    "text_zh": "每当你对本随从施放法术，使你的野兽在本局对战中获得+4/+4（无论它们在哪）。"
+   }
   },
   {
    "id": "PREVIEW_018",
@@ -405,7 +429,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever you summon an Aberration, give this and your Deity +4/+2.",
+    "text_zh": "每当你召唤一个畸变怪，使本随从和你的神明获得+4/+2。"
+   }
   },
   {
    "id": "PREVIEW_019",
@@ -472,7 +500,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever you buy a card that costs (2) or less, give your Pirates +8/+8.",
+    "text_zh": "每当你购买消耗为（2）或以下的牌，使你的海盗获得+8/+8。"
+   }
   },
   {
    "id": "PREVIEW_022",
@@ -627,7 +659,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "After a friendly minion loses Divine Shield, give your minions +2/+2. After you Magnetize, improve this.",
+    "text_zh": "在一个友方随从失去圣盾后，使你的随从获得+2/+2。在你磁力吸附之后，提升此效果。"
+   }
   },
   {
    "id": "PREVIEW_029",
@@ -718,7 +754,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Deathrattle: Give your Elementals +4/+4. (Improved by each Elemental you played this game!)",
+    "text_zh": "亡语：使你的元素获得+4/+4。（在本局对战中，你每使用过一张元素牌都会提升！）"
+   }
   },
   {
    "id": "PREVIEW_033",
@@ -740,7 +780,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "After a friendly minion loses Divine Shield, your Tavern spells give an extra +2 Attack this game.",
+    "text_zh": "在一个友方随从失去圣盾后，你的酒馆法术在本局对战中使随从额外获得+2攻击力。"
+   }
   },
   {
    "id": "PREVIEW_034",
@@ -897,7 +941,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Has +2/+4 for each damage your hero has taken this game (wherever this is).",
+    "text_zh": "在本局对战中，你的英雄每受到过一点伤害，便拥有+2/+4（无论本随从在哪）。"
+   }
   },
   {
    "id": "PREVIEW_041",
@@ -940,7 +988,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Mission: Fill your warband to give your minions +4/+2 permanently.",
+    "text_zh": "使命：填满你的战队，即可使你的随从永久获得+4/+2。"
+   }
   },
   {
    "id": "PREVIEW_043",
@@ -984,7 +1036,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Avenge (4): Your Tavern spells give an extra +2/+4 this game.",
+    "text_zh": "复仇（4）：在本局对战中，你的酒馆法术使随从额外获得+2/+4。"
+   }
   },
   {
    "id": "PREVIEW_045",
@@ -1028,7 +1084,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever you would summon an excess minion, give your highest-Health minion +20/+20.",
+    "text_zh": "每当你即将召唤放不下的随从，使你生命值最高的随从获得+20/+20。"
+   }
   },
   {
    "id": "PREVIEW_047",
@@ -1094,7 +1154,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever a friendly Deathrattle minion dies, your Undead have +4 Attack this game (wherever they are).",
+    "text_zh": "每当一个友方亡语随从死亡，你的亡灵在本局对战中拥有+4攻击力（无论它们在哪）。"
+   }
   },
   {
    "id": "PREVIEW_050",
@@ -1160,7 +1224,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Activate (0): Choose a Tavern spell in your hand that gives stats. It gives an extra +6/+6.",
+    "text_zh": "发动（0）：选择你手牌中一张使随从获得属性值的酒馆法术牌，使其额外获得+6/+6。"
+   }
   },
   {
    "id": "PREVIEW_053",
@@ -1204,7 +1272,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Whenever you summon an Aberration, give it +6 Attack. (Improved by each card you've discarded this game!)",
+    "text_zh": "每当你召唤一个畸变怪，使其获得+6攻击力。（在本局对战中你每弃掉一张牌都会提升！）"
+   }
   },
   {
    "id": "PREVIEW_055",
@@ -1247,7 +1319,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Mission: Once 8 spells are cast on this, give your Blood Gems +4/+6 this game. (8 left!)",
+    "text_zh": "使命：一旦对本随从施放8个法术，你的鲜血宝石在本局对战中使随从额外获得+4/+6。（还剩8个！）"
+   }
   },
   {
    "id": "PREVIEW_057",
@@ -1402,7 +1478,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "Avenge (3): Give your Deity +14/+14.",
+    "text_zh": "复仇（3）：使你的神明获得+14/+14。"
+   }
   },
   {
    "id": "PREVIEW_064",
@@ -1446,7 +1526,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
+   "golden": {
+    "text": "At the end of your turn, give your Elementals +6/+6. Repeat for each different Bonus Keyword in your warband.",
+    "text_zh": "在你的回合结束时，使你的元素获得+6/+6。你的战队中每有一个不同的额外关键词，重复一次。"
+   }
   },
   {
    "id": "PREVIEW_066",
@@ -1776,7 +1860,7 @@
    "name_zh": "时空扭曲雪崩召唤者",
    "tier": 3,
    "cost": 1,
-   "text": "Activate (0): Sell a friendly minion to gain its Bonus Keywords and stats.",
+   "text": "Activate (0): Sell a friendly Elemental to gain its Bonus Keywords and stats.",
    "text_zh": "发动（0）：出售一个友方元素以获得其额外关键词和属性值。",
    "pools": [
     "timewarp"
@@ -1862,7 +1946,11 @@
    "races": [],
    "keywords": [
     "BACON_RALLY"
-   ]
+   ],
+   "golden": {
+    "text": "Rally: Your Tavern spells give an extra +2/+2 this game.",
+    "text_zh": "进击：在本局对战中，你的酒馆法术使随从额外获得+2/+2。"
+   }
   },
   {
    "id": "PREVIEW_112",
@@ -1909,7 +1997,11 @@
    "keywords": [
     "MISSION",
     "TRIGGER_VISUAL"
-   ]
+   ],
+   "golden": {
+    "text": "Mission: Add 15 cards to your hand for your Tavern spells to give an extra +10/+10 this game. (15 left!)",
+    "text_zh": "使命：将15张牌置入你的手牌，即可使你的酒馆法术在本局对战中使随从额外获得+10/+10。（还剩15张！）"
+   }
   },
   {
    "id": "PREVIEW_114",
@@ -1932,7 +2024,11 @@
    "races": [],
    "keywords": [
     "TRIGGER_VISUAL"
-   ]
+   ],
+   "golden": {
+    "text": "Has +8/+8 for each card you've discarded this game (wherever this is).",
+    "text_zh": "在本局对战中，你每弃掉一张牌，便拥有+8/+8（无论本随从在哪）。"
+   }
   },
   {
    "id": "PREVIEW_115",
@@ -2045,7 +2141,9 @@
    "kind": "minion",
    "atk": 4,
    "hp": 4,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "MISSION",
     "TRIGGER_VISUAL"
@@ -2649,7 +2747,11 @@
    "races": [],
    "keywords": [
     "DEATHRATTLE"
-   ]
+   ],
+   "golden": {
+    "text": "Deathrattle: Give your Deity +8/+8. (Improved by each card you've discarded this game!)",
+    "text_zh": "亡语：使你的神明获得+8/+8。（在本局对战中你每弃掉一张牌都会提升！）"
+   }
   },
   {
    "id": "PREVIEW_209",
@@ -2899,7 +3001,11 @@
    "races": [],
    "keywords": [
     "TRIGGER_VISUAL"
-   ]
+   ],
+   "golden": {
+    "text": "Activate (0): Discard all cards in your hand. Give your minions +10/+10 for each discarded.",
+    "text_zh": "发动（0）：弃掉你的所有手牌。每弃掉一张，使你的随从获得+10/+10。"
+   }
   },
   {
    "id": "PREVIEW_220",
@@ -2993,7 +3099,11 @@
    "keywords": [
     "RESILIENT",
     "TRIGGER_VISUAL"
-   ]
+   ],
+   "golden": {
+    "text": "Resilient. Activate (1): Give another Demon +30 Health and Resilient.",
+    "text_zh": "坚韧。发动（1）：另一个恶魔获得+30生命值和坚韧。"
+   }
   },
   {
    "id": "PREVIEW_224",
@@ -3111,7 +3221,11 @@
    "races": [],
    "keywords": [
     "DEATHRATTLE"
-   ]
+   ],
+   "golden": {
+    "text": "Deathrattle: Give a friendly minion of each type +4/+4 permanently. Improves after you play a minion with no type.",
+    "text_zh": "亡语：使每个类型的各一个友方随从永久获得+4/+4。在你使用没有类型的随从牌后提升此效果。"
+   }
   },
   {
    "id": "PREVIEW_229",
@@ -3175,7 +3289,11 @@
    "races": [],
    "keywords": [
     "TRIGGER_VISUAL"
-   ]
+   ],
+   "golden": {
+    "text": "Whenever a friendly Deathrattle minion dies, your Tavern spells give an extra +2 Attack this game.",
+    "text_zh": "每当一个友方亡语随从死亡，在本局对战中，你的酒馆法术使随从额外获得+2攻击力。"
+   }
   },
   {
    "id": "PREVIEW_232",
@@ -3221,7 +3339,11 @@
    "races": [],
    "keywords": [
     "DEATHRATTLE"
-   ]
+   ],
+   "golden": {
+    "text": "Deathrattle: Give your other minions +6 Health. (Improves permanently after this gains Attack!)",
+    "text_zh": "亡语：使你的其他随从获得+6生命值。（在本随从获得攻击力后永久提升！）"
+   }
   },
   {
    "id": "PREVIEW_234",
@@ -3403,7 +3525,11 @@
    "races": [],
    "keywords": [
     "TRIGGER_VISUAL"
-   ]
+   ],
+   "golden": {
+    "text": "Whenever you play a card, give friendly minions of its Tier or higher +4/+4.",
+    "text_zh": "每当你使用一张牌时，使等级与其相同或更高的友方随从获得+4/+4。"
+   }
   },
   {
    "id": "PREVIEW_242",
@@ -3490,7 +3616,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "returning with changes (BG28_590, absent from the 36.6.3 table); Tier 1 / Dragon from hearthstone.wiki.gg, not from the article"
+   "status": "returning with changes (BG28_590, absent from the 36.6.3 table); Tier 1 / Dragon from hearthstone.wiki.gg, not from the article",
+   "golden": {
+    "text": "At the end of your turn, gain +2/+2.",
+    "text_zh": "在你的回合结束时，获得+2/+2。"
+   }
   },
   {
    "id": "PREVIEW_300",
@@ -3504,7 +3634,9 @@
    "keywords": [],
    "text": "",
    "text_zh": "",
-   "pools": [],
+   "pools": [
+    "hero"
+   ],
    "hero_power": "PREVIEW_300p",
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "armor 12 = user default (official value unknown)"
@@ -3535,7 +3667,9 @@
    "keywords": [],
    "text": "",
    "text_zh": "",
-   "pools": [],
+   "pools": [
+    "hero"
+   ],
    "hero_power": "PREVIEW_301p",
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "armor 12 = user default (official value unknown)"
@@ -3582,16 +3716,7 @@
   "timewarp": {
    "add": [
     "BG34_Treasure_966",
-    "BG34_Treasure_902",
-    "BG34_Treasure_610",
-    "BG34_Giant_585",
-    "BG34_Giant_585_G",
-    "BG34_Giant_035",
-    "BG34_Giant_035_G",
-    "BG34_Giant_324",
-    "BG34_Giant_324_G",
-    "BG34_Giant_362",
-    "BG34_Giant_362_G"
+    "BG34_Treasure_902"
    ],
    "remove": [
     "BG34_HeroPowerSpell_016",
@@ -3683,120 +3808,7 @@
     "BG30_124",
     "BG30_129"
    ],
-   "remove": [
-    "BG36_181",
-    "BG34_170",
-    "BG36_367",
-    "BG33_830",
-    "BG36_514",
-    "BG33_318",
-    "BG34_170t2",
-    "BG36_331",
-    "BG36_242",
-    "BGS_034",
-    "BG31_803",
-    "BG30_125",
-    "BG36_211",
-    "BG35_123",
-    "BG28_741",
-    "BG36_342",
-    "BG31_320",
-    "BG36_241",
-    "BG36_360t3",
-    "BG36_360t4",
-    "BG36_360t5",
-    "BG36_360t6",
-    "BG36_360t9",
-    "BG36_104",
-    "BG36_102",
-    "BG36_511",
-    "BG36_208",
-    "BG36_621",
-    "BG33_155",
-    "BG36_506",
-    "BG32_324",
-    "BG26_175",
-    "BG32_231",
-    "BG36_523",
-    "BG36_733",
-    "BG25_008",
-    "BG25_009",
-    "BG34_403",
-    "BG34_140",
-    "BG36_318",
-    "BG35_342",
-    "BG28_633",
-    "BG36_112",
-    "BG35_882",
-    "BG36_200",
-    "BG31_801",
-    "BG32_880",
-    "BG36_346",
-    "BG36_764",
-    "BG31_326",
-    "BG36_853",
-    "BG29_888",
-    "BG36_369",
-    "BG34_170t3",
-    "BG36_849",
-    "BG36_240",
-    "BG36_210",
-    "BG36_372",
-    "BG36_364",
-    "BG30_121",
-    "BG32_341",
-    "BG31_812",
-    "BG21_004",
-    "BG36_701",
-    "BG35_881",
-    "BG36_848",
-    "BG36_180",
-    "BG36_201",
-    "BG33_891",
-    "BG36_524",
-    "BG23_357",
-    "BG36_320",
-    "BG36_300",
-    "BG36_103",
-    "BGS_040",
-    "BG36_115",
-    "BG32_111",
-    "BG36_114",
-    "BG33_430",
-    "BG36_209",
-    "BG34_170t",
-    "BGS_116",
-    "BG34_405",
-    "BG36_366",
-    "BG29_816",
-    "BG36_362",
-    "BG36_700",
-    "BG33_828",
-    "BG36_343",
-    "BG36_243",
-    "BG36_330",
-    "BG36_332",
-    "BG36_206",
-    "BG36_515",
-    "BG36_503",
-    "BG26_135",
-    "BG36_851",
-    "BG36_345",
-    "BG36_202",
-    "BG31_327",
-    "BG34_684",
-    "BG31_323",
-    "BG31_809",
-    "BG36_703",
-    "BG36_356",
-    "BG31_810",
-    "BG36_101",
-    "BG26_152",
-    "BG36_341",
-    "BG36_108",
-    "BG36_370",
-    "BG36_207"
-   ]
+   "remove": []
   },
   "spell": {
    "add": [
@@ -3858,19 +3870,14 @@
   },
   "BG30_103": {
    "text": "Mission: Once this minion survives combat, get a Triple Reward.",
-   "text_zh": "使命：一旦本随从在战斗中存活，获取一份三连奖励。",
-   "keywords_add": [
-    "MISSION"
-   ]
-  },
-  "BG30_103_G": {
-   "keywords_add": [
-    "MISSION"
-   ]
+   "text_zh": "使命：一旦本随从在战斗中存活，获取一份三连奖励。"
   },
   "BG22_402": {
    "text": "Start of Combat: For each of your minion types, gain +5/+5 and a random Bonus Keyword.",
-   "text_zh": "战斗开始时：你每有一个随从类型，获得+5/+5和一个随机额外关键词。"
+   "text_zh": "战斗开始时：你每有一个随从类型，获得+5/+5和一个随机额外关键词。",
+   "keywords_remove": [
+    "VENOMOUS"
+   ]
   },
   "BG26_800_G": {
    "text": "Deathrattle: Summon four 0/1 Cublings with Taunt.",
@@ -3909,16 +3916,12 @@
   "BG31_301": {
    "tier": 5,
    "text": "Activate (1): Trigger another friendly minion's end of turn effects.",
-   "text_zh": "发动（1）：触发另一个友方随从的回合结束时效果。",
-   "keywords_remove": [
-    "BATTLECRY"
-   ]
+   "text_zh": "发动（1）：触发另一个友方随从的回合结束时效果。"
   },
   "BG31_301_G": {
    "tier": 5,
-   "keywords_remove": [
-    "BATTLECRY"
-   ]
+   "text": "Activate (1): Trigger another friendly minion's end of turn effects.",
+   "text_zh": "发动（1）：触发另一个友方随从的回合结束时效果。"
   },
   "BG24_003": {
    "atk": 4,
@@ -3928,7 +3931,9 @@
   },
   "BG24_003_G": {
    "atk": 8,
-   "hp": 24
+   "hp": 24,
+   "text": "At the end of your turn, give your Dragons +4/+4 and improve this.",
+   "text_zh": "在你的回合结束时，使你的龙获得+4/+4并提升此效果。"
   },
   "BG28_595": {
    "tier": 5
@@ -3941,14 +3946,16 @@
    "text": "Deathrattle: Get a random Elemental.",
    "text_zh": "亡语：随机获取一张元素牌。",
    "keywords_remove": [
-    "BATTLECRY"
+    "TAUNT"
    ]
   },
   "TB_BaconUps_165": {
    "tier": 5,
    "keywords_remove": [
-    "BATTLECRY"
-   ]
+    "TAUNT"
+   ],
+   "text": "Deathrattle: Get a random Elemental.",
+   "text_zh": "亡语：随机获取一张元素牌。"
   },
   "BG33_809": {
    "tier": 4,
@@ -3978,7 +3985,9 @@
   },
   "BG33_893_G": {
    "atk": 6,
-   "hp": 14
+   "hp": 14,
+   "text": "After you play a card from Tier 3 or below, give your Murlocs +8/+8.",
+   "text_zh": "在你使用一张等级3或以下的牌后，使你的鱼人获得+8/+8。"
   },
   "BG25_032": {
    "atk": 2,
@@ -3988,7 +3997,9 @@
   },
   "BG25_032_G": {
    "atk": 4,
-   "hp": 4
+   "hp": 4,
+   "text": "Whenever a card is added to your hand, give another friendly Pirate +4/+4.",
+   "text_zh": "每当一张卡牌被置入你的手牌，使另一个友方海盗获得+4/+4。"
   },
   "BG33_826": {
    "tier": 6,
@@ -4000,7 +4011,9 @@
   "BG33_826_G": {
    "tier": 6,
    "atk": 12,
-   "hp": 12
+   "hp": 12,
+   "text": "Whenever you cast a Tavern spell, give your Pirates +6/+4.",
+   "text_zh": "每当你施放一个酒馆法术，使你的海盗获得+6/+4。"
   },
   "BG33_884": {
    "text": "Whenever a friendly Rally minion attacks, this plays 3 Blood Gems on all your minions.",
@@ -4012,7 +4025,9 @@
    "text_zh": "每当你召唤一个亡灵，永久获得+2/+2。（如果放不下，改为+6/+6！）"
   },
   "BG30_124_G": {
-   "tier": 5
+   "tier": 5,
+   "text": "Whenever you summon an Undead, gain +4/+4 permanently. (+12/+12 if it doesn't fit!)",
+   "text_zh": "每当你召唤一个亡灵，永久获得+4/+4。（如果放不下，改为+12/+12！）"
   },
   "BG30_129": {
    "tier": 6,
@@ -4020,7 +4035,9 @@
    "text_zh": "每当你即将召唤放不下的随从，使你的随从永久获得+2/+2。"
   },
   "BG30_129_G": {
-   "tier": 6
+   "tier": 6,
+   "text": "Whenever you would summon an excess minion, give your minions +4/+4 permanently.",
+   "text_zh": "每当你即将召唤放不下的随从，使你的随从永久获得+4/+4。"
   },
   "BG32_237": {
    "tier": 3,
@@ -4032,7 +4049,9 @@
   "BG32_237_G": {
    "tier": 3,
    "atk": 8,
-   "hp": 10
+   "hp": 10,
+   "text": "Choose One - Your Tavern spells give an extra +4 Attack this game; or +4 Health.",
+   "text_zh": "抉择：在本局对战中，你的酒馆法术使随从额外获得+4攻击力；或者+4生命值。"
   },
   "BG25_016": {
    "text": "Rally: Remove all Bonus Keywords from the target.",
@@ -4040,15 +4059,7 @@
   },
   "BG36_763": {
    "text": "Mission: Once this deals 35 damage, get a Golden Touch. (35 left!)",
-   "text_zh": "使命：一旦本随从造成35点伤害，获取一张点金之触。（还剩35点！）",
-   "keywords_add": [
-    "MISSION"
-   ]
-  },
-  "BG36_763_G": {
-   "keywords_add": [
-    "MISSION"
-   ]
+   "text_zh": "使命：一旦本随从造成35点伤害，获取一张点金之触。（还剩35点！）"
   },
   "BG32_821": {
    "tier": 6,
@@ -4088,7 +4099,9 @@
   },
   "BG35_602_G": {
    "atk": 6,
-   "hp": 16
+   "hp": 16,
+   "text": "Whenever you summon a Beast, give it +4 Attack and improve this permanently.",
+   "text_zh": "每当你召唤野兽时，使其获得+4攻击力并永久提升此效果。"
   },
   "BGS_018": {
    "tier": 6,
@@ -4100,7 +4113,9 @@
   "TB_BaconUps_085": {
    "tier": 6,
    "atk": 10,
-   "hp": 10
+   "hp": 10,
+   "text": "Deathrattle: Your Beasts have +10/+10 this game (wherever they are).",
+   "text_zh": "亡语：在本局对战中，你的野兽拥有+10/+10（无论它们在哪）。"
   },
   "BG36_762": {
    "atk": 5,
@@ -4110,37 +4125,27 @@
   },
   "BG36_762_G": {
    "atk": 10,
-   "hp": 16
+   "hp": 16,
+   "text": "Whenever you cast a spell on this, give minions in the Tavern +2/+2 this game.",
+   "text_zh": "每当你对本随从施放法术，使酒馆中的随从在本局对战中获得+2/+2。"
   },
   "BG26_523": {
    "tier": 6,
    "atk": 4,
    "hp": 8,
    "text": "After your hero takes damage, give your Demons +2/+2. At the end of your turn, improve this.",
-   "text_zh": "在你的英雄受到伤害后，使你的恶魔获得+2/+2。在你的回合结束时，提升此效果。",
-   "keywords_add": [
-    "END_OF_TURN_TRIGGER"
-   ]
+   "text_zh": "在你的英雄受到伤害后，使你的恶魔获得+2/+2。在你的回合结束时，提升此效果。"
   },
   "BG26_523_G": {
    "tier": 6,
-   "keywords_add": [
-    "END_OF_TURN_TRIGGER"
-   ],
    "atk": 8,
-   "hp": 16
+   "hp": 16,
+   "text": "After your hero takes damage, give your Demons +4/+4. At the end of your turn, improve this.",
+   "text_zh": "在你的英雄受到伤害后，使你的恶魔获得+4/+4。在你的回合结束时，提升此效果。"
   },
   "BG35_814": {
    "text": "Mission: Once this reaches 6 Attack, gain Divine Shield permanently.",
-   "text_zh": "使命：一旦本随从的攻击力达到6点，永久获得圣盾。",
-   "keywords_add": [
-    "MISSION"
-   ]
-  },
-  "BG35_814_G": {
-   "keywords_add": [
-    "MISSION"
-   ]
+   "text_zh": "使命：一旦本随从的攻击力达到6点，永久获得圣盾。"
   },
   "BG34_950": {
    "text": "Activate (0): Give the next minion you buy this turn +20/+20 and double its stats.",
@@ -4158,17 +4163,19 @@
    "hp": 1,
    "text": "Battlecry and Deathrattle: Get a Repair Job.",
    "text_zh": "战吼，亡语：获取一张维修作业。",
-   "keywords_add": [
-    "BATTLECRY"
+   "keywords_remove": [
+    "TAUNT"
    ]
   },
   "BG36_854_G": {
    "tier": 4,
-   "keywords_add": [
-    "BATTLECRY"
-   ],
    "atk": 8,
-   "hp": 2
+   "hp": 2,
+   "keywords_remove": [
+    "TAUNT"
+   ],
+   "text": "Battlecry and Deathrattle: Get a Repair Job.",
+   "text_zh": "战吼，亡语：获取一张维修作业。"
   },
   "BG31_149": {
    "atk": 2,
@@ -4194,15 +4201,7 @@
   },
   "BG27_556": {
    "text": "Once you have space each combat, summon the highest-Attack Murloc from your hand for this combat only.",
-   "text_zh": "每场战斗中，当你有空位时，召唤你手牌中攻击力最高的鱼人，其登场仅限本场战斗。",
-   "keywords_remove": [
-    "START_OF_COMBAT"
-   ]
-  },
-  "BG27_556_G": {
-   "keywords_remove": [
-    "START_OF_COMBAT"
-   ]
+   "text_zh": "每场战斗中，当你有空位时，召唤你手牌中攻击力最高的鱼人，其登场仅限本场战斗。"
   },
   "BG32_235": {
    "tier": 3,
@@ -4214,7 +4213,9 @@
   "BG32_235_G": {
    "tier": 3,
    "atk": 4,
-   "hp": 8
+   "hp": 8,
+   "text": "At the end of your turn, give adjacent minions +4 Attack. Repeat for each friendly Golden minion.",
+   "text_zh": "在你的回合结束时，使相邻的随从获得+4攻击力。每有一个友方金色随从，重复一次。"
   },
   "BG36_344": {
    "atk": 8,
@@ -4224,7 +4225,9 @@
   },
   "BG36_344_G": {
    "atk": 16,
-   "hp": 16
+   "hp": 16,
+   "text": "After you Discover a card, give your other Pirates +4/+4. (Improved by Golden minions you played this game!)",
+   "text_zh": "在你发现一张牌后，使你的其他海盗获得+4/+4。（在本局对战中你每使用过一张金色随从牌都会提升！）"
   },
   "BG34_HeroPowerSpell_006": {
    "cost": 1
@@ -4264,23 +4267,21 @@
   },
   "BG34_Giant_300_G": {
    "atk": 10,
-   "hp": 12
+   "hp": 12,
+   "text": "After your hero takes damage, rewind it and give your Demons +4 Health.",
+   "text_zh": "在你的英雄受到伤害后，回溯该伤害并使你的恶魔获得+4生命值。"
   },
   "BG34_Giant_202": {
    "atk": 4,
    "hp": 3,
    "text": "After you trigger a Deathrattle, gain +4/+3 permanently.",
-   "text_zh": "在你触发一个亡语后，永久获得+4/+3。",
-   "keywords_add": [
-    "DEATHRATTLE"
-   ]
+   "text_zh": "在你触发一个亡语后，永久获得+4/+3。"
   },
   "BG34_Giant_202_G": {
-   "keywords_add": [
-    "DEATHRATTLE"
-   ],
    "atk": 8,
-   "hp": 6
+   "hp": 6,
+   "text": "After you trigger a Deathrattle, gain +8/+6 permanently.",
+   "text_zh": "在你触发一个亡语后，永久获得+8/+6。"
   },
   "BG34_Giant_209": {
    "cost": 2,
@@ -4288,19 +4289,13 @@
    "text_zh": "在你的回合结束时，对相邻的机械施放维修作业。"
   },
   "BG34_Giant_209_G": {
-   "cost": 2
+   "cost": 2,
+   "text": "At the end of your turn, cast Repair Job on adjacent Mechs.",
+   "text_zh": "在你的回合结束时，对相邻的机械施放维修作业。"
   },
   "BG34_Giant_604": {
    "text": "Activate (1): Increase your maximum Gold by 1.",
-   "text_zh": "发动（1）：你的铸币上限提高1枚。",
-   "keywords_remove": [
-    "END_OF_TURN_TRIGGER"
-   ]
-  },
-  "BG34_Giant_604_G": {
-   "keywords_remove": [
-    "END_OF_TURN_TRIGGER"
-   ]
+   "text_zh": "发动（1）：你的铸币上限提高1枚。"
   },
   "BG34_PreMadeChamp_078": {
    "text": "Activate (0): Discard a card for this to play 4 Blood Gems on all your minions.",
@@ -4318,15 +4313,7 @@
   },
   "BG34_Giant_680": {
    "text": "Also damages adjacent minions. Rally: If you control another Golden minion, gain Divine Shield.",
-   "text_zh": "同时对其攻击目标相邻的随从造成伤害。进击：如果你控制着其他金色随从，获得圣盾。",
-   "keywords_remove": [
-    "START_OF_COMBAT"
-   ]
-  },
-  "BG34_Giant_680_G": {
-   "keywords_remove": [
-    "START_OF_COMBAT"
-   ]
+   "text_zh": "同时对其攻击目标相邻的随从造成伤害。进击：如果你控制着其他金色随从，获得圣盾。"
   },
   "BG34_Giant_362": {
    "cost": 1,
@@ -4338,7 +4325,9 @@
   "BG34_Giant_362_G": {
    "cost": 1,
    "atk": 24,
-   "hp": 24
+   "hp": 24,
+   "text": "Deathrattle: Cast Goldrinn's Blessing twice.",
+   "text_zh": "亡语：施放戈德林的祝福，触发两次。"
   },
   "BG34_PreMadeChamp_013": {
    "text": "After you spend 7 Gold, give minions in the Tavern +3/+3 this game. (7 Gold left!)",
@@ -4357,20 +4346,16 @@
    "atk": 13,
    "hp": 13,
    "text": "At end of turn, give a friendly minion of each type +3/+3. (Improved by each Tavern spell you've cast this turn!)",
-   "text_zh": "在回合结束时，使每个类型的各一个友方随从获得+3/+3。（在本回合中你每施放一个酒馆法术都会提升！）",
-   "keywords_add": [
-    "END_OF_TURN_TRIGGER"
-   ]
+   "text_zh": "在回合结束时，使每个类型的各一个友方随从获得+3/+3。（在本回合中你每施放一个酒馆法术都会提升！）"
   },
   "BG34_Giant_205_G": {
    "races": [
     "ALL"
    ],
-   "keywords_add": [
-    "END_OF_TURN_TRIGGER"
-   ],
    "atk": 26,
-   "hp": 26
+   "hp": 26,
+   "text": "At end of turn, give a friendly minion of each type +6/+6. (Improved by each Tavern spell you've cast this turn!)",
+   "text_zh": "在回合结束时，使每个类型的各一个友方随从获得+6/+6。（在本回合中你每施放一个酒馆法术都会提升！）"
   },
   "BG34_Giant_032": {
    "races": [
@@ -4382,7 +4367,9 @@
   "BG34_Giant_032_G": {
    "races": [
     "ELEMENTAL"
-   ]
+   ],
+   "text": "After you play an Elemental, give minions in the Tavern +10/+10 this game.",
+   "text_zh": "在你使用一张元素牌后，使酒馆中的随从在本局对战中获得+10/+10。"
   },
   "BG34_Giant_319": {
    "text": "At the end of your turn, give your minions +1/+1. After you play a card from Tier 3 or below, improve this.",
@@ -4390,21 +4377,7 @@
   },
   "BG34_PreMadeChamp_022": {
    "text": "At the end of your turn, cast Azerite Empowerment twice.",
-   "text_zh": "在你的回合结束时，施放艾泽里特强化，触发两次。",
-   "keywords_add": [
-    "END_OF_TURN_TRIGGER"
-   ],
-   "keywords_remove": [
-    "AVENGE"
-   ]
-  },
-  "BG34_PreMadeChamp_022_G": {
-   "keywords_add": [
-    "END_OF_TURN_TRIGGER"
-   ],
-   "keywords_remove": [
-    "AVENGE"
-   ]
+   "text_zh": "在你的回合结束时，施放艾泽里特强化，触发两次。"
   },
   "BG36_113": {
    "keywords_add": [
@@ -4447,6 +4420,105 @@
    ],
    "text": "",
    "text_zh": ""
+  },
+  "BG22_402_G": {
+   "keywords_remove": [
+    "VENOMOUS"
+   ],
+   "text": "Start of Combat: For each of your minion types, gain +10/+10 and a random Bonus Keyword.",
+   "text_zh": "战斗开始时：你每有一个随从类型，获得+10/+10和一个随机额外关键词。"
+  },
+  "BG30_103_G": {
+   "text": "Mission: Once this minion survives combat, get a Triple Reward.",
+   "text_zh": "使命：一旦本随从在战斗中存活，获取一份三连奖励。"
+  },
+  "BG33_884_G": {
+   "text": "Whenever a friendly Rally minion attacks, this plays 3 Blood Gems on all your minions.",
+   "text_zh": "每当一个友方进击随从攻击，本随从对你的所有随从各使用3张鲜血宝石。"
+  },
+  "BG25_016_G": {
+   "text": "Rally: Remove all Bonus Keywords from the target.",
+   "text_zh": "进击：移除目标的所有额外关键词。"
+  },
+  "BG36_763_G": {
+   "text": "Mission: Once this deals 35 damage, get a Golden Touch. (35 left!)",
+   "text_zh": "使命：一旦本随从造成35点伤害，获取一张点金之触。（还剩35点！）"
+  },
+  "BGFYM_011_G": {
+   "text": "Deathrattle: Summon your first 2 Aberrations that died this combat with their max stats (except Deities).",
+   "text_zh": "亡语：召唤你在本场战斗中死亡的前2个畸变怪，且其具有其最大属性值（神明除外）。"
+  },
+  "BGFYM_000_G": {
+   "text": "After this awakens, give this minion's stats split amongst your other minions.",
+   "text_zh": "在本随从被唤醒后，使你的其他随从获得属性值，获得的总量为本随从的属性值。"
+  },
+  "BG36_098_G": {
+   "text": "When you sell this, get a 1/1 Tentacle.",
+   "text_zh": "当你出售本随从时，获取一张1/1的触手。"
+  },
+  "BG36_116_G": {
+   "text": "Deathrattle: Summon a 1/1 Tentacle. Give your minions +2 Attack.",
+   "text_zh": "亡语：召唤一条1/1的触手。使你的随从获得+2攻击力。"
+  },
+  "BGFYM_005_G": {
+   "text": "Whenever you discard a card, give your Deity +2/+2 and improve this.",
+   "text_zh": "每当你弃掉一张牌，使你的神明获得+2/+2并提升此效果。"
+  },
+  "BG35_814_G": {
+   "text": "Mission: Once this reaches 6 Attack, gain Divine Shield permanently.",
+   "text_zh": "使命：一旦本随从的攻击力达到6点，永久获得圣盾。"
+  },
+  "BG34_950_G": {
+   "text": "Activate (0): Give the next minion you buy this turn +40/+40 and double its stats.",
+   "text_zh": "发动（0）：使你在本回合中购买的下一个随从获得+40/+40并使其属性值翻倍。"
+  },
+  "BG31_148_G": {
+   "text": "Battlecry: Give your other minions +6/+4. Repeat for each different Bonus Keyword in your warband.",
+   "text_zh": "战吼：使你的其他随从获得+6/+4。你的战队中每有一个不同的额外关键词，重复一次。"
+  },
+  "BG27_556_G": {
+   "text": "Once you have space each combat, summon the highest-Attack Murloc from your hand for this combat only.",
+   "text_zh": "每场战斗中，当你有空位时，召唤你手牌中攻击力最高的鱼人，其登场仅限本场战斗。"
+  },
+  "BG34_Giant_583_G": {
+   "text": "Activate (0): Consume another friendly minion to gain its stats and 3 Gold.",
+   "text_zh": "发动（0）：吞食另一个友方随从以获得其属性值和3枚铸币。"
+  },
+  "BG34_Giant_581_G": {
+   "text": "Whenever a friendly Beast dies, gain +4/+6 permanently.",
+   "text_zh": "每当一只友方野兽死亡，永久获得+4/+6。"
+  },
+  "BG34_Giant_066_G": {
+   "text": "The Tavern always offers 1 extra Tavern spell. Your Tavern spells give an extra +4/+4.",
+   "text_zh": "酒馆总会额外提供1张酒馆法术牌。你的酒馆法术使随从额外获得+4/+4。"
+  },
+  "BG34_Giant_604_G": {
+   "text": "Activate (1): Increase your maximum Gold by 1.",
+   "text_zh": "发动（1）：你的铸币上限提高1枚。"
+  },
+  "BG34_PreMadeChamp_078_G": {
+   "text": "Activate (0): Discard a card for this to play 4 Blood Gems on all your minions.",
+   "text_zh": "发动（0）：弃一张牌以使本随从对你的所有随从各使用4张鲜血宝石。"
+  },
+  "BG34_PreMadeChamp_076_G": {
+   "text": "Activate (0): Get 5 Blood Gems. They also count as Tavern spells.",
+   "text_zh": "发动（0）：获取5张视为酒馆法术的鲜血宝石。"
+  },
+  "BG34_Giant_680_G": {
+   "text": "Also damages adjacent minions. Rally: If you control another Golden minion, gain Divine Shield.",
+   "text_zh": "同时对其攻击目标相邻的随从造成伤害。进击：如果你控制着其他金色随从，获得圣盾。"
+  },
+  "BG34_PreMadeChamp_013_G": {
+   "text": "After you spend 7 Gold, give minions in the Tavern +6/+6 this game. (7 Gold left!)",
+   "text_zh": "在你花掉7枚铸币后，使酒馆中的随从在本局对战中获得+6/+6。（还剩7枚！）"
+  },
+  "BG34_Giant_319_G": {
+   "text": "At the end of your turn, give your minions +2/+2. After you play a card from Tier 3 or below, improve this.",
+   "text_zh": "在你的回合结束时，使你的随从获得+2/+2。在你使用一张等级3或以下的牌后提升此效果。"
+  },
+  "BG34_PreMadeChamp_022_G": {
+   "text": "At the end of your turn, cast Azerite Empowerment twice.",
+   "text_zh": "在你的回合结束时，施放艾泽里特强化，触发两次。"
   }
  }
 }

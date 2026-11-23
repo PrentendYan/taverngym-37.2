@@ -239,12 +239,12 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Avalanche Caller: Activate (0): sell a friendly minion to gain its Bonus
-        // Keywords and stats.
+        // Timewarped Avalanche Caller: Activate (0): sell a friendly Elemental to gain its Bonus
+        // Keywords and stats (the official zh-CN text; the en article says "a friendly minion").
         (
             "PREVIEW_108",
             Script {
-                activate: Some((0, TargetSpec::FriendlyOther, |c, me, t| {
+                activate: Some((0, TargetSpec::FriendlyRaceOther(Races::ELEMENTAL), |c, me, t| {
                     let Some((s, i)) = c.locate(t) else { return };
                     if s != me.side {
                         return;
