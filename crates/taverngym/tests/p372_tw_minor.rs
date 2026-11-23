@@ -463,9 +463,10 @@ fn mycologist_discovers_a_spell_and_a_murloc_taught_it() {
 fn necromancer_discards_to_give_the_left_most_aberration_reborn() {
     let mut g = game(19);
     let ab = plain_minion(&g, 6, |d| d.races.intersects(Races::ABERRATION));
-    set_board(&mut g, 0, &[NECROMANCER, &ab, &ab]);
+    // The Necromancer is an Aberration itself (types table, 11-23): it stands on the right.
+    set_board(&mut g, 0, &[&ab, &ab, NECROMANCER]);
     let h = give(&mut g, 0, BANANA);
-    g.apply(0, Action::Activate(0)).unwrap();
+    g.apply(0, Action::Activate(2)).unwrap();
     let Some(Pending::Target { options, .. }) = g.players[0].pending.last() else {
         panic!("expected a hand choice")
     };
@@ -473,8 +474,8 @@ fn necromancer_discards_to_give_the_left_most_aberration_reborn() {
     g.apply(0, Action::Choose(i)).unwrap();
     assert!(g.players[0].hand.is_empty());
     assert_eq!(g.players[0].stats.cards_discarded, 1);
-    assert!(g.players[0].board[1].kw.has(Kw::REBORN));
-    assert!(!g.players[0].board[2].kw.has(Kw::REBORN));
+    assert!(g.players[0].board[0].kw.has(Kw::REBORN));
+    assert!(!g.players[0].board[1].kw.has(Kw::REBORN));
 }
 
 #[test]

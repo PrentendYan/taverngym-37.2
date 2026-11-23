@@ -1817,14 +1817,28 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST",
+    "DEMON",
+    "DRAGON",
+    "ELEMENTAL",
+    "MECHANICAL",
+    "MURLOC",
+    "PIRATE",
+    "QUILBOAR",
+    "UNDEAD",
+    "ABERRATION",
+    "NAGA"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 6,
-   "races": [],
+   "races": [
+    "ALL"
+   ],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"
@@ -1841,14 +1855,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 6,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "BATTLECRY",
     "BACON_RALLY"
@@ -1865,14 +1883,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ELEMENTAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 6,
-   "races": [],
+   "races": [
+    "ELEMENTAL"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -1888,14 +1910,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "PIRATE"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 4,
-   "races": [],
+   "races": [
+    "PIRATE"
+   ],
    "keywords": [
     "BATTLECRY",
     "DEATHRATTLE",
@@ -1913,14 +1939,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "QUILBOAR"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 4,
-   "races": [],
+   "races": [
+    "QUILBOAR"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -1936,14 +1966,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MURLOC"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 3,
    "hp": 5,
-   "races": [],
+   "races": [
+    "MURLOC"
+   ],
    "keywords": [
     "BACON_RALLY"
    ],
@@ -1963,14 +1997,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 5,
-   "races": [],
+   "races": [
+    "BEAST"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ]
@@ -1986,14 +2024,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "PIRATE"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 5,
-   "races": [],
+   "races": [
+    "PIRATE"
+   ],
    "keywords": [
     "MISSION",
     "TRIGGER_VISUAL"
@@ -2014,14 +2056,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 4,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ],
@@ -2044,7 +2090,7 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 6,
@@ -2064,14 +2110,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "UNDEAD"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 6,
-   "races": [],
+   "races": [
+    "UNDEAD"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ]
@@ -2090,7 +2140,7 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 4,
@@ -2110,14 +2160,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DRAGON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 3,
    "hp": 6,
-   "races": [],
+   "races": [
+    "DRAGON"
+   ],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"
@@ -2134,10 +2188,12 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 4,
@@ -2160,14 +2216,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MURLOC"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 7,
-   "races": [],
+   "races": [
+    "MURLOC"
+   ],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"
@@ -2184,14 +2244,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 2,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "REBORN",
     "TRIGGER_VISUAL"
@@ -2208,14 +2272,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ELEMENTAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 6,
-   "races": [],
+   "races": [
+    "ELEMENTAL"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2231,14 +2299,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 3,
    "hp": 3,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2272,14 +2344,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "QUILBOAR"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 8,
-   "races": [],
+   "races": [
+    "QUILBOAR"
+   ],
    "keywords": [
     "TAUNT",
     "TRIGGER_VISUAL"
@@ -2296,14 +2372,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 10,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2319,14 +2399,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 7,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2342,14 +2426,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DRAGON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 4,
-   "races": [],
+   "races": [
+    "DRAGON"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2365,14 +2453,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "UNDEAD"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 6,
-   "races": [],
+   "races": [
+    "UNDEAD"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2388,14 +2480,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DRAGON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 4,
-   "races": [],
+   "races": [
+    "DRAGON"
+   ],
    "keywords": [
     "TAUNT",
     "DEATHRATTLE"
@@ -2412,14 +2508,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "QUILBOAR"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 3,
-   "races": [],
+   "races": [
+    "QUILBOAR"
+   ],
    "keywords": [
     "BATTLECRY",
     "DEATHRATTLE"
@@ -2436,14 +2536,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 6,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2462,7 +2566,7 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 7,
@@ -2501,14 +2605,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DRAGON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 8,
-   "races": [],
+   "races": [
+    "DRAGON"
+   ],
    "keywords": [
     "END_OF_TURN_TRIGGER"
    ]
@@ -2524,14 +2632,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 2,
    "hp": 8,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2547,14 +2659,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 3,
    "hp": 5,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2570,14 +2686,28 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST",
+    "DEMON",
+    "DRAGON",
+    "ELEMENTAL",
+    "MECHANICAL",
+    "MURLOC",
+    "PIRATE",
+    "QUILBOAR",
+    "UNDEAD",
+    "ABERRATION",
+    "NAGA"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 8,
-   "races": [],
+   "races": [
+    "ALL"
+   ],
    "keywords": [
     "DIVINE_SHIELD",
     "TAUNT",
@@ -2600,7 +2730,7 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 10,
    "hp": 10,
@@ -2620,14 +2750,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 1,
    "hp": 20,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "MAGNETIC",
     "RESILIENT"
@@ -2644,14 +2778,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 3,
    "hp": 8,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "START_OF_COMBAT"
    ]
@@ -2667,14 +2805,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 12,
-   "races": [],
+   "races": [
+    "BEAST"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2690,14 +2832,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 8,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"
@@ -2714,14 +2860,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "PIRATE"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 7,
-   "races": [],
+   "races": [
+    "PIRATE"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2737,14 +2887,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 5,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ],
@@ -2767,7 +2921,7 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 9,
@@ -2788,14 +2942,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "QUILBOAR"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 9,
-   "races": [],
+   "races": [
+    "QUILBOAR"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2811,14 +2969,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 10,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2834,14 +2996,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 1,
    "hp": 1,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "START_OF_COMBAT"
    ]
@@ -2857,14 +3023,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "QUILBOAR"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 9,
    "hp": 6,
-   "races": [],
+   "races": [
+    "QUILBOAR"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2901,7 +3071,7 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 6,
@@ -2921,14 +3091,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "QUILBOAR"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 6,
-   "races": [],
+   "races": [
+    "QUILBOAR"
+   ],
    "keywords": [
     "BATTLECRY"
    ]
@@ -2944,14 +3118,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 7,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "DIVINE_SHIELD",
     "TRIGGER_VISUAL"
@@ -2968,14 +3146,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 9,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2991,14 +3173,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 7,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ],
@@ -3018,14 +3204,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "PIRATE"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 10,
-   "races": [],
+   "races": [
+    "PIRATE"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -3041,14 +3231,20 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MURLOC",
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 12,
    "hp": 5,
-   "races": [],
+   "races": [
+    "MURLOC",
+    "MECHANICAL"
+   ],
    "keywords": [
     "DIVINE_SHIELD",
     "TRIGGER_VISUAL"
@@ -3068,7 +3264,7 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 9,
    "hp": 9,
@@ -3088,14 +3284,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 10,
    "hp": 11,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "RESILIENT",
     "TRIGGER_VISUAL"
@@ -3116,14 +3316,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DRAGON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 7,
-   "races": [],
+   "races": [
+    "DRAGON"
+   ],
    "keywords": [
     "BATTLECRY",
     "DEATHRATTLE",
@@ -3141,14 +3345,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DRAGON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 9,
-   "races": [],
+   "races": [
+    "DRAGON"
+   ],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"
@@ -3165,14 +3373,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 8,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -3188,14 +3400,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "UNDEAD"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 5,
-   "races": [],
+   "races": [
+    "UNDEAD"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ]
@@ -3211,14 +3427,28 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST",
+    "DEMON",
+    "DRAGON",
+    "ELEMENTAL",
+    "MECHANICAL",
+    "MURLOC",
+    "PIRATE",
+    "QUILBOAR",
+    "UNDEAD",
+    "ABERRATION",
+    "NAGA"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 5,
-   "races": [],
+   "races": [
+    "ALL"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ],
@@ -3238,14 +3468,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 12,
    "hp": 4,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ]
@@ -3279,14 +3513,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 10,
    "hp": 6,
-   "races": [],
+   "races": [
+    "BEAST"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ],
@@ -3306,14 +3544,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MECHANICAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 4,
-   "races": [],
+   "races": [
+    "MECHANICAL"
+   ],
    "keywords": [
     "END_OF_TURN_TRIGGER"
    ]
@@ -3329,14 +3571,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "UNDEAD"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 5,
-   "races": [],
+   "races": [
+    "UNDEAD"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ],
@@ -3356,14 +3602,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "MURLOC"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 5,
-   "races": [],
+   "races": [
+    "MURLOC"
+   ],
    "keywords": [
     "BATTLECRY"
    ]
@@ -3379,14 +3629,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ABERRATION"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 7,
-   "races": [],
+   "races": [
+    "ABERRATION"
+   ],
    "keywords": [
     "DEATHRATTLE"
    ]
@@ -3420,14 +3674,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "PIRATE"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 8,
    "hp": 3,
-   "races": [],
+   "races": [
+    "PIRATE"
+   ],
    "keywords": [
     "BATTLECRY",
     "DEATHRATTLE"
@@ -3444,14 +3702,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 7,
    "hp": 8,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -3467,14 +3729,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "ELEMENTAL"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 5,
    "hp": 5,
-   "races": [],
+   "races": [
+    "ELEMENTAL"
+   ],
    "keywords": [
     "BATTLECRY",
     "DEATHRATTLE"
@@ -3491,14 +3757,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 8,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"
@@ -3515,14 +3785,28 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST",
+    "DEMON",
+    "DRAGON",
+    "ELEMENTAL",
+    "MECHANICAL",
+    "MURLOC",
+    "PIRATE",
+    "QUILBOAR",
+    "UNDEAD",
+    "ABERRATION",
+    "NAGA"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 6,
    "hp": 7,
-   "races": [],
+   "races": [
+    "ALL"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ],
@@ -3542,14 +3826,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "DEMON"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 4,
    "hp": 8,
-   "races": [],
+   "races": [
+    "DEMON"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -3565,14 +3853,18 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "BEAST"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
    "atk": 10,
    "hp": 10,
-   "races": [],
+   "races": [
+    "BEAST"
+   ],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"

@@ -310,3 +310,48 @@ fn a_fourth_quest_is_not_taken() {
     });
     assert_eq!(g.players[0].quests.len(), 3);
 }
+
+// ------------------------------------------------------------------ Timewarp minion types
+
+/// The types of the new Timewarp minions (user-reviewed table, 11-23): data and offers.
+#[test]
+fn new_timewarp_minions_carry_their_types_and_all_type_cards_go_to_any_typed_player() {
+    let d = db();
+    let races = |id: &str| d.get(cid(id)).races;
+    assert_eq!(races("PREVIEW_119"), Races::MECH, "Muscle-o-Tron");
+    assert_eq!(races("PREVIEW_107"), Races::DEMON, "Assistant");
+    assert_eq!(races("PREVIEW_235"), Races::ABERRATION, "Spawn of N'Zoth (Deity card)");
+    assert_eq!(races("PREVIEW_221"), Races::MURLOC.union(Races::MECH), "Mecherel");
+    assert!(races("PREVIEW_115").is_none(), "Fruit Vendor has no type");
+    for id in ["PREVIEW_106", "PREVIEW_201", "PREVIEW_228", "PREVIEW_241"] {
+        assert_eq!(races(id), Races::ALL, "{id}: names with Amalgam are all types");
+        assert_eq!(d.get(cid(id)).tw_types, Races::ALL);
+        assert_eq!(d.get(d.golden_of(cid(id))).races, Races::ALL, "{id} golden");
+    }
+    // A player "in" one type (three minions of it, in the lobby) is offered the all-type cards
+    // of the Major Timewarp, whatever that type is; typed cards of another type are not.
+    for (ty, body) in [(Races::BEAST, "PREVIEW_066"), (Races::DEMON, "PREVIEW_029")] {
+        let mut g = game(31);
+        g.lobby_races = ty;
+        set_board(&mut g, 0, &[body, body, body]);
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..300 {
+            let offer = g.with_recruit(0, |c| taverngym::content::timewarp::offer(c, 0, true));
+            for (item, _) in offer {
+                let def = d.get(item.card());
+                assert!(
+                    def.tw_types.is_none() || def.tw_types.intersects(ty),
+                    "{} offered to a {ty:?} player",
+                    def.name
+                );
+                seen.insert(def.id.clone());
+            }
+        }
+        assert!(
+            ["PREVIEW_201", "PREVIEW_228", "PREVIEW_241"]
+                .iter()
+                .any(|id| seen.contains(*id)),
+            "{ty:?}: an all-type card is offered"
+        );
+    }
+}
