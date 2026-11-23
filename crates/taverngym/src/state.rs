@@ -613,6 +613,13 @@ pub struct PlayerStats {
     /// Extra stats one Tavern spell card in hand gives (hand id, Attack, Health): Squirky.
     #[serde(default)]
     pub spell_card_extra: Vec<(EntityId, i32, i32)>,
+    /// Ancestral Automatons summoned this game (37.2 ret-a; `engine::bonus_of`).
+    #[serde(default)]
+    pub automatons_summoned: i32,
+    /// "Minions in the Tavern from Tier N and below have +a/+h this game": (N, a, h) (Void Pup
+    /// Trainer; `recruit::tavern_aura`).
+    #[serde(default)]
+    pub tavern_tier: Vec<(u8, i32, i32)>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

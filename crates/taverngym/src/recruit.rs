@@ -2879,5 +2879,11 @@ pub(crate) fn tavern_aura(st: &crate::state::PlayerStats, m: &Minion) -> (i32, i
             h = h.saturating_add(rh);
         }
     }
+    for &(t, ta, th) in &st.tavern_tier {
+        if m.tier <= t {
+            a = a.saturating_add(ta);
+            h = h.saturating_add(th);
+        }
+    }
     (a, h)
 }

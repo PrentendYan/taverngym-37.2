@@ -5128,6 +5128,13 @@ fn bonus_of(
         atk += g * st.hero_damage_taken as i64;
         hp += 2 * g * st.hero_damage_taken as i64;
     }
+    // Ancestral Automaton: +3/+2 for each other Automaton summoned this game (its own summon,
+    // counter = 1, excluded).
+    if normal == crate::cardid!("BG_TTN_401") {
+        let n = (st.automatons_summoned as i64 - i64::from(m.counter.clamp(0, 1))).max(0);
+        atk += 3 * g * n;
+        hp += 2 * g * n;
+    }
     if normal == crate::cardid!("BG36_372") && health <= 15 {
         atk += 30 * g;
         hp += 30 * g;
