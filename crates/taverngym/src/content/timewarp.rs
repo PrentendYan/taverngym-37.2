@@ -27,6 +27,17 @@ fn is_power(d: &CardDef) -> bool {
         || (d.kind == CardKind::TavernSpell && d.text.contains("your second Hero Power"))
 }
 
+/// The normal Tavern's type rule for a Timewarp minion (as the pool universe in `Game::new`):
+/// a minion with types needs one of them in the lobby; a typeless or all-type (Amalgam) minion is
+/// always available, like a trinket without a type (user, 11-23). Independent of `tw_types`,
+/// which is the offer's "player is in the type" tag and is empty for some typed cards.
+pub fn type_in_lobby(d: &CardDef, lobby: Races) -> bool {
+    d.kind != CardKind::Minion
+        || d.races.is_none()
+        || d.races == Races::ALL
+        || d.races.intersects(lobby)
+}
+
 /// Card-specific offer conditions (Developer Insight).
 /// Not implemented on purpose: "Jungle King / Tamuzo only if you summoned a minion in the previous
 /// combat" -- they follow the Beast type rule alone.
@@ -142,6 +153,7 @@ fn eligible(c: &mut Ctx, side: Side, major: bool) -> (Vec<&'static CardDef>, Rac
             // One and the same type must be in the lobby and one the player is in.
             d.tw_types.is_none() || d.tw_types.intersects(Races(lobby.0 & in_types.0))
         })
+        .filter(|d| type_in_lobby(d, lobby))
         .filter(|d| warband >= d.tw_min_minions as usize)
         .filter(|d| {
             if !is_power(d) {

@@ -597,3 +597,176 @@ fn improving_cards_show_their_current_numbers() {
     g.with_recruit(0, |c| c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn"));
     assert_eq!(g.players[0].board[0].counter, 1);
 }
+
+/// The 108 minions of the official 37.2 removed list
+/// (https://hearthstone.blizzard.com/en-us/news/24316976) are out of the Tavern pool, every
+/// form of them (Dark Paradox has five). Conveyor Construct is not on the list (it came back in
+/// 36.6.3) and stays in, for Mech lobbies.
+#[test]
+fn the_official_37_2_removed_minions_are_out_and_conveyor_construct_stays() {
+    const REMOVED: [&str; 108] = [
+        "Air Baller",
+        "Auto Accelerator",
+        "Auto Reveille",
+        "Azsharan Cutlassier",
+        "Barrier Banshee",
+        "Bile Spitter",
+        "Blue Volumizer",
+        "Bramble Tunneler",
+        "Bronze Timewalker",
+        "Bronze Warden",
+        "Buzzing Vermin",
+        "Cadaver Caretaker",
+        "Cage Gnawer",
+        "Cataclysmic Harbinger",
+        "Charging Czarina",
+        "Clever Castaway",
+        "Crater Miner",
+        "Crimson Vindicator",
+        "Dark Paradox",
+        "Dark Puppeteer",
+        "De-volition-ist",
+        "Dead Bellringer",
+        "Deathstrider",
+        "Deft Deserter",
+        "Devout Hellcaller",
+        "Drone Duplicator",
+        "Drustfallen Butcher",
+        "Elemental of Surprise",
+        "Elite Navigator",
+        "Enterprising Escapee",
+        "Eredar Escapist",
+        "Eternal Knight",
+        "Eternal Summoner",
+        "Eternal Tycoon",
+        "Expert Aviator",
+        "Faceless Converter",
+        "Falling Sky Golem",
+        "Felboar",
+        "Fetid Corroder",
+        "Firelands Fugitive",
+        "Flittering Bat",
+        "Forest Rover",
+        "Friendly Geist",
+        "Fruit Vendor",
+        "Gearfin",
+        "Gem Rat",
+        "Glambot",
+        "Glim Guardian",
+        "Greedy Conniver",
+        "Green Volumizer",
+        "Heroic Broodmother",
+        "Hired Mount",
+        "Hoarding Hyena",
+        "Holy Vanguard",
+        "Hopebringer",
+        "Hot-Air Surveyor",
+        "Humon'gozz",
+        "Ichoron the Protector",
+        "Insatiable Ur'zul",
+        "Kelp Keeper",
+        "Leyline Surfacer",
+        "Lichling Hoarder",
+        "Living Prison",
+        "Lurking Lionfish",
+        "Magicfin Mycologist",
+        "Maritime Extortionist",
+        "Mind Muck",
+        "Mysterious K'Thir",
+        "N'raqi Frostcaller",
+        "N'raqi Sapper",
+        "Nadina the Red",
+        "Nightmare Corroder",
+        "Nightmare Par-tea Guest",
+        "Parasitic Fleshling",
+        "Prodigious Tusker",
+        "Ravaging Scorpid",
+        "Red Volumizer",
+        "Refreshing Anomaly",
+        "Relentless Deflector",
+        "Resourceful Robot",
+        "Roaring Recruiter",
+        "Sacrificial Wrathguard",
+        "Sewer Escapee",
+        "Ship Master Eudora",
+        "Silent Deliverer",
+        "Sky-hatch Runaway",
+        "Sly Infiltrator",
+        "Snare Trapper",
+        "Snarky Shark",
+        "Snazzy Phantom",
+        "Soulkeeping Jailer",
+        "Southsea Busker",
+        "Spark Snapper",
+        "Suspicious Prisonguard",
+        "Tasty Lobster",
+        "Thorned Trailblazer",
+        "Trench Fighter",
+        "Turbo Hogrider",
+        "Turquoise Skitterer",
+        "Twilight Tidehunter",
+        "Tyrael",
+        "Ultraviolet Ascendant",
+        "Unwilling Slacker",
+        "Utility Drone",
+        "Veteran Brigand",
+        "Vicious Mindslasher",
+        "Victorious Geomant",
+        "Wolf Pup",
+    ];
+    let d = db();
+    for name in REMOVED {
+        let forms: Vec<_> = d.iter().filter(|c| c.name == name && c.normal.is_none()).collect();
+        assert!(!forms.is_empty(), "{name}: no such card");
+        for c in forms {
+            assert!(!c.pools.minion, "{} {name} is still in the pool", c.id);
+        }
+    }
+    assert!(d.get(cid("BG34_171")).pools.minion, "Conveyor Construct");
+}
+
+/// Timewarp offers, Discovers and random gets follow the normal Tavern's type rule: a typed
+/// minion only in a lobby with its type (Timewarped Goldrinn, a Beast with no offer tag, was
+/// offered in Beast-less lobbies); typeless and all-type cards stay available.
+#[test]
+fn timewarp_cards_of_a_type_not_in_the_lobby_are_never_generated() {
+    use taverngym::content::timewarp;
+    let d = db();
+    let lobby = Races::DEMON
+        .union(Races::MECH)
+        .union(Races::MURLOC)
+        .union(Races::UNDEAD)
+        .union(Races::NAGA);
+    let ok = |card: CardId| timewarp::type_in_lobby(d.get(d.normal_of(card)), lobby);
+    assert!(!timewarp::type_in_lobby(d.get(cid("BG34_Giant_362")), lobby), "Goldrinn");
+    let (mut neutral, mut all_type) = (false, false);
+    for seed in 0..40 {
+        let mut g = game(seed);
+        g.lobby_races = lobby;
+        // Typeless minions: no type to be "in", so only untagged cards pass the offer tag rule.
+        set_board(&mut g, 0, &["PREVIEW_037", "PREVIEW_037", "PREVIEW_037"]);
+        for major in [false, true] {
+            let offer = g.with_recruit(0, |c| timewarp::offer(c, 0, major));
+            for (item, _) in &offer {
+                let def = d.get(item.card());
+                assert!(ok(item.card()), "{} offered without {:?} in the lobby", def.name, def.races);
+                neutral |= def.kind != taverngym::cards::CardKind::Minion || def.races.is_none();
+                all_type |= def.races == Races::ALL;
+            }
+            for cost in 1..=2 {
+                let found = g.with_recruit(0, |c| timewarp::discover_cards(c, 0, major, cost, 3, false));
+                for card in found {
+                    assert!(ok(card), "{} Discovered", d.get(card).name);
+                }
+            }
+        }
+        // Timewarped Scroll becomes a random 2-Chronum Minor Timewarp card of this lobby.
+        g.players[0].hand.clear();
+        give(&mut g, 0, "BG34_Treasure_610");
+        for h in &g.players[0].hand {
+            assert!(ok(h.item.card()), "Scroll became {}", d.get(h.item.card()).name);
+        }
+    }
+    assert!(neutral, "typeless cards are still offered");
+    assert!(all_type, "all-type cards are still offered");
+}
