@@ -325,8 +325,10 @@ pub fn live_text(c: &Ctx, sh: &Shown) -> Option<(String, String)> {
     if let Some(t) = named_text(c, sh) {
         return Some(t);
     }
-    let f = script(sh.card).and_then(|s| s.shown)?;
-    let vals = f(c, sh);
+    let vals = match script(sh.card).and_then(|s| s.shown) {
+        Some(f) => f(c, sh),
+        None => mission_left(sh)?,
+    };
     let printed = text_numbers(&d.text);
     if vals.len() != printed.len() || vals == printed {
         return None;
@@ -337,6 +339,19 @@ pub fn live_text(c: &Ctx, sh: &Shown) -> Option<(String, String)> {
         d.text_zh.clone()
     };
     Some((with_numbers(&d.text, &vals), zh))
+}
+
+/// A Mission whose text ends "(N left!)" and whose script has no `shown` hook: the printed
+/// numbers with the last one counting down from the goal (progress = the minion's counter).
+fn mission_left(sh: &Shown) -> Option<Vec<i32>> {
+    let goal = crate::content::preview::mission_goal(sh.card)?;
+    let d = db().get(sh.card);
+    if !d.text.trim_end().ends_with("left!)") {
+        return None;
+    }
+    let mut vals = text_numbers(&d.text);
+    *vals.last_mut()? = (goal - sh.counter()).max(0);
+    Some(vals)
 }
 
 fn shown_minion<'a>(side: usize, m: &'a Minion) -> Shown<'a> {
