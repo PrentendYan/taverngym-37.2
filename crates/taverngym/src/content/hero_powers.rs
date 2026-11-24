@@ -60,9 +60,10 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     // (Also when it comes back after a swap had ended an earlier one.)
                     let slot = slot_of(c, me.side, me.card);
                     c.set_card_data(me.side, me.card, slot as i32 + 1);
-                    // Got on Turn 1 after the turn had started (Finley's Discover): the
-                    // first choice is not lost. Later in the game it starts next turn.
-                    if c.g.turn == 1 && !c.combat {
+                    // Got during a Recruit phase (Finley's Discover, a Hero Power swap, a second
+                    // Hero Power): one choice at once, then every turn start (user, 11-24).
+                    // Picked with the hero before Turn 1, the turn start offers it.
+                    if c.g.turn >= 1 && !c.combat {
                         super::power_of_the_storm(c, me.side);
                     }
                 }),

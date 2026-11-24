@@ -10315,14 +10315,16 @@ fn power_of_the_storm_belongs_to_whoever_holds_it() {
         Some(Pending::HeroPowerChoice { options, slot }) => Some((options.len(), *slot)),
         _ => None,
     };
-    // As a second Hero Power (Reinvigorating Light), got on Turn 3: nothing this turn, then
-    // a choice for that slot at every turn start.
+    // As a second Hero Power (Reinvigorating Light), got on Turn 3: one choice at once (user,
+    // 11-24), then a choice for that slot at every turn start.
     let mut g = game(9601);
     end_turn_all(&mut g);
     end_turn_all(&mut g);
     assert_eq!(g.turn, 3);
     g.set_hero_power(0, 1, storm);
-    assert_eq!(offer(&g), None, "it starts with the next turn");
+    assert_eq!(offer(&g), Some((2, 1)), "a choice at once");
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert_eq!(offer(&g), None, "once a turn");
     for turn in 4..=6 {
         end_turn_all(&mut g);
         assert_eq!(g.turn, turn);
@@ -10346,6 +10348,41 @@ fn power_of_the_storm_belongs_to_whoever_holds_it() {
     assert_eq!(offer(&g), None, "once a turn");
     end_turn_all(&mut g);
     assert_eq!(offer(&g), Some((2, 0)));
+}
+
+#[test]
+fn power_of_the_storm_discovered_mid_turn_chooses_at_once() {
+    // A Discover of Power of the Storm in the Recruit phase - in the first slot (Sir Finley,
+    // Unmasked Identity, Training Session) or as a second power (Reinvigorating Light, Cosmic
+    // Reward) - gives one choice that turn, then one every turn start.
+    let storm = cid("BG20_HERO_202p");
+    for slot in [0u8, 1] {
+        let mut g = game(9611 + u64::from(slot));
+        end_turn_all(&mut g);
+        end_turn_all(&mut g);
+        assert_eq!(g.turn, 3);
+        g.players[0].pending.clear();
+        g.players[0].pending.push(Pending::HeroPowerChoice {
+            options: vec![storm, cid("TB_BaconShop_HP_010")],
+            slot,
+        });
+        g.apply(0, Action::Choose(0)).unwrap();
+        assert_eq!(g.players[0].powers[slot as usize].card, storm);
+        let Some(Pending::HeroPowerChoice { options, slot: s }) = g.players[0].pending.last().cloned()
+        else {
+            panic!("slot {slot}: the Storm offers at once")
+        };
+        assert_eq!((options.len(), s), (2, slot));
+        assert!(!options.contains(&storm));
+        g.apply(0, Action::Choose(1)).unwrap();
+        assert_eq!(g.players[0].powers[slot as usize].card, options[1]);
+        assert!(g.players[0].pending.is_empty(), "slot {slot}: once a turn");
+        end_turn_all(&mut g);
+        assert!(
+            matches!(g.players[0].pending.last(), Some(Pending::HeroPowerChoice { slot: s, .. }) if *s == slot),
+            "slot {slot}: again at the next turn start"
+        );
+    }
 }
 
 #[test]
