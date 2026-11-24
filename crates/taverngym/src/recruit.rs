@@ -37,7 +37,7 @@ impl Ctx<'_> {
     /// "The Tavern always ..." effects, kept at once whenever a card is missing (bought, taken,
     /// sold off the Tavern...), not only at the next Refresh. Called at the end of every recruit
     /// context (a frozen Tavern keeps its cards; only missing ones are added).
-    /// - Timewarped Lubber: 1 extra Tavern spell per Lubber (golden too) -- the spells it added
+    /// - Timewarped Lubber: 1 (golden: 2) extra Tavern spell(s) per Lubber -- the spells it added
     ///   (`ShopSlot::always_spell`) are topped up to that number.
     /// - Glowing Gauntlet, "The Tavern always has 7 cards": a spell when the Tavern has none,
     ///   else a minion.
@@ -54,7 +54,8 @@ impl Ctx<'_> {
         let want_spells = self.boards[side]
             .iter()
             .filter(|m| db().normal_of(m.card) == lubber)
-            .count();
+            .map(|m| if m.golden { 2 } else { 1 })
+            .sum::<usize>();
         while self.g.players[p]
             .shop
             .iter()

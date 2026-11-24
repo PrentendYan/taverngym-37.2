@@ -48,25 +48,28 @@ fn buying_lubbers_extra_spell_replaces_it_at_once() {
 }
 
 #[test]
-fn golden_lubber_also_offers_one_extra_spell() {
-    // Golden text: "The Tavern always offers 1 extra Tavern spell" (only the buff doubles).
+fn golden_lubber_keeps_two_extra_spells() {
     let mut g = lubber_game(&[LUBBER_G]);
-    assert_eq!(extras(&g), 1);
+    assert_eq!(extras(&g), 2);
     let slot = extra_slot(&g);
     g.apply(0, Action::Buy(slot)).unwrap();
-    assert_eq!(extras(&g), 1);
+    assert_eq!(extras(&g), 2);
+    let slot = extra_slot(&g);
+    g.apply(0, Action::Buy(slot)).unwrap();
+    assert_eq!(extras(&g), 2);
 }
 
 #[test]
-fn two_lubbers_keep_two_extra_spells() {
+fn lubbers_stack_one_plus_two() {
+    // A normal (1) and a golden (2) Lubber: 3 extra spells.
     let mut g = lubber_game(&[LUBBER, LUBBER_G]);
-    assert_eq!(extras(&g), 2);
+    assert_eq!(extras(&g), 3);
     let slot = extra_slot(&g);
     g.apply(0, Action::Buy(slot)).unwrap();
-    assert_eq!(extras(&g), 2);
+    assert_eq!(extras(&g), 3);
     let slot = extra_slot(&g);
     g.apply(0, Action::Buy(slot)).unwrap();
-    assert_eq!(extras(&g), 2);
+    assert_eq!(extras(&g), 3);
 }
 
 #[test]

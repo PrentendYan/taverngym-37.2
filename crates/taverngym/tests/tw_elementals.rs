@@ -103,7 +103,7 @@ fn lubber_offers_extra_tavern_spells() {
             .filter(|s| s.item.as_minion().is_none())
             .count()
     };
-    for (id, extra) in [(LUBBER, 1), ("BG34_Giant_066_G", 1)] {
+    for (id, extra) in [(LUBBER, 1), ("BG34_Giant_066_G", 2)] {
         let mut g = game(1);
         g.players[0].gold = 10;
         g.apply(0, Action::Refresh).unwrap();

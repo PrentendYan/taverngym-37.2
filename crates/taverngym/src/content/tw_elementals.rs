@@ -157,15 +157,17 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Lubber: the Tavern always offers 1 extra Tavern spell (the golden text says
-        // 1 too). Each Refresh adds one per Lubber; "always" = when it is bought or otherwise gone
-        // it is replaced at once (`Ctx::keep_tavern_full`, end of every recruit context).
+        // Timewarped Lubber: the Tavern always offers 1 (golden: 2) extra Tavern spell(s). Each
+        // Refresh adds them; "always" = when one is bought or otherwise gone it is replaced at once
+        // (`Ctx::keep_tavern_full`, end of every recruit context).
         // "Your Tavern spells give an extra +2/+2 (+4/+4)" is a board aura: `Ctx::spell_extra`.
         (
             "BG34_Giant_066",
             Script {
                 on_fill_shop: Some(|c, me| {
-                    add_shop_spell(c, me.side, true);
+                    for _ in 0..me.g() {
+                        add_shop_spell(c, me.side, true);
+                    }
                 }),
                 ..E
             },
