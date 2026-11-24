@@ -592,26 +592,22 @@ pub fn hero_power_pool(g: &Game) -> Vec<CardId> {
     v
 }
 
-/// Hero Powers that no random or Discovered Hero Power gives (Sir Finley, Power of the Storm,
-/// King of Duality, Unmasked Identity, Training Session, Reinvigorating Light, Cosmic Reward), on
-/// top of the official exclusions in `RulesConfig::hero_power_discover_excluded`. User rules
-/// (11-23): Marin's power, the powers that give you a minion of their hero, every power that
-/// cannot be used on the turn it is gained (it pays off on a later turn, needs progress over
-/// several turns, skips turns or costs more than a turn's Gold), quest-like powers never come
-/// out of them (Lord Barov may: user rule 11-24). Powers that unlock on a later Turn are left out until then
-/// (`hero_power_unlock_turn`). "Power of X" cards name their power and are not limited.
-pub const HERO_POWER_GENERATION_BANS: &[&str] = &[
-    // Marin and the powers that give a minion of their hero.
+/// Which effect makes a Hero Power offer: the generation bans depend on it (user rules 11-24).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HpSource {
+    /// Sir Finley's start-of-game Discover: no generation bans at all.
+    Finley,
+    /// King of Duality (Genn Greymane, Turn 4): `HERO_POWER_BANS_UNLESS_FINLEY` only.
+    KingOfDuality,
+    /// Every other source (Power of the Storm, Unmasked Identity, Training Session,
+    /// Reinvigorating Light, Cosmic Reward, Timewarped Student...): both ban lists.
+    Other,
+}
+
+/// Hero Powers only Sir Finley and King of Duality may offer (user rules 11-24): Marin and the
+/// powers that pay off on a fixed later turn or every few turns.
+pub const HERO_POWER_BANS_UNLESS_FINLEY_OR_DUALITY: &[&str] = &[
     "BG30_HERO_304p",      // 经理马林 神奇宝藏: Lesser Trinket on Turn 5
-    "TB_BaconShop_HP_105", // 恩佐斯 恩佐斯的化身: start the game with a 2/2 Fish
-    "BG21_HERO_030p",      // 斯尼德 驾驶伐木机: start the game with a 2/1 Shredder
-    "TB_BaconShop_HP_033", // 馆长 馆长奇珍: start the game with a 2/2 Amalgam
-    "BG31_HERO_801p",      // 吉姆·雷诺 升空: start the game with a 2/2 Battlecruiser
-    "BG31_HERO_811p",      // 刀锋女王凯瑞甘 孵化池: costs 6, a 2/2 Larva
-    "BG31_HERO_802p",      // 阿塔尼斯 折跃门: a Protoss minion after 14 cards
-    "BG27_HERO_801p2",     // 风暴之王托里姆 挑选勇士: a Tier 7 minion after 60 Gold
-    "BG36_HERO_101p",      // 特莱斯塔斯 虚空能量: a Tier 5 minion unlocking on Turn 7
-    // Pays off on a fixed later turn or every few turns.
     "BG32_HERO_002p",      // 扣子 藏品增生: Greater Trinket on Turn 8
     "BG34_HERO_004p",      // 米罗克 扭曲的时光流汇: Minor Timewarp on Turn 5
     "BG34_HERO_000p",      // 无限巨龙姆诺兹多 平行时间线: Major Timewarp on Turn 8
@@ -620,15 +616,31 @@ pub const HERO_POWER_GENERATION_BANS: &[&str] = &[
     "BG36_HERO_105p",      // 梦魇之王萨维斯 感受毁灭: a Dark Gift minion every 4 turns
     "BG26_HERO_104p",      // 摇滚教父沃恩 蓄势和声: a copy every 3 turns
     "BG20_HERO_283p",      // 狂风之翼 杜加尔的狮鹫: a flightpath completes turns later
+];
+
+/// Hero Powers only Sir Finley may offer (user rules 11-24); King of Duality and every other
+/// source never do. Chef Cookie and Lord Barov may come out of every source (user rules 11-24).
+/// On top of the official exclusions in `RulesConfig::hero_power_discover_excluded`, which hold
+/// for every source. Powers that unlock on a later Turn are left out until then
+/// (`hero_power_unlock_turn`). "Power of X" cards name their power and are not limited.
+pub const HERO_POWER_BANS_UNLESS_FINLEY: &[&str] = &[
+    // Start the game with a minion (or a minion of their hero).
+    "TB_BaconShop_HP_105", // 恩佐斯 恩佐斯的化身: start the game with a 2/2 Fish
+    "BG21_HERO_030p",      // 斯尼德 驾驶伐木机: start the game with a 2/1 Shredder
+    "TB_BaconShop_HP_033", // 馆长 馆长奇珍: start the game with a 2/2 Amalgam
+    "BG31_HERO_801p",      // 吉姆·雷诺 升空: start the game with a 2/2 Battlecruiser
+    "BG31_HERO_811p",      // 刀锋女王凯瑞甘 孵化池: costs 6, a 2/2 Larva
+    "BG31_HERO_802p",      // 阿塔尼斯 折跃门: a Protoss minion after 14 cards
+    "BG27_HERO_801p2",     // 风暴之王托里姆 挑选勇士: a Tier 7 minion after 60 Gold
+    "BG36_HERO_101p",      // 特莱斯塔斯 虚空能量: a Tier 5 minion unlocking on Turn 7
     // Progress over several turns (one use a turn).
     "TB_BaconShop_HP_074", // 尤朵拉船长 埋藏的宝藏: 4 Digs
-    "BG21_HERO_020p",      // 厨师曲奇 搅动汤锅: 3 minions in the pot
     // Skips turns.
     "TB_BaconShop_HP_044", // 挂机的阿凯 挂机成瘾: skip your first two turns
     "BG22_HERO_201p",      // 费林大使 远行计划: skip your first turn
     "PREVIEW_301p",        // 伊特努丝 永恒黎明: skip your first turn
     // Costs more than a turn's Gold.
-    "BG23_HERO_305p",      // 劫匪之王托瓦格尔 完美犯罪: costs 11
+    "BG23_HERO_305p", // 劫匪之王托瓦格尔 完美犯罪: costs 11
     // Quest-like: a long count, then the payoff.
     "BG24_HERO_100p",      // 德纳修斯大帝 悬案疑云: choose a Quest
     "TB_BaconShop_HP_065", // 阿兰娜 恶魔猎手训练: after 14 attacks
@@ -639,6 +651,19 @@ pub const HERO_POWER_GENERATION_BANS: &[&str] = &[
     "TB_BaconShop_HP_048", // 恐龙大师布莱恩 战斗印记: after 4 Battlecry minions
     "BG22_HERO_200p",      // 伊妮·积雷 敲打机械: after 9 friendly minions die
 ];
+
+/// The generation bans for an offer from `src` (the official exclusions come on top).
+pub fn hero_power_generation_bans(src: HpSource) -> impl Iterator<Item = &'static str> {
+    let (unless_finley, unless_duality): (&[&str], &[&str]) = match src {
+        HpSource::Finley => (&[], &[]),
+        HpSource::KingOfDuality => (HERO_POWER_BANS_UNLESS_FINLEY, &[]),
+        HpSource::Other => (
+            HERO_POWER_BANS_UNLESS_FINLEY,
+            HERO_POWER_BANS_UNLESS_FINLEY_OR_DUALITY,
+        ),
+    };
+    unless_finley.iter().chain(unless_duality).copied()
+}
 
 /// The first Turn a Hero Power can be used ("(Unlocks on Turn N.)", Shudderwock on Turn 3); 0
 /// for none.
@@ -741,6 +766,17 @@ pub fn hero_power_unlock_tier(hp: CardId) -> u8 {
 pub fn hero_power_in_time(hp: CardId, turn: u32) -> bool {
     let l = hp_limits(hp);
     !(l.start_only && turn >= 1) && !(l.on_turn > 0 && turn >= l.on_turn)
+}
+
+/// `hero_power_in_time` for an offer from `src`. Sir Finley's Discover is the start of the game
+/// (it runs on the hero pick or on Turn 1): his offer keeps the start-of-game powers (skip-turn,
+/// start-with-a-minion, Denathrius's Quest), only the "On Turn N" limit applies (user rules 11-24).
+pub fn hero_power_in_time_for(hp: CardId, turn: u32, src: HpSource) -> bool {
+    if src == HpSource::Finley {
+        let l = hp_limits(hp);
+        return !(l.on_turn > 0 && turn >= l.on_turn);
+    }
+    hero_power_in_time(hp, turn)
 }
 
 /// Extra availability rules for hero powers (unlocks, once per game...).

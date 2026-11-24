@@ -6166,8 +6166,10 @@ fn discover_hero_power_waits_for_unlock_turns() {
 
 #[test]
 fn generated_hero_powers_never_include_banned_ones() {
-    use taverngym::content::HERO_POWER_GENERATION_BANS;
-    let mut banned: Vec<CardId> = HERO_POWER_GENERATION_BANS.iter().map(|id| cid(id)).collect();
+    // Plain Discovers and Power of the Storm: every generation ban applies (Sir Finley and
+    // King of Duality are covered in tests/hero_power_bans.rs).
+    use taverngym::content::{HpSource, hero_power_generation_bans};
+    let mut banned: Vec<CardId> = hero_power_generation_bans(HpSource::Other).map(cid).collect();
     banned.extend(
         ["TB_BaconShop_HP_001", "BG21_HERO_000p", "TB_BaconShop_HP_056"].map(cid),
     );
@@ -6187,11 +6189,7 @@ fn generated_hero_powers_never_include_banned_ones() {
             }
             seen.extend(o);
         }
-        // Sir Finley at the start of the game, and a Power of the Storm offer on Turn 2.
-        let mut g = game(21_000 + seed);
-        g.lobby_races = no_aberrations();
-        g.turn = 0;
-        g.set_hero_power(0, 0, cid("TB_BaconShop_HP_057"));
+        // A Power of the Storm offer on Turn 2.
         let mut n = game(22_000 + seed);
         n.lobby_races = no_aberrations();
         n.turn = 2;
@@ -6199,14 +6197,11 @@ fn generated_hero_powers_never_include_banned_ones() {
         let mut out = taverngym::content::nguyen_excluded(2);
         out.push(cid("BG20_HERO_202p"));
         n.with_recruit(0, |c| c.offer_hero_powers(0, 2, 0, &out));
-        for (what, g) in [("Finley", &g), ("Nguyen", &n)] {
-            let Some(Pending::HeroPowerChoice { options, .. }) = g.players[0].pending.last()
-            else {
-                panic!("seed {seed}: no {what} Hero Power choice")
-            };
-            for c in options {
-                assert!(!banned.contains(c), "seed {seed} {what}: {}", db().get(*c).id);
-            }
+        let Some(Pending::HeroPowerChoice { options, .. }) = n.players[0].pending.last() else {
+            panic!("seed {seed}: no Nguyen Hero Power choice")
+        };
+        for c in options {
+            assert!(!banned.contains(c), "seed {seed} Nguyen: {}", db().get(*c).id);
         }
     }
     // Ordinary powers still come out, a Turn 3 one once it is unlocked.

@@ -44,7 +44,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             Script {
                 on_attach: Some(|c, me| {
                     let slot = slot_of(c, me.side, me.card);
-                    c.offer_hero_powers(me.side, 3, slot, &[]);
+                    c.offer_hero_powers_from(me.side, 3, slot, &[], super::HpSource::Finley);
                 }),
                 flags: flag::PASSIVE,
                 ..E
@@ -80,8 +80,10 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         let open = |c: &Ctx| c.player_ref(me.side).map_or(0, |p| p.pending.len());
                         let before = open(c);
                         let slot = slot_of(c, me.side, me.card);
-                        let first = c.offer_hero_powers(me.side, 3, slot, &[]);
-                        c.offer_hero_powers(me.side, 3, crate::actions::N_POWERS - 1, &first);
+                        let src = super::HpSource::KingOfDuality;
+                        let first = c.offer_hero_powers_from(me.side, 3, slot, &[], src);
+                        let last = crate::actions::N_POWERS - 1;
+                        c.offer_hero_powers_from(me.side, 3, last, &first, src);
                         // Each pick of these acts on this turn's start (`Game::choose`).
                         let n = open(c).saturating_sub(before);
                         if n > 0 {

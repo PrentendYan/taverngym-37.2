@@ -2953,13 +2953,27 @@ impl<'g> Ctx<'g> {
         slot: usize,
         exclude: &[CardId],
     ) -> Vec<CardId> {
+        self.offer_hero_powers_from(side, n, slot, exclude, crate::content::HpSource::Other)
+    }
+
+    /// `offer_hero_powers` for an offer made by `src`: the generation bans and the start-of-game
+    /// timing depend on the source (`content::hero_power_generation_bans`, user rules 11-24).
+    pub fn offer_hero_powers_from(
+        &mut self,
+        side: Side,
+        n: usize,
+        slot: usize,
+        exclude: &[CardId],
+        src: crate::content::HpSource,
+    ) -> Vec<CardId> {
         let Some(p) = self.owner[side] else {
             return vec![];
         };
         let owned: Vec<CardId> = self.g.players[p].power_cards().collect();
         let content = self.g.cfg.content;
-        // The configured exclusions, `HERO_POWER_GENERATION_BANS` and powers still locked behind a
-        // Tier or a Turn are not offered; neither are powers whose moment has passed (`hero_power_in_time`).
+        // The configured exclusions, the generation bans of `src` and powers still locked behind a
+        // Tier or a Turn are not offered; neither are powers whose moment has passed
+        // (`hero_power_in_time_for`).
         let tier = self.g.players[p].tier;
         let turn = self.g.turn;
         let banned: Vec<CardId> = self
@@ -2968,15 +2982,15 @@ impl<'g> Ctx<'g> {
             .hero_power_discover_excluded
             .iter()
             .map(String::as_str)
-            .chain(crate::content::HERO_POWER_GENERATION_BANS.iter().copied())
             .filter_map(|id| db().find(id))
+            .chain(crate::content::hero_power_generation_bans(src).filter_map(|id| db().find(id)))
             .collect();
         let cands: Vec<CardId> = crate::content::hero_power_pool(self.g)
             .into_iter()
             .filter(|c| !owned.contains(c) && !exclude.contains(c) && !banned.contains(c))
             .filter(|c| crate::content::hero_power_unlock_tier(*c) <= tier)
             .filter(|c| crate::content::hero_power_unlock_turn(*c) <= turn)
-            .filter(|c| crate::content::hero_power_in_time(*c, turn))
+            .filter(|c| crate::content::hero_power_in_time_for(*c, turn, src))
             .filter(|c| script(*c).is_some() || content == crate::config::ContentMode::AllVanilla)
             .collect();
         let picks = self.g.rng.sample_indices(cands.len(), n);
