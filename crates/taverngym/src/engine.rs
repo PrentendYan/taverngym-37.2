@@ -559,6 +559,9 @@ pub struct Ctx<'g> {
     physical_spell_uses: Vec<(EntityId, EntityId, bool)>,
     /// A spell is resolving (casts started inside it are effect casts).
     pub in_cast: bool,
+    /// The effect of a spell cast from hand is resolving (not an effect cast nested in it):
+    /// Squirky's per-card extra (`PlayerStats::spell_card_extra`) counts in `spell_extra`.
+    pub hand_spell_fx: bool,
     /// Which half of a cast / of playing a minion is being announced: 1 = "whenever you cast /
     /// play" (before the spell's effect / the Battlecry), 2 = "after you..."; 0 = no split (every
     /// listener hears the event). See `content::acts_whenever`.
@@ -679,6 +682,7 @@ impl<'g> Ctx<'g> {
             timewarp_purchase: [false; 2],
             physical_spell_uses: Vec::new(),
             in_cast: false,
+            hand_spell_fx: false,
             spell_phase: 0,
             play_phase: 0,
             cast_by_you: false,
@@ -3947,26 +3951,18 @@ impl<'g> Ctx<'g> {
     // ------------------------------------------------------------------ spells
 
     pub fn spell_buff(&mut self, me: Me, target: EntityId, atk: i32, hp: i32) {
-        let (mut ea, mut eh) = if crate::content::is_tavern_spell_instance(me.card, me.data) {
+        let (ea, eh) = if crate::content::is_tavern_spell_instance(me.card, me.data) {
             self.spell_extra(me.side)
         } else {
             (0, 0)
         };
-        // Squirky: the chosen hand card gives extra stats when it is cast from hand.
-        if self.cast_from_hand
-            && self.cast_hid != 0
-            && let Some(p) = self.player_ref(me.side)
-        {
-            for x in p.stats.spell_card_extra.iter().filter(|x| x.0 == self.cast_hid) {
-                ea = ea.saturating_add(x.1);
-                eh = eh.saturating_add(x.2);
-            }
-        }
         self.buff(target, atk.saturating_add(ea), hp.saturating_add(eh));
     }
 
     /// "Your Tavern spells give an extra +a/+h": this-game bonuses plus board auras
-    /// (Humon'gozz, Enchanted Sentinel incl. magnetized).
+    /// (Humon'gozz, Enchanted Sentinel incl. magnetized), plus Squirky's extra on the hand card
+    /// whose effect is resolving: every Tavern spell reads its stats bonus here (directly or via
+    /// `spell_buff`), so the extra reaches all of them, e.g. Goldrinn's Blessing's Beast bonus.
     pub fn spell_extra(&self, side: Side) -> (i32, i32) {
         let (mut a, mut h) = self
             .player_ref(side)
@@ -4040,6 +4036,18 @@ impl<'g> Ctx<'g> {
                     a = a.saturating_add(k);
                     h = h.saturating_add(2 * k);
                 }
+            }
+        }
+        // Squirky: the chosen hand card gives an extra +3/+3 (golden +6/+6) when it is cast
+        // from hand -- only the spell's own effect, not a cast nested in it or a listener.
+        if self.hand_spell_fx
+            && self.cast_hid != 0
+            && self.src == self.cast_card
+            && let Some(p) = self.player_ref(side)
+        {
+            for x in p.stats.spell_card_extra.iter().filter(|x| x.0 == self.cast_hid) {
+                a = a.saturating_add(x.1);
+                h = h.saturating_add(x.2);
             }
         }
         (a, h)
@@ -4147,7 +4155,9 @@ impl<'g> Ctx<'g> {
                 data,
             };
             let prev_src = self.src.replace(me.card);
+            let prev_fx = std::mem::replace(&mut self.hand_spell_fx, hand);
             fx(self, me, target);
+            self.hand_spell_fx = prev_fx;
             self.src = prev_src;
         }
         if counts {

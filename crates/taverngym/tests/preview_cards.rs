@@ -365,6 +365,67 @@ fn squirky_makes_one_spell_card_give_more() {
     assert_eq!(stats(&g, 0)[1], (7 + 3, 7 + 3));
 }
 
+/// Squirky (golden or not) on the board, Activate it on the only hand card.
+fn squirky_on(g: &mut Game, golden: bool, rest: &[&str], spell: &str) {
+    let sq = if golden { "PREVIEW_052_G" } else { "PREVIEW_052" };
+    let mut ids = vec![sq];
+    ids.extend_from_slice(rest);
+    set_board(g, 0, &ids);
+    give(g, 0, spell);
+    g.apply(0, Action::Activate(0)).unwrap();
+    g.apply(0, Action::Choose(0)).unwrap();
+}
+
+#[test]
+fn squirky_extra_reaches_goldrinns_blessing() {
+    // Goldrinn's Blessing gives its Beast bonus through the "this game" Beast stats, not
+    // `spell_buff`: the Squirky extra used to be lost there.
+    let mut g = game(25);
+    squirky_on(&mut g, false, &["PREVIEW_066", SKELETON], "PREVIEW_069");
+    play_last(&mut g, 0);
+    assert_eq!(stats(&g, 0)[1..], [(1 + 1 + 3, 1 + 1 + 3), (1, 1)]);
+    let st = &g.players[0].stats;
+    assert_eq!((st.beast_atk, st.beast_hp), (4, 4));
+    // A Beast made later has it too; another Blessing is not improved.
+    assert_eq!(minion(&mut g, 0, "PREVIEW_066").atk, 5);
+    give(&mut g, 0, "PREVIEW_069");
+    play_last(&mut g, 0);
+    assert_eq!(stats(&g, 0)[1], (6, 6));
+}
+
+#[test]
+fn golden_squirky_doubles_the_extra_on_goldrinns_blessing() {
+    let mut g = game(26);
+    squirky_on(&mut g, true, &["PREVIEW_066"], "PREVIEW_069");
+    play_last(&mut g, 0);
+    assert_eq!(stats(&g, 0)[1], (1 + 1 + 6, 1 + 1 + 6));
+}
+
+#[test]
+fn squirky_extra_reaches_every_beast_natural_blessing_buffs() {
+    let mut g = game(27);
+    squirky_on(&mut g, false, &["PREVIEW_066", "PREVIEW_066", SKELETON], "BG28_845");
+    cast_on(&mut g, 0, 1);
+    assert_eq!(stats(&g, 0)[1..], [(1 + 2 + 3, 1 + 1 + 3), (6, 5), (1, 1)]);
+}
+
+#[test]
+fn squirky_extra_reaches_eonars_favor_on_a_beast() {
+    let mut g = game(28);
+    squirky_on(&mut g, false, &["PREVIEW_066"], "BG35_912");
+    cast_on(&mut g, 0, 1);
+    let last = *g.players[0].stats.tavern_race.last().unwrap();
+    assert_eq!(last, (Races::BEAST.0, 3 + 3, 3 + 3));
+}
+
+#[test]
+fn squirky_extra_on_a_single_target_spell() {
+    let mut g = game(29);
+    squirky_on(&mut g, false, &[SKELETON], "EBG_Spell_014"); // Pointy Arrow: +4 Attack
+    cast_on(&mut g, 0, 1);
+    assert_eq!(stats(&g, 0)[1], (1 + 4 + 3, 1 + 3));
+}
+
 // ------------------------------------------------------------------ Growing Ooze
 
 const OOZE: &str = "PREVIEW_078";

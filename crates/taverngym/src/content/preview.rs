@@ -1050,7 +1050,7 @@ fn new_minions() -> Vec<(&'static str, Script)> {
         ),
         // Squirky: Activate (0): choose a Tavern spell in your hand that gives stats; it gives
         // an extra +3/+3 (any Tavern spell can be chosen; the extra applies to its stat buffs:
-        // `PlayerStats::spell_card_extra`, `Ctx::spell_buff`).
+        // `PlayerStats::spell_card_extra`, read by `Ctx::spell_extra` while it resolves).
         (
             "PREVIEW_052",
             Script {
