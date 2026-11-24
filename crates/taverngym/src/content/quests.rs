@@ -1827,35 +1827,50 @@ fn golden_forge(c: &mut Ctx, side: Side) {
     }
 }
 
-/// Buddies that only work with one hero's Hero Power: generic Buddy sources (Open Auditions,
-/// E.T.C....) never offer them. Getting a hero's own Buddy, or a named one (Finley, Tess...), is
-/// not limited.
-const POWER_BOUND_BUDDIES: [&str; 14] = [
-    "BG20_HERO_283_Buddy",        // Flight Trainer: Galewing's flightpaths
-    "BG20_HERO_301_Buddy",        // Nightmare Ectoplasm: Mutanus's Devour
-    "BG21_HERO_000_Buddy",        // Captain Fairmount: Conviction
-    "BG22_HERO_000_Buddy",        // Crabby: Lock and Load
-    "BG22_HERO_001_Buddy",        // Spirit Raptor: Bru'kan's Elements
-    "BG22_HERO_004_Buddy",        // Varden's Aquarrior: Twice as Nice
-    "BG23_HERO_303_Buddy",        // Watfin: Detective for Hire
-    "TB_BaconShop_HERO_12_Buddy", // Pigeon Lord: the Rat King's type
-    "TB_BaconShop_HERO_21_Buddy", // Street Magician: Better Secrets
-    "TB_BaconShop_HERO_42_Buddy", // Jr. Navigator: Lead Explorer's cost
-    "TB_BaconShop_HERO_58_Buddy", // Nexus Lord: Arcane Alteration
-    "TB_BaconShop_HERO_60_Buddy", // Crimson Hand Centurion: Verdant Spheres
-    "TB_BaconShop_HERO_62_Buddy", // Shadow Warden: Maiev's Imprison
-    "TB_BaconShop_HERO_67_Buddy", // Raging Contender: Trash for Treasure
+/// The client's "Buddy generation" ban pool (Battlegrounds Buddies that cannot be randomly
+/// generated; hearthstone.wiki.gg ban pool as of 27.0.3, 25.6.3 patch notes): generic Buddy
+/// sources (E.T.C.'s Sign a New Artist, Open Auditions...) never offer them. Getting a hero's own
+/// Buddy, or a named one (Finley, Tess...), is not limited.
+const BUDDY_GENERATION_BANS: [&str; 28] = [
+    "TB_BaconShop_HERO_38_Buddy", // Crazy Monkey (King Mukla)
+    "BG20_HERO_283_Buddy",        // Flight Trainer (Galewing)
+    "BG20_HERO_301_Buddy",        // Nightmare Ectoplasm (Mutanus)
+    "TB_BaconShop_HERO_12_Buddy", // Pigeon Lord (The Rat King)
+    "BG21_HERO_020_Buddy",        // Sous Chef (Cookie the Cook)
+    "BG22_HERO_001_Buddy",        // Spirit Raptor (Bru'kan)
+    "TB_BaconShop_HERO_25_Buddy", // Unearthed Underling (Lich Baz'hial)
+    "BG22_HERO_004_Buddy",        // Varden's Aquarrior (Varden Dawngrasp)
+    "BG21_HERO_000_Buddy",        // Captain Fairmount (Cariel Roame)
+    "TB_BaconShop_HERO_60_Buddy", // Crimson Hand Centurion (Kael'thas)
+    "TB_BaconShop_HERO_15_Buddy", // Karl the Lost (George the Fallen)
+    "TB_BaconShop_HERO_62_Buddy", // Shadow Warden (Maiev)
+    "BG23_HERO_303_Buddy",        // Watfin (Murloc Holmes)
+    "BG22_HERO_000_Buddy",        // Crabby (Tavish)
+    "TB_BaconShop_HERO_42_Buddy", // Jr. Navigator (Elise)
+    "BG22_HERO_305_Buddy",        // Many Whelps (Onyxia)
+    "TB_BaconShop_HERO_33_Buddy", // Mishmash (The Curator)
+    "TB_BaconShop_HERO_58_Buddy", // Nexus Lord (Malygos)
+    "TB_BaconShop_HERO_72_Buddy", // Barov's Apprentice (Lord Barov)
+    "TB_BaconShop_HERO_90_Buddy", // Burth (Silas Darkmoon)
+    "BG20_HERO_102_Buddy",        // Dranosh Saurfang (Overlord Saurfang)
+    "TB_BaconShop_HERO_14_Buddy", // Elder Taggawag (Queen Wagtoggle)
+    "BG20_HERO_202_Buddy",        // Lei Flamepaw (Master Nguyen)
+    "BG24_HERO_100_Buddy",        // Shady Aristocrat (Sire Denathrius)
+    "TB_BaconShop_HERO_71_Buddy", // Jandice's Apprentice (Jandice Barov)
+    "TB_BaconShop_HERO_68_Buddy", // Sharkbait (Skycap'n Kragg)
+    "BG23_HERO_201_Buddy",        // Tamuzo (Ozumat)
+    "TB_BaconShop_HERO_67_Buddy", // Raging Contender (Captain Hooktusk)
 ];
 
 /// The Buddies of the lobby's heroes (`Game::lobby_heroes`) that have a script, minus temporarily
-/// banned ones (resource pack `temporary_bans`): Vaelastrasz; and minus the Hero-Power-bound ones.
+/// banned ones (resource pack `temporary_bans`): Vaelastrasz; and minus `BUDDY_GENERATION_BANS`.
 pub fn buddy_pool(g: &Game) -> Vec<CardId> {
     let all = g.cfg.content == crate::config::ContentMode::AllVanilla;
     g.lobby_heroes()
         .filter_map(|d| d.buddy)
         .filter(|b| {
             let id = db().get(*b).id.as_str();
-            id != "TB_BaconShop_HERO_56_Buddy" && !POWER_BOUND_BUDDIES.contains(&id)
+            id != "TB_BaconShop_HERO_56_Buddy" && !BUDDY_GENERATION_BANS.contains(&id)
         })
         .filter(|b| all || script(*b).is_some())
         .collect()

@@ -14133,3 +14133,53 @@ fn voljin_second_target_can_be_cancelled() {
     assert!(price >= 0);
     assert!(g.apply(0, Action::HeroPower(0)).is_err(), "once per turn");
 }
+
+#[test]
+fn etc_only_offers_buddies_outside_the_buddy_generation_ban_pool() {
+    // Client ban pool "Buddy generation" (hearthstone.wiki.gg, as of 27.0.3): never offered.
+    let banned = [
+        "TB_BaconShop_HERO_38_Buddy", // Crazy Monkey
+        "BG21_HERO_020_Buddy",        // Sous Chef
+        "TB_BaconShop_HERO_15_Buddy", // Karl the Lost
+        "TB_BaconShop_HERO_33_Buddy", // Mishmash
+        "BG24_HERO_100_Buddy",        // Shady Aristocrat
+        "BG23_HERO_201_Buddy",        // Tamuzo
+        "TB_BaconShop_HERO_67_Buddy", // Raging Contender
+        "BG20_HERO_283_Buddy",        // Flight Trainer
+    ];
+    // Allowed, whenever their hero can be in the lobby.
+    let allowed = [
+        "TB_BaconShop_HERO_41_Buddy", // Sr. Tomb Diver
+        "TB_BaconShop_HERO_53_Buddy", // Valithria Dreamwalker
+        "TB_BaconShop_HERO_21_Buddy", // Street Magician (not in the ban pool)
+        "BG25_HERO_105_Buddy",        // Talent Scout (E.T.C.'s own)
+    ];
+    for seed in 0..12 {
+        let mut g = game(9100 + seed);
+        let pool: Vec<&str> = taverngym::content::buddy_pool(&g)
+            .iter()
+            .map(|b| db().get(*b).id.as_str())
+            .collect();
+        for b in banned {
+            assert!(!pool.contains(&b), "{b} offered (seed {seed})");
+        }
+        for b in allowed {
+            let hero = b.trim_end_matches("_Buddy");
+            let in_lobby = g.lobby_heroes().any(|h| h.id == hero);
+            assert_eq!(pool.contains(&b), in_lobby, "{b} (seed {seed})");
+        }
+        // The hero power itself, at Tier 6.
+        g.players[0].tier = 6;
+        g.with_recruit(0, |c| {
+            taverngym::content::discover_buddy(c, 0, cid("BG25_HERO_105p"))
+        });
+        let Some(Pending::Discover { options, .. }) = g.players[0].pending.last() else {
+            panic!("no Discover (seed {seed})");
+        };
+        assert_eq!(options.len(), 3);
+        for o in options {
+            let id = db().get(o.card()).id.as_str();
+            assert!(!banned.contains(&id), "{id} offered (seed {seed})");
+        }
+    }
+}
