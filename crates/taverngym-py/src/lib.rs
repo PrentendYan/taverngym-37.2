@@ -171,6 +171,17 @@ impl PyGame {
         check_seat(&self.g, p)?;
         Ok(py.detach(|| taverngym::debug::view(&self.g, p).to_string()))
     }
+    /// `view(p)` without `combats` and with opponents' `board` / `last_board` empty
+    /// (`taverngym::debug::view_lite`).
+    fn view_lite(&self, py: Python<'_>, p: usize) -> PyResult<String> {
+        check_seat(&self.g, p)?;
+        Ok(py.detach(|| taverngym::debug::view_lite(&self.g, p).to_string()))
+    }
+    /// JSON list of the `view(p)["combats"]` entries seat `p` fought in.
+    fn combats_json(&self, py: Python<'_>, p: usize) -> PyResult<String> {
+        check_seat(&self.g, p)?;
+        Ok(py.detach(|| taverngym::debug::seat_combats(&self.g, p).to_string()))
+    }
     /// Run a debug command given as JSON (`{"cmd": "set_player", ...}`); returns JSON.
     fn debug(&mut self, py: Python<'_>, cmd_json: &str) -> PyResult<String> {
         let cmd: taverngym::debug::DebugCmd = serde_json::from_str(cmd_json)

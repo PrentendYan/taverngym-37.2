@@ -693,6 +693,27 @@ pub fn public_view_without_combats(g: &Game, p: PlayerId) -> Value {
     view_for(g, p, true, false)
 }
 
+/// `view` without the `combats` key and with every opponent's `board` / `last_board` empty
+/// (built without materialising them; every other key is the same as in `view`).
+pub fn view_lite(g: &Game, p: PlayerId) -> Value {
+    let mut v = view_for(g, p, true, false);
+    if let Some(m) = v.as_object_mut() {
+        m.remove("combats");
+    }
+    v
+}
+
+/// The entries of `view(g, p)["combats"]` in which `p` fought, in the same order.
+pub fn seat_combats(g: &Game, p: PlayerId) -> Value {
+    Value::Array(
+        g.last_combats
+            .iter()
+            .filter(|c| c.a == p || c.b == Some(p))
+            .map(combat_json)
+            .collect(),
+    )
+}
+
 fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
     let pl = &g.players[p];
     let power_json = |slot: usize| {
