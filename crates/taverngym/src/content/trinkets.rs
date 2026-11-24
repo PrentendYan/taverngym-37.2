@@ -131,6 +131,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                             a: 10,
                             b: 0,
                             if_won: false,
+                            made_turn: 0,
                         },
                     )
                 }),

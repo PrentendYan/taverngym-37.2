@@ -289,6 +289,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                                 a: 0,
                                 b: 0,
                                 if_won: false,
+                                made_turn: 0,
                             },
                         );
                     }
@@ -454,6 +455,7 @@ fn overconfidence(c: &mut Ctx, me: Me, _t: EntityId) {
             a: 0,
             b: 0,
             if_won: false,
+            made_turn: 0,
         },
     );
 }
@@ -484,6 +486,7 @@ fn winners_bread(c: &mut Ctx, me: Me, t: EntityId) {
             a: 4,
             b: 6,
             if_won: true,
+            made_turn: 0,
         },
     );
 }

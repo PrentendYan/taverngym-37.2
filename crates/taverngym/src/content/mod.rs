@@ -365,7 +365,13 @@ pub fn run_scheduled(c: &mut Ctx, side: Side) {
     let Some(p) = c.owner[side] else { return };
     let list = std::mem::take(&mut c.g.players[p].scheduled);
     let mut keep = vec![];
+    let turn = c.g.turn;
     for mut s in list {
+        // Scheduled this turn (by a start-of-turn effect that ran first): counts from the next.
+        if s.made_turn == turn {
+            keep.push(s);
+            continue;
+        }
         s.turns_left = s.turns_left.saturating_sub(1);
         if s.turns_left > 0 {
             keep.push(s);
@@ -396,7 +402,8 @@ pub fn run_scheduled(c: &mut Ctx, side: Side) {
     c.g.players[p].scheduled.extend(keep);
 }
 
-pub fn schedule(c: &mut Ctx, side: Side, s: Scheduled) {
+pub fn schedule(c: &mut Ctx, side: Side, mut s: Scheduled) {
+    s.made_turn = c.g.turn;
     if let Some(p) = c.player(side) {
         p.scheduled.push(s);
     }

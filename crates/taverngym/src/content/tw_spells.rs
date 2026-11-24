@@ -108,6 +108,7 @@ fn big_winner(c: &mut Ctx, me: Me) {
             a: 0,
             b: 0,
             if_won: false,
+            made_turn: 0,
         },
     );
 }

@@ -665,6 +665,10 @@ pub struct Scheduled {
     pub b: i32,
     /// Only fires if the owner won the combat in between.
     pub if_won: bool,
+    /// The turn it was scheduled on (set by `content::schedule`). One scheduled by a start-of-turn
+    /// effect (Yogg-Saron's Puzzle Box casting Winner's Bread) waits for the next turn's start.
+    #[serde(default)]
+    pub made_turn: u32,
 }
 
 /// A decision the player must make before doing anything else.
