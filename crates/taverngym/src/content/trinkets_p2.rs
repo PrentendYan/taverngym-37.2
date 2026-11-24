@@ -756,6 +756,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 on_event: Some(|c, me, e| {
                     if let Event::Discovered { side, hid, .. } = e
                         && *side == me.side
+                        && *hid != 0 // a crew pick of Nellie's Ship: no card to copy
                         && c.turn_data(me.side, me.card) < 2
                     {
                         c.add_turn_data(me.side, me.card, 1);

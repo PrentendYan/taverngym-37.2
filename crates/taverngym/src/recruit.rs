@@ -1124,9 +1124,9 @@ impl Ctx<'_> {
 
     /// The options of one press of the Dark Gift button this turn: by place, as
     /// `RulesConfig::dark_gift_slots` lists them - option k is a minion of its place's Tier, of
-    /// your most common type on the board where the place says so (from turn 6 the first, from turn
-    /// 10 the first two; the hand does not count), each minion and each gift different, Gilding
-    /// only at the offer's lowest Tier. The places are kept (turn 4 is Tier 2, Tier 2, Tier 3 in
+    /// your most common type on the board where the place says so (turn 6 the first, from turn 7
+    /// the first two since 37.0.2; the hand does not count), each minion and each gift different,
+    /// Gilding only at the offer's lowest Tier. The places are kept (turn 4 is Tier 2, Tier 2, Tier 3 in
     /// this order). Xavius's Hero Power is a free press of the button (the client's 2/2/3 and 4/5/5
     /// agree).
     pub fn dark_gift_options(&mut self, side: Side) -> Vec<Item> {
@@ -1168,7 +1168,12 @@ impl Ctx<'_> {
             .copied()
             .filter(|c| {
                 let def = d.get(*c);
-                tiers.contains(&def.tier) && self.g.pool.get(*c) > 0 && gift_discoverable(def, turn)
+                tiers.contains(&def.tier)
+                    && self.g.pool.get(*c) > 0
+                    && gift_discoverable(def, turn)
+                    && (turn <= 9
+                        || !LATE_GIFT_TYPED_ONLY.contains(&def.id.as_str())
+                        || crate::content::goes_with_type(def, common))
             })
             .collect();
         crate::content::slotted_gift_options(self, side, &cand, &slots, &gifts)
@@ -2666,6 +2671,10 @@ pub fn gift_compatible(def: &crate::cards::CardDef, turn: u32) -> bool {
     // entries kept so the lists stay complete.
     !GIFT_EXCLUDED.contains(&def.id.as_str()) && !GIFT_SELL_OR_HAND.contains(&def.id.as_str())
 }
+
+/// 37.0.3: after turn 9 the Dark Gift button offers these only when they match your most common
+/// minion type (Tyrael, Falling Sky Golem, Cataclysmic Harbinger, De-volition-ist).
+const LATE_GIFT_TYPED_ONLY: [&str; 4] = ["BG36_356", "BG35_342", "BG35_123", "BG36_102"];
 
 /// hsdata tag 4785.
 const GIFT_EXCLUDED: [&str; 13] = [

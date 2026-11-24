@@ -13,6 +13,14 @@
    "text": "Battlecry and Deathrattle: Your Blood Gems give an extra +2/+2 this game.",
    "text_zh": "战吼，亡语：在本局对战中，你的鲜血宝石使随从额外获得+2/+2。"
   },
+  "BG26_810": {
+   "text": "Whenever you spend 5 Gold, give your Pirates +3/+1. (5 Gold left!)",
+   "text_zh": "每当你花掉5枚铸币，使你的海盗获得+3/+1。（还剩5枚！）"
+  },
+  "BG26_810_G": {
+   "text": "Whenever you spend 5 Gold, give your Pirates +3/+1 twice. (5 Gold left!)",
+   "text_zh": "每当你花掉5枚铸币，使你的海盗获得+3/+1，触发两次。（还剩5枚！）"
+  },
   "BG27_016": {
    "atk": 12,
    "hp": 12,
@@ -503,6 +511,11 @@
    "hp": 10,
    "text": "Whenever you cast a spell on a Mech, Magnetize a 5/5 Satellite to it twice.",
    "text_zh": "每当你对机械施放法术，对其磁力吸附一个5/5的卫星，触发两次。"
+  },
+  "BG36_HERO_002": {
+   "lobby_req": [
+    "ABERRATION"
+   ]
   },
   "BG36_MagicItem_200": {
    "cost": 4

@@ -175,13 +175,19 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         m.counter = 0;
                     }
                 }),
-                // The picked Pirate boards the ship (it never enters the hand).
-                discover_pick: Some(|c, _side, _source, item| {
+                // The picked Pirate boards the ship (it never enters the hand). 37.0.1: it still
+                // counts as Discovered (Hooktusk triggers); hid 0 = no card in hand to copy.
+                discover_pick: Some(|c, side, _source, item| {
                     if let Item::Minion(pirate) = &item
                         && pirate.gift_data < 0
                         && let Some(ship) = c.minion_mut((-pirate.gift_data) as EntityId)
                     {
                         ship.counter = crew_add(ship.counter, pirate.card);
+                        c.emit(Event::Discovered {
+                            side,
+                            card: pirate.card,
+                            hid: 0,
+                        });
                     }
                     None
                 }),

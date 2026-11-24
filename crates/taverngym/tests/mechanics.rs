@@ -3092,14 +3092,14 @@ fn hero_offer_policy() {
                 _ => vec![],
             })
             .collect();
-        // Drest'agath is an Aberration-subset hero (tag 4757): guaranteed only when the
-        // lobby has Aberrations.
+        // Drest'agath is an Aberration-subset hero (tag 4757), and Kith'ix too since 37.0.3:
+        // guaranteed only when the lobby has Aberrations.
         let aberrations = g
             .lobby_races
             .intersects(taverngym::types::Races::ABERRATION);
         for (id, want) in [
             ("BG36_HERO_000", usize::from(aberrations)),
-            ("BG36_HERO_002", 1),
+            ("BG36_HERO_002", usize::from(aberrations)),
         ] {
             assert_eq!(
                 offered.iter().filter(|h| **h == cid(id)).count(),

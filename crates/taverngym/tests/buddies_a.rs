@@ -20,6 +20,8 @@ fn game(seed: u64) -> Game {
         g.players[p].quests.clear();
         g.players[p].counters.clear();
         g.players[p].max_gold_bonus = 0;
+        // A hero picked at the start may have skipped Turn 1 (A. F. Kay, Eternus).
+        g.players[p].skipping = false;
         g.players[p].board.clear();
         g.players[p].powers.clear();
         g.players[p].set_hero_power(0, cid("TB_BaconShop_HP_035"));

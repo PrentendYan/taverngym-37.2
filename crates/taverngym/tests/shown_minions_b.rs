@@ -239,12 +239,8 @@ fn thorned_trailblazer_shows_the_uses_left_this_turn() {
 fn gold_counters_show_the_gold_left() {
     let mut g = game(7);
     set_board(&mut g, 0, &[COURIER, "BG36_523_G", ROGERS]);
-    // The Courier counts 5; its printed "(6 Gold left!)" is the old 6.
-    assert_eq!(
-        board_text(&mut g, 0).as_deref(),
-        Some("Whenever you spend 5 Gold, give your Pirates +3/+1. (5 Gold left!)")
-    );
-    for i in 1..3 {
+    // The Courier counts 5; its card text says "(5 Gold left!)" since the 37.0.1 fix.
+    for i in 0..3 {
         assert_eq!(board_text(&mut g, i), None, "as printed");
     }
     spend(&mut g, 4);

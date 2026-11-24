@@ -685,7 +685,8 @@ pub fn gift_fits(
             !taunt && !avenge && !sets.charisma.contains(&def.cid) && def.tier < 7
         }
         "BG36_MidGameEffect_000t50" => def.races.intersects(Races::DRAGON),
-        "BG36_MidGameEffect_000t60" => !taunt && typed,
+        // Invulnerability: not on Heroic Broodmother (37.0.1: combats ran to the attack limit).
+        "BG36_MidGameEffect_000t60" => !taunt && typed && def.id != "BG36_849",
         "BG36_MidGameEffect_000t62" => def.spellcraft.is_some(),
         // Polarization: Mechs, and not offered below Tavern Tier 3.
         "BG36_MidGameEffect_000t65" => {
@@ -715,7 +716,8 @@ pub fn gift_fits(
         "BG36_MidGameEffect_000t78" => {
             has(Mech::ACTIVATE) && !EFFICIENCY_EXCLUDED.contains(&def.id.as_str())
         }
-        "BG36_MidGameEffect_000t79" => avenge,
+        // Furtiveness: not with Relentless Deflector (37.0.2).
+        "BG36_MidGameEffect_000t79" => avenge && def.id != "BG34_405",
         // Consanguinity: only on Quilboar (official Developer Insight wording).
         "BG36_MidGameEffect_000t80" => def.races.intersects(Races::QUILBOAR),
         // Desecration (discards) and Worship (the Deity) belong to Aberration lobbies.
