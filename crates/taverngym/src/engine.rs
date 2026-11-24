@@ -2442,9 +2442,7 @@ impl<'g> Ctx<'g> {
         if !self.g.cfg.deity_at_last_death {
             return len;
         }
-        self.cs[side]
-            .last_aberration_pos
-            .map_or(len, |p| p.min(len))
+        self.cs[side].last_aberration_pos.map_or(len, |p| p.min(len))
     }
 
     fn check_deity(&mut self, side: Side) {
@@ -3850,12 +3848,7 @@ impl<'g> Ctx<'g> {
             && self.cast_hid != 0
             && let Some(p) = self.player_ref(me.side)
         {
-            for x in p
-                .stats
-                .spell_card_extra
-                .iter()
-                .filter(|x| x.0 == self.cast_hid)
-            {
+            for x in p.stats.spell_card_extra.iter().filter(|x| x.0 == self.cast_hid) {
                 ea = ea.saturating_add(x.1);
                 eh = eh.saturating_add(x.2);
             }
@@ -4228,7 +4221,8 @@ impl<'g> Ctx<'g> {
         self.g.rng.pick(&all).copied()
     }
 
-    /// A Tavern spell for a Tavern slot (any spell, generated or not): strictly by copies left (none left = no spell).
+    /// A Tavern spell for a Tavern slot (generated or not): strictly by copies left (none left =
+    /// no spell).
     pub fn draw_pool_spell(&mut self, f: impl Fn(&CardDef) -> bool) -> Option<CardId> {
         // Bob-blehead also keeps Tier 1-2 spells out of the Tavern.
         let floor = self.tavern_tier_floor(0);
