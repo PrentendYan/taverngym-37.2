@@ -1344,11 +1344,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 let Some(r) = Some(played.races) else {
                     return;
                 };
-                let others = c.boards[me.side]
-                    .iter()
-                    .filter(|m| m.eid != *eid)
-                    .fold(Races::NONE, |a, m| Races(a.0 | m.races.0));
-                if r.is_none() || (r.0 & !others.0) == 0 {
+                let free = types_not_controlled(c, me.side, |m| m.eid != *eid);
+                if !r.intersects(free) {
                     return;
                 }
                 for (t, _) in one_minion_per_type(c, me.side, |_| true) {

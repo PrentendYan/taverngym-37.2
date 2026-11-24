@@ -1655,6 +1655,35 @@ pub fn distinct_types_of(races: &[Races]) -> i32 {
     n
 }
 
+/// The lobby's types `side` doesn't control ("a type you don't control"), counting its living
+/// minions that pass `keep`: a minion with ordinary types controls each of them, but an
+/// all-type minion (Amalgam) occupies one type only, one not otherwise controlled. Which one it
+/// takes is unspecified, so every uncovered type stays eligible unless the all-type minions are
+/// enough to cover all the uncovered types.
+pub fn types_not_controlled(c: &Ctx, side: Side, keep: impl Fn(&Minion) -> bool) -> Races {
+    let lobby = if c.g.lobby_races.is_none() {
+        Races::ALL
+    } else {
+        c.g.lobby_races
+    };
+    let (typed, all_type) = c.boards[side]
+        .iter()
+        .filter(|m| m.alive() && keep(m))
+        .fold((Races::NONE, 0u32), |(t, n), m| {
+            if m.races == Races::ALL {
+                (t, n + 1)
+            } else {
+                (t.union(m.races), n)
+            }
+        });
+    let free = Races(lobby.0 & !typed.0);
+    if free.0.count_ones() <= all_type {
+        Races::NONE
+    } else {
+        free
+    }
+}
+
 pub fn distinct_type_count(c: &mut Ctx, side: Side) -> i32 {
     one_minion_per_type(c, side, |_| true).len() as i32
 }

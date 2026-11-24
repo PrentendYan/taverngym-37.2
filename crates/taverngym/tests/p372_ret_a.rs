@@ -376,6 +376,57 @@ fn reef_explorer_discovers_a_type_you_dont_control() {
     assert_eq!(g.players[0].hand.len(), 1);
 }
 
+const AMALGAM: &str = "TB_BaconShop_HP_033t";
+
+/// Play Reef Explorer on `board`; the Discover options' types (None: no Discover).
+fn reef_options(g: &mut Game, board: &[&str]) -> Option<Vec<Races>> {
+    g.players[0].tier = 6;
+    set_board(g, 0, board);
+    give(g, 0, REEF);
+    play_last(g, 0);
+    match g.players[0].pending.last() {
+        Some(Pending::Discover { options, .. }) => {
+            Some(options.iter().map(|o| db().get(o.card()).races).collect())
+        }
+        _ => None,
+    }
+}
+
+#[test]
+fn reef_explorer_an_amalgam_occupies_one_type_only() {
+    // User report (37.2): with an Amalgam on board Reef Explorer discovered nothing.
+    let mut g = game(16);
+    let opts = reef_options(&mut g, &[AMALGAM]).expect("an Amalgam alone: still a Discover");
+    assert!(!opts.is_empty());
+    let mut g = game(16);
+    let opts = reef_options(&mut g, &[ALLEYCAT, AMALGAM, AMALGAM]).expect("Beast + 2 Amalgams");
+    assert!(!opts.is_empty());
+    for r in opts {
+        assert!(r.intersects(Races(Races::ALL.0 & !Races::BEAST.0)), "{r:?}");
+    }
+}
+
+#[test]
+fn types_not_controlled_counts_an_amalgam_as_one_type() {
+    use taverngym::content::types_not_controlled;
+    let lobby = Races::BEAST.union(Races::MURLOC).union(Races::DEMON);
+    let free = |board: &[&str]| {
+        let mut g = game(16);
+        g.lobby_races = lobby;
+        set_board(&mut g, 0, board);
+        g.with_recruit(0, |c| types_not_controlled(c, 0, |_| true))
+    };
+    assert_eq!(free(&[]), lobby);
+    assert_eq!(free(&[AMALGAM]), lobby, "which type it takes is open");
+    assert_eq!(free(&[AMALGAM, AMALGAM]), lobby);
+    assert_eq!(free(&[AMALGAM, AMALGAM, AMALGAM]), Races::NONE, "3 Amalgams take all 3");
+    assert_eq!(free(&[ALLEYCAT]), Races::MURLOC.union(Races::DEMON));
+    assert_eq!(free(&[ALLEYCAT, AMALGAM]), Races::MURLOC.union(Races::DEMON));
+    assert_eq!(free(&[ALLEYCAT, AMALGAM, AMALGAM]), Races::NONE);
+    assert_eq!(free(&[ALLEYCAT, CHIEFTAIN]), Races::DEMON);
+    assert_eq!(free(&[ALLEYCAT, CHIEFTAIN, AMALGAM]), Races::NONE);
+}
+
 #[test]
 fn reverber_drake_casts_echoing_roar_on_a_friendly_dragon() {
     let mut g = game(17);
