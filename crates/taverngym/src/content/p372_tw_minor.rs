@@ -51,10 +51,12 @@ fn power_of() -> Script {
 
 /// Pool minions (in the lobby, copies left) matching `f`.
 fn pool_where(c: &Ctx, f: impl Fn(&CardDef) -> bool) -> Vec<CardId> {
+    // Never the minion doing the discovering.
+    let own = c.generating_minion();
     c.g.universe
         .iter()
         .copied()
-        .filter(|x| c.g.pool.get(*x) > 0 && f(db().get(*x)))
+        .filter(|x| Some(*x) != own && c.g.pool.get(*x) > 0 && f(db().get(*x)))
         .collect()
 }
 

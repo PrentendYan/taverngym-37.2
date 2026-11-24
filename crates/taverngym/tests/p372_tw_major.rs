@@ -822,3 +822,28 @@ fn wisdomball_makes_this_turns_refreshes_sometimes_helpful() {
         g.apply(0, Action::Refresh).unwrap();
     }
 }
+
+#[test]
+fn murozond_never_discovers_itself() {
+    for seed in 0..200 {
+        for golden in [false, true] {
+            let mut g = game(seed);
+            g.turn = 8;
+            let card = if golden { "PREVIEW_225_G" } else { MUROZOND };
+            set_board(&mut g, 0, &[card]);
+            assert_eq!(g.players[0].board[0].golden, golden);
+            g.players[0].hand.clear();
+            g.apply(0, Action::Activate(0)).unwrap();
+            let mut offers = vec![];
+            while let Some(Pending::Discover { options, .. }) = g.players[0].pending.last() {
+                offers.push(options.clone());
+                g.apply(0, Action::Choose(0)).unwrap();
+            }
+            assert_eq!(offers.len(), if golden { 2 } else { 1 }, "seed {seed}");
+            assert_eq!(g.players[0].hand.len(), offers.len(), "seed {seed}");
+            for o in offers.iter().flatten() {
+                assert_ne!(db().normal_of(o.card()), cid(MUROZOND), "seed {seed}");
+            }
+        }
+    }
+}

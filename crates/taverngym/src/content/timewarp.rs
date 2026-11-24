@@ -182,8 +182,11 @@ pub fn discover_cards(
     minions_only: bool,
 ) -> Vec<CardId> {
     let (cands, most) = eligible(c, side, major);
+    // A Discover never offers the card doing the discovering (Timewarped Morchie, Murozond).
+    let own = c.generating_minion();
     let cands: Vec<&CardDef> = cands
         .into_iter()
+        .filter(|d| Some(d.cid) != own)
         .filter(|d| d.cost == cost && !is_power(d))
         .filter(|d| d.kind == CardKind::Minion || !minions_only)
         .collect();

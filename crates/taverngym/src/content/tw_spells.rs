@@ -58,11 +58,13 @@ fn discover_made(
     f: impl Fn(&crate::cards::CardDef) -> bool,
     make: impl Fn(&mut Ctx, CardId) -> Minion,
 ) {
+    // Never the minion doing the discovering.
+    let own = c.generating_minion();
     let cands: Vec<(CardId, u64)> =
         c.g.universe
             .iter()
             .copied()
-            .filter(|x| f(db().get(*x)))
+            .filter(|x| Some(*x) != own && f(db().get(*x)))
             .map(|x| (x, c.g.pool.get(x) as u64))
             .collect();
     let options = c

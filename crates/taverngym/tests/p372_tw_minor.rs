@@ -789,3 +789,63 @@ fn golden_necromancer_gives_the_two_left_most_aberrations_reborn() {
     let rb: Vec<bool> = (0..3).map(|i| g.players[0].board[i].kw.has(Kw::REBORN)).collect();
     assert_eq!(rb, vec![true, true, false]);
 }
+
+/// Answer every pending Discover in turn (first option), returning each offer.
+fn take_all_discovers(g: &mut Game, p: PlayerId) -> Vec<Vec<Item>> {
+    let mut offers = vec![];
+    while let Some(Pending::Discover { options, .. }) = g.players[p].pending.last() {
+        offers.push(options.clone());
+        g.apply(p, Action::Choose(0)).unwrap();
+    }
+    offers
+}
+
+#[test]
+fn morchie_never_discovers_itself() {
+    for seed in 0..200 {
+        for golden in [false, true] {
+            let mut g = game(seed);
+            g.turn = 6;
+            let card = if golden { "PREVIEW_118_G" } else { MORCHIE };
+            set_board(&mut g, 0, &[card]);
+            assert_eq!(g.players[0].board[0].golden, golden);
+            g.players[0].gold = 4;
+            g.players[0].hand.clear();
+            activate(&mut g, 0, 0, None);
+            let offers = take_all_discovers(&mut g, 0);
+            // Golden: two Discovers, one after the other.
+            assert_eq!(offers.len(), if golden { 2 } else { 1 }, "seed {seed}");
+            assert_eq!(g.players[0].hand.len(), offers.len(), "seed {seed}");
+            for o in offers.iter().flatten() {
+                let n = db().normal_of(o.card());
+                assert_ne!(n, cid(MORCHIE), "seed {seed} golden {golden}");
+            }
+        }
+    }
+}
+
+#[test]
+fn amalgam_never_discovers_itself() {
+    for seed in 0..200 {
+        for golden in [false, true] {
+            let mut g = game(seed);
+            g.players[0].gold = 5;
+            g.players[0].tier = 6;
+            // Make it a lobby minion with copies left so the same-type Discover could pick it.
+            g.universe.push(cid(AMALGAM));
+            g.pool.put(cid(AMALGAM), 50);
+            let typed = plain_minion(&g, 1, |d| !d.races.is_none() && d.id != AMALGAM);
+            let card = if golden { "PREVIEW_106_G" } else { AMALGAM };
+            set_board(&mut g, 0, &[card, &typed]);
+            g.players[0].hand.clear();
+            let t = eid(&g, 0, 1);
+            activate(&mut g, 0, 0, Some(t));
+            let offers = take_all_discovers(&mut g, 0);
+            assert_eq!(offers.len(), if golden { 2 } else { 1 }, "seed {seed}");
+            assert_eq!(g.players[0].hand.len(), offers.len(), "seed {seed}");
+            for o in offers.iter().flatten() {
+                assert_ne!(db().normal_of(o.card()), cid(AMALGAM), "seed {seed}");
+            }
+        }
+    }
+}
