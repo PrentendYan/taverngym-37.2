@@ -6138,9 +6138,6 @@ fn discover_hero_power_pool_exclusions() {
 #[test]
 fn discover_hero_power_skips_powers_whose_moment_has_passed() {
     let kay = cid("TB_BaconShop_HP_044"); // A. F. Kay: skip your first two turns
-    let nzoth = cid("TB_BaconShop_HP_105"); // start the game with a Fish
-    let sneed = cid("BG21_HERO_030p"); // start the game with a Shredder
-    let marin = cid("BG30_HERO_304p"); // on Turn 5
     let buttons = cid("BG32_HERO_002p"); // on Turn 8
     let george = cid("TB_BaconShop_HP_010");
     let offer = |turn: u32| {
@@ -6151,18 +6148,68 @@ fn discover_hero_power_skips_powers_whose_moment_has_passed() {
     };
     // Before the first turn (Sir Finley) everything is still in time.
     let o = offer(0);
-    for c in [kay, nzoth, sneed, marin, buttons, george] {
+    for c in [kay, buttons, george] {
         assert!(o.contains(&c), "{} at the start", db().get(c).id);
     }
     let o = offer(4);
-    for c in [kay, nzoth, sneed] {
-        assert!(!o.contains(&c), "{} on turn 4", db().get(c).id);
-    }
-    assert!(o.contains(&marin) && o.contains(&buttons) && o.contains(&george));
-    let o = offer(5);
-    assert!(!o.contains(&marin) && o.contains(&buttons));
+    assert!(!o.contains(&kay), "A. F. Kay on turn 4");
+    assert!(o.contains(&buttons) && o.contains(&george));
     let o = offer(8);
     assert!(!o.contains(&buttons) && o.contains(&george));
+}
+
+#[test]
+fn generated_hero_powers_never_include_banned_ones() {
+    use taverngym::content::HERO_POWER_GENERATION_BANS;
+    let mut banned: Vec<CardId> = HERO_POWER_GENERATION_BANS.iter().map(|id| cid(id)).collect();
+    banned.extend(
+        ["TB_BaconShop_HP_001", "BG21_HERO_000p", "TB_BaconShop_HP_056"].map(cid),
+    );
+    let mut seen = std::collections::HashSet::new();
+    for seed in 0..200 {
+        // A plain Discover of three, before the first turn and later.
+        for turn in [0, 3] {
+            let mut g = game(20_000 + seed);
+            g.lobby_races = no_aberrations();
+            g.turn = turn;
+            let o = g.with_recruit(0, |c| c.offer_hero_powers(0, 3, 0, &[]));
+            assert_eq!(o.len(), 3);
+            for c in &o {
+                assert!(!banned.contains(c), "seed {seed}: {}", db().get(*c).id);
+            }
+            seen.extend(o);
+        }
+        // Sir Finley at the start of the game, and a Power of the Storm offer on Turn 2.
+        let mut g = game(21_000 + seed);
+        g.lobby_races = no_aberrations();
+        g.turn = 0;
+        g.set_hero_power(0, 0, cid("TB_BaconShop_HP_057"));
+        let mut n = game(22_000 + seed);
+        n.lobby_races = no_aberrations();
+        n.turn = 2;
+        // Power of the Storm's own offer: two powers, minus `nguyen_excluded` and the Storm.
+        let mut out = taverngym::content::nguyen_excluded(2);
+        out.push(cid("BG20_HERO_202p"));
+        n.with_recruit(0, |c| c.offer_hero_powers(0, 2, 0, &out));
+        for (what, g) in [("Finley", &g), ("Nguyen", &n)] {
+            let Some(Pending::HeroPowerChoice { options, .. }) = g.players[0].pending.last()
+            else {
+                panic!("seed {seed}: no {what} Hero Power choice")
+            };
+            for c in options {
+                assert!(!banned.contains(c), "seed {seed} {what}: {}", db().get(*c).id);
+            }
+        }
+    }
+    // Ordinary powers, start-of-game ones included, still come out.
+    for id in [
+        "TB_BaconShop_HP_010", // George
+        "TB_BaconShop_HP_044", // A. F. Kay (start of the game)
+        "BG32_HERO_002p",      // Buttons
+        "TB_BaconShop_HP_072", // Patches
+    ] {
+        assert!(seen.contains(&cid(id)), "{id} never offered");
+    }
 }
 
 #[test]
@@ -14185,3 +14232,4 @@ fn etc_only_offers_buddies_outside_the_buddy_generation_ban_pool() {
         }
     }
 }
+

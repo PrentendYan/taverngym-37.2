@@ -585,6 +585,23 @@ pub fn hero_power_pool(g: &Game) -> Vec<CardId> {
     v
 }
 
+/// Hero Powers that no random or Discovered Hero Power gives (Sir Finley, Power of the Storm,
+/// King of Duality, Unmasked Identity, Training Session, Reinvigorating Light, Cosmic Reward), on
+/// top of the official exclusions in `RulesConfig::hero_power_discover_excluded`. User rule (11-23):
+/// Marin's power and the powers that give you a minion of their hero never come out of them.
+/// "Power of X" cards name their power and are not limited.
+pub const HERO_POWER_GENERATION_BANS: [&str; 9] = [
+    "BG30_HERO_304p",      // Marin the Manager: Fantastic Treasure
+    "TB_BaconShop_HP_105", // N'Zoth: start the game with a 2/2 Fish
+    "BG21_HERO_030p",      // Sneed: start the game with a 2/1 Shredder
+    "TB_BaconShop_HP_033", // The Curator: start the game with a 2/2 Amalgam
+    "BG31_HERO_801p",      // Jim Raynor: start the game with a 2/2 Battlecruiser
+    "BG31_HERO_811p",      // Kerrigan: start the game with a 2/2 Larva
+    "BG31_HERO_802p",      // Artanis: choose a Protoss minion to get
+    "BG27_HERO_801p2",     // Thorim: Discover a Tier 7 minion to get
+    "BG36_HERO_101p",      // Tras'tath: Discover a Tier 5 minion with a Dark Gift
+];
+
 /// Hero Power usage limits parsed from its text: "(Unlocks at Tier N)", "(Unlocks on Turn
 /// N)", "(Once per game)".
 #[derive(Clone, Copy, Default)]
