@@ -475,3 +475,21 @@ fn amalgam_named_timewarp_minions_are_every_type_in_play() {
     assert!(db().get(cid(AMALGAM)).tw_types.is_none());
     assert_eq!(db().get(cid(AMALGAM)).races, Races::ALL);
 }
+
+/// The view lists a minion's gained Deathrattles (one entry per gain).
+#[test]
+fn the_view_shows_gained_deathrattles() {
+    let mut g = game(51);
+    set_board(&mut g, 0, &[SKELETON, SKELETON]);
+    for _ in 0..3 {
+        give(&mut g, 0, "PREVIEW_075"); // Unholy Ritual
+        cast_on(&mut g, 0, 0);
+    }
+    let v = taverngym::debug::minion_json(&g.players[0].board[0]);
+    let drs = v["gained_dr"].as_array().unwrap();
+    assert_eq!(drs.len(), 3);
+    assert!(drs.iter().all(|d| d["id"] == "PREVIEW_075"));
+    assert_eq!(v["temp_dr"], 0);
+    let plain = taverngym::debug::minion_json(&g.players[0].board[1]);
+    assert_eq!(plain["gained_dr"].as_array().unwrap().len(), 0);
+}

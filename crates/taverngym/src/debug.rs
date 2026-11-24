@@ -615,6 +615,10 @@ pub fn minion_json(m: &Minion) -> Value {
         "mission_goal": mission,
         "mission_progress": mission.map(|g| m.counter.clamp(0, g)),
         "mission_done": mission.map(|g| m.counter >= g),
+        // Deathrattles gained from other cards (Unholy Ritual, Cunning Chameleon...), one entry
+        // per gain; the last `temp_dr` of them last only until the owner's next turn.
+        "gained_dr": m.gained_dr.iter().map(|c| card_json(*c)).collect::<Vec<_>>(),
+        "temp_dr": m.temp_dr,
     })
 }
 
