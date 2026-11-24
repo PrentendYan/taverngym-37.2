@@ -441,14 +441,14 @@ fn stat_history_saturates_after_large_repeated_effects() {
 }
 
 #[test]
-fn timewarp_triples_keep_improvement_growth_but_reset_ordinary_progress() {
-    // 10-13: improvement growth is inherited in normal-card units; the Mystic's
-    // partial sell-three progress remains an ordinary, non-inherited counter.
+fn timewarp_triples_keep_improvement_growth_and_the_highest_progress() {
+    // 10-13: improvement growth is inherited in normal-card units. 37.2 rule (11-23, replaces
+    // the 10-13 reset): the Mystic's sell-three progress keeps the highest of the three parts.
     for (id, expected) in [
         ("BG34_Giant_088", 6),
         ("BG34_Giant_091", 6),
         ("BG34_Giant_319", 6),
-        ("BG34_Giant_320", 0),
+        ("BG34_Giant_320", 3),
     ] {
         let mut g = game(17020);
         g.cfg.triple_copies = 3;

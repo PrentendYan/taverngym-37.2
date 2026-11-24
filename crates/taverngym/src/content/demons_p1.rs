@@ -243,6 +243,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 // "After your hero takes 4 damage, get a copy of Corrupted Cupcakes.
                 // (4 left!)"
                 shown: Some(|_, sh| vec![4, (4 - sh.counter()).max(0)]),
+                flags: flag::PROGRESS,
                 ..E
             },
         ),

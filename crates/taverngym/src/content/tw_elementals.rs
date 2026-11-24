@@ -319,6 +319,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 listens: ev::SOLD,
                 // "After you sell 5 Elementals, get a random Elemental. (5 left!)"
                 shown: Some(|_, sh| vec![5, (5 - sh.counter()).max(0)]),
+                flags: flag::PROGRESS,
                 ..E
             },
         ),

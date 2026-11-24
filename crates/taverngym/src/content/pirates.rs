@@ -158,6 +158,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 listens: ev::CARD_ADDED,
                 // "Whenever you get 4 Pirates, increase your maximum Gold by 1. (4 left!)"
                 shown: Some(|_, sh| vec![4, sh.g(), (4 - sh.counter()).max(0)]),
+                flags: flag::PROGRESS,
                 ..E
             },
         ),

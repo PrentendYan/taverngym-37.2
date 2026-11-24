@@ -323,6 +323,10 @@ pub mod flag {
     /// the normal card's steps so that a triple can add up the growth of its parts exactly
     /// (`Ctx::merge_golden`).
     pub const IMPROVES: u32 = 1 << 14;
+    /// The minion's `counter` is progress toward a repeating "after N ..." effect (reset to 0
+    /// each time it fires). A triple keeps the highest progress of its parts (37.2 rule; Mission
+    /// cards get the same rule from `preview::mission_goal`, see `Ctx::merge_golden`).
+    pub const PROGRESS: u32 = 1 << 15;
 }
 
 impl Script {

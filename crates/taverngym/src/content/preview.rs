@@ -583,6 +583,7 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     }
                 }),
                 listens: ev::PLAYED,
+                flags: flag::PROGRESS,
                 ..E
             },
         ),

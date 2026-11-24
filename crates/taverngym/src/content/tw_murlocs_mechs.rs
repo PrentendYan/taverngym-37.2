@@ -280,6 +280,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 // "After you sell 3 Murlocs, your Tavern spells give an extra +2/+1 this game.
                 // (3 left!)"
                 shown: Some(|_, sh| vec![3, 2 * sh.g(), sh.g(), (3 - sh.counter()).max(0)]),
+                flags: flag::PROGRESS,
                 ..E
             },
         ),

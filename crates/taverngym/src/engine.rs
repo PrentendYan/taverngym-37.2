@@ -3970,6 +3970,20 @@ impl<'g> Ctx<'g> {
         if script(gcard).is_some_and(|s| s.has_flag(flag::IMPROVES)) {
             g.counter = parts.iter().fold(0i32, |n, m| n.saturating_add(m.counter));
         }
+        // Progress kept through a triple: the Golden has the highest progress of its parts. A
+        // completed Mission counts as no progress (its reward has fired; the Golden's Mission
+        // is a new one).
+        if let Some(goal) = crate::content::preview::mission_goal(gcard) {
+            g.counter = parts
+                .iter()
+                .map(|m| m.counter)
+                .filter(|n| *n < goal)
+                .max()
+                .unwrap_or(0)
+                .max(0);
+        } else if script(gcard).is_some_and(|s| s.has_flag(flag::PROGRESS)) {
+            g.counter = parts.iter().map(|m| m.counter).max().unwrap_or(0).max(0);
+        }
         if crate::content::starcraft::is_zerg(gcard) && parts.iter().any(|m| m.counter < 0) {
             g.counter = -1;
         }

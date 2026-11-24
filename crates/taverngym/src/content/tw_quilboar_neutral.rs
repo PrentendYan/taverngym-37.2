@@ -215,6 +215,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 // "After you Refresh 5 times, make the highest-Tier minion in the Tavern
                 // Golden. (5 left!)"
                 shown: Some(|_, sh| vec![5, (5 - sh.counter()).max(0)]),
+                flags: flag::PROGRESS,
                 ..E
             },
         ),
