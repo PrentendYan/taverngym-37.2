@@ -448,6 +448,12 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     c.counter_perm(me.side, me.eid, me.g());
                 }),
                 flags: flag::IMPROVES,
+                // "At the end of your turn, give a friendly minion of each type +3/+3 and
+                // improve this."
+                shown: Some(|_, sh| {
+                    let k = 3 * (sh.g() + sh.counter());
+                    vec![k, k]
+                }),
                 ..E
             },
         ),
@@ -657,6 +663,12 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                 }),
                 listens: ev::SHIELD_LOST | ev::MAGNETIZED,
                 flags: flag::IMPROVES,
+                // "After a friendly minion loses Divine Shield, give your minions +1/+1. After
+                // you Magnetize, improve this."
+                shown: Some(|_, sh| {
+                    let k = sh.g() + sh.counter();
+                    vec![k, k]
+                }),
                 ..E
             },
         ),

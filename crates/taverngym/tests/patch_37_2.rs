@@ -550,3 +550,50 @@ fn the_view_lists_the_recruit_events_of_the_last_action() {
             .all(|e| e["kind"] != "death")
     );
 }
+
+/// A card whose text says its effect improves shows its current numbers (live text).
+#[test]
+fn improving_cards_show_their_current_numbers() {
+    use taverngym::script::{Shown, script};
+    // Every card of a pool (and every preview card) with such a text has a `shown` hook.
+    let missing: Vec<String> = db()
+        .iter()
+        .filter(|c| {
+            let p = c.pools;
+            p.minion || p.tier7 || p.spell || p.trinket || p.timewarp || c.id.starts_with("PREVIEW_")
+        })
+        .filter(|c| {
+            let t = c.text.as_str();
+            t.contains("mprove") || t.contains("Upgrades each turn")
+        })
+        .filter(|c| script(c.cid).is_none_or(|s| s.shown.is_none()))
+        .map(|c| format!("{} {}: {}", c.id, c.name, c.text))
+        .collect();
+    assert!(missing.is_empty(), "no live text:\n{}", missing.join("\n"));
+    // Eclectic Musician: +3/+3, improved twice -> +9/+9; Hammer Hero: +1/+1 -> +3/+3.
+    let mut g = game(71);
+    for (id, base) in [("PREVIEW_015", 3), ("PREVIEW_028", 1)] {
+        set_board(&mut g, 0, &[id]);
+        g.players[0].board[0].counter = 2;
+        let m = g.players[0].board[0].clone();
+        let (en, zh) = g
+            .with_recruit(0, |c| {
+                let sh = Shown {
+                    side: 0,
+                    card: m.card,
+                    golden: false,
+                    minion: Some(&m),
+                    data: 0,
+                };
+                taverngym::debug::live_text(c, &sh)
+            })
+            .expect("live text");
+        let k = base * 3;
+        assert!(en.contains(&format!("+{k}/+{k}")), "{id}: {en}");
+        assert!(zh.contains(&format!("+{k}/+{k}")), "{id}: {zh}");
+    }
+    // Musician end of turn really improves: the counter the text reads grows.
+    set_board(&mut g, 0, &["PREVIEW_015"]);
+    g.with_recruit(0, |c| c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn"));
+    assert_eq!(g.players[0].board[0].counter, 1);
+}
