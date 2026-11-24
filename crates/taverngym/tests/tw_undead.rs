@@ -417,3 +417,80 @@ fn anubarak_after_you_play_an_undead() {
         assert_eq!((b[0].0, b[1].0, b[2].0), (base + n, 1, 1 + n));
     }
 }
+
+#[test]
+fn warghoul_fires_in_the_recruit_phase_when_disguised_graverobber_destroys_it() {
+    // Disguised Graverobber (Battlecry: destroy a friendly Undead, get a plain copy) on a
+    // Timewarped Warghoul in the Tavern: its Deathrattle triggers a neighbour's Deathrattle
+    // there and then, and a plain Warghoul goes to the hand.
+    for (board, pos, coins, spell) in [
+        (vec![GEIST, WARGHOUL], 2usize, 0usize, 2),
+        (vec![GEIST, WARGHOUL], 0, 0, 2),
+        (vec![GEIST, "BG34_Giant_331_G", PILLAGER], 3, 1, 2),
+    ] {
+        let mut g = game(8);
+        g.cfg.triple_copies = 99;
+        set_board(&mut g, 0, &board);
+        let w = g.players[0].board[1].eid;
+        give(&mut g, 0, "BG28_303");
+        let hand = g.players[0].hand.len() - 1;
+        g.apply(0, Action::Play { hand, pos }).unwrap();
+        let Some(Pending::Target { options, .. }) = g.players[0].pending.last().cloned() else {
+            panic!("target")
+        };
+        let i = options.iter().position(|o| *o == w).unwrap();
+        g.apply(0, Action::Choose(i)).unwrap();
+        assert_eq!(g.players[0].board.len(), board.len());
+        assert!(g.players[0].board.iter().all(|m| m.eid != w));
+        let h = hand_cards(&g, 0);
+        assert_eq!(h.iter().filter(|c| **c == cid(COIN)).count(), coins);
+        assert_eq!(h.last(), Some(&cid(WARGHOUL)), "plain copy");
+        assert_eq!(g.players[0].stats.spell_atk, spell);
+    }
+
+    // Timewarped Graverobber destroys the Warghoul: the Warghoul triggers its neighbour, and
+    // the Graverobber (no stored minion yet when the Warghoul dies) is not a candidate.
+    for seed in 0..8 {
+        let mut g = game(seed);
+        set_board(&mut g, 0, &["PREVIEW_116", WARGHOUL, GEIST]);
+        let w = g.players[0].board[1].eid;
+        activate(&mut g, 0, 0, Some(w));
+        assert_eq!(g.players[0].stats.spell_atk, 2, "seed {seed}");
+        assert_eq!(g.players[0].stats.tw_graves.len(), 1);
+    }
+}
+
+#[test]
+fn warghoul_skips_a_timewarped_graverobber_without_a_stored_minion() {
+    for seed in 0..8 {
+        let mut g = game(seed);
+        set_board(&mut g, 0, &["PREVIEW_116", WARGHOUL, GEIST]);
+        kill(&mut g, 1);
+        assert_eq!(g.players[0].stats.spell_atk, 2, "seed {seed}");
+    }
+    // With a stored minion it does have the Deathrattle: the Warghoul summons it.
+    let mut g = game(3);
+    set_board(&mut g, 0, &["PREVIEW_116", SKELETON, "BG34_Giant_331_G"]);
+    let s = g.players[0].board[1].eid;
+    activate(&mut g, 0, 0, Some(s));
+    assert_eq!(g.players[0].board.len(), 2);
+    let mut c = combat_ctx(&mut g);
+    let e = c.boards[0][1].eid;
+    c.destroy(e);
+    c.resolve_deaths();
+    assert!(c.boards[0].iter().any(|m| m.card == cid(SKELETON)));
+}
+
+fn activate(g: &mut Game, p: PlayerId, idx: usize, target: Option<u32>) {
+    g.apply(p, Action::Activate(idx)).unwrap();
+    if let Some(t) = target {
+        let Some(Pending::Target { options, .. }) = g.players[p].pending.last() else {
+            panic!("expected a target choice")
+        };
+        let i = options
+            .iter()
+            .position(|e| *e == t)
+            .expect("target offered");
+        g.apply(p, Action::Choose(i)).unwrap();
+    }
+}

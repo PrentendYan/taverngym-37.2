@@ -51,13 +51,26 @@ fn dr_neighbors(c: &Ctx, me: Me) -> Vec<EntityId> {
 
 fn warghoul(c: &mut Ctx, me: Me) {
     let own = cid(WARGHOUL);
+    // Timewarped Graverobber only has a Deathrattle while it holds a destroyed minion.
+    let robber = cid("PREVIEW_116");
+    let graves: Vec<EntityId> = c
+        .player_ref(me.side)
+        .map(|p| p.stats.tw_graves.iter().map(|x| x.0).collect())
+        .unwrap_or_default();
     let mut cands: Vec<EntityId> = dr_neighbors(c, me)
         .into_iter()
         .filter(|e| {
             c.minion(*e).is_some_and(|m| {
-                m.alive()
-                    && !m.is_card_id(own)
-                    && (minion_has(m, Hook::Deathrattle) || !m.gained_dr.is_empty())
+                let empty_robber = m.is_card_id(robber) && !graves.contains(&m.eid);
+                let has_dr = if empty_robber {
+                    !m.gained_dr.is_empty()
+                        || m.attached.iter().any(|a| {
+                            crate::script::script(*a).is_some_and(|s| s.deathrattle.is_some())
+                        })
+                } else {
+                    minion_has(m, Hook::Deathrattle) || !m.gained_dr.is_empty()
+                };
+                m.alive() && !m.is_card_id(own) && has_dr
             })
         })
         .collect();
