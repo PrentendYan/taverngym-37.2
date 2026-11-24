@@ -140,6 +140,7 @@ fn expand(g: &mut Game, v: &Value, at: &str) -> Result<Value, String> {
                     held: false,
                     held_gold: 0,
                     held_by: None,
+                    shifting: None,
                 })?;
                 base["item"] = item;
                 overrides(g, &mut base, o, "$hand", at)?;

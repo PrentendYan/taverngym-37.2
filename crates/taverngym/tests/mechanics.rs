@@ -2198,6 +2198,7 @@ fn golden_pirates() {
         held: false,
         held_gold: 0,
         held_by: None,
+        shifting: None,
     });
     play_last(&mut g, 0); // play the golden Laureate
     let x = g.players[0].hand[0].item.as_minion().unwrap();
@@ -5655,6 +5656,7 @@ fn demon_card_rules() {
         held: false,
         held_gold: 0,
         held_by: None,
+        shifting: None,
     });
     g.apply(0, Action::Play { hand: 0, pos: 0 }).unwrap();
     assert!(g.players[0].pending.is_empty());

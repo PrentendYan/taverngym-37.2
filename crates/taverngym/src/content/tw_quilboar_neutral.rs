@@ -86,7 +86,9 @@ fn offer_forms(c: &mut Ctx, me: Me, cards: Vec<CardId>) -> bool {
 fn form_pick(c: &mut Ctx, side: Side, source: CardId, item: Item, keep: bool) -> Option<Item> {
     let mine = db().normal_of(source);
     let waiting = c.friendly_where(side, |m| {
-        m.counter == WAIT && db().normal_of(m.card) == mine
+        m.counter == WAIT
+            && (db().normal_of(m.card) == mine
+                || m.attached.iter().any(|a| db().normal_of(*a) == mine))
     });
     let (Some(&eid), Item::Minion(mut m)) = (waiting.first(), item) else {
         return None;
@@ -94,6 +96,31 @@ fn form_pick(c: &mut Ctx, side: Side, source: CardId, item: Item, keep: bool) ->
     c.take_pool_copy(&mut m);
     transform_into(c, side, eid, m, keep);
     None
+}
+
+/// Timewarped Zerus's choice (`me.card`: Zerus, or Zerus attached to the form it became): two
+/// other (Golden) Minor Timewarp minions to transform into.
+fn zerus_offer(c: &mut Ctx, me: Me) {
+    // A choice already open (Efficiency's second run): nothing more.
+    if c.minion(me.eid).is_none_or(|m| m.counter == WAIT) {
+        return;
+    }
+    let own = db().normal_of(me.card);
+    let cands = minor_timewarp(c, |d| d.kind == crate::cards::CardKind::Minion && d.cid != own);
+    let cards = c
+        .g
+        .rng
+        .sample_indices(cands.len(), 2)
+        .into_iter()
+        .map(|i| {
+            if me.golden {
+                db().golden_of(cands[i])
+            } else {
+                cands[i]
+            }
+        })
+        .collect();
+    offer_forms(c, me, cards);
 }
 
 /// Timewarped Nalaa's multiplier: 1 + Tavern spells cast this turn.
@@ -459,41 +486,29 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             },
         ),
         // Timewarped Zerus: once per turn, choose from 2 (Golden) Minor Timewarped minions to
-        // transform into; keep this minion's stats. Modelled as a free Activate (the client has a
-        // hidden "Timewarped Zerus Activation" spell). The options are any two other Minor Timewarp
-        // minions, uniform.
+        // transform into; keep this minion's stats. The turn it is played: a free Activate (the
+        // client has a hidden "Timewarped Zerus Activation" spell). Then the choice opens at the
+        // start of each turn, also on the form it became: the form keeps the effect (Zerus
+        // attached), so it transforms again every turn. The options are any two other Minor
+        // Timewarp minions, uniform.
         (
             "BG34_Giant_671",
             Script {
-                activate: Some((0, TargetSpec::None, |c, me, _| {
-                    // A choice already open (Efficiency's second run): nothing more.
-                    if c.minion(me.eid).is_none_or(|m| m.counter == WAIT) {
-                        return;
+                activate: Some((0, TargetSpec::None, |c, me, _| zerus_offer(c, me))),
+                discover_pick: Some(|c, side, source, mut item| {
+                    if let Item::Minion(m) = &mut item {
+                        m.attach(source, 0);
                     }
-                    let own = db().normal_of(me.card);
-                    let cands = minor_timewarp(c, |d| {
-                        d.kind == crate::cards::CardKind::Minion && d.cid != own
-                    });
-                    let cards =
-                        c.g.rng
-                            .sample_indices(cands.len(), 2)
-                            .into_iter()
-                            .map(|i| {
-                                if me.golden {
-                                    db().golden_of(cands[i])
-                                } else {
-                                    cands[i]
-                                }
-                            })
-                            .collect();
-                    offer_forms(c, me, cards);
-                })),
-                discover_pick: Some(|c, side, source, item| form_pick(c, side, source, item, true)),
-                // A choice that never resolved (its pick was merged into a triple).
+                    form_pick(c, side, source, item, true)
+                }),
+                // The choice again at the start of each turn, for Zerus and for the form it
+                // became (Zerus attached). A choice that never resolved (its pick was merged
+                // into a triple) does not block it.
                 start_of_turn: Some(|c, me| {
                     if let Some(m) = c.minion_mut(me.eid) {
                         m.counter = 0;
                     }
+                    zerus_offer(c, me);
                 }),
                 ..E
             },

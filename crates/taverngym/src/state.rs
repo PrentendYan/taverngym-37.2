@@ -430,6 +430,11 @@ pub struct HandCard {
     /// Thorim, Eternus). Display only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_by: Option<CardId>,
+    /// The "each turn this is in your hand, transform" card this card came from (Timewarped
+    /// Scroll): the card it is now keeps transforming at the start of each turn while it stays
+    /// in the hand (`content::hand_start_of_turn`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shifting: Option<CardId>,
 }
 
 /// The most Secrets a player can have in play (a rule of the game; the observation has a

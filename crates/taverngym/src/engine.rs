@@ -3327,9 +3327,11 @@ impl<'g> Ctx<'g> {
             held: false,
             held_gold: 0,
             held_by: None,
+            shifting: None,
         });
         self.emit(Event::CardAdded { side, hid });
         if !self.combat {
+            crate::content::hand_card_added(self, side, hid);
             self.check_triples(side);
         }
         Some(hid)

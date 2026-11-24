@@ -112,10 +112,11 @@ fn big_winner(c: &mut Ctx, me: Me) {
     );
 }
 
-/// Timewarped Scroll: at the start of each turn it is in your hand, it becomes a random card of
-/// Chronum cost 2 from the Minor Timewarp (`tw_quilboar_neutral::minor_timewarp`: scripted cards
-/// of this lobby, no "Power of X"; uniform, not pooled). Runs from `content::hand_start_of_turn`
-/// (flag TURN_IN_HAND); `me.eid` is the hand id.
+/// Timewarped Scroll: it becomes a random card of Chronum cost 2 from the Minor Timewarp
+/// (`tw_quilboar_neutral::minor_timewarp`: scripted cards of this lobby, no "Power of X"; uniform,
+/// not pooled) when it is got (`content::hand_card_added`) and again at the start of each turn
+/// while it is in your hand (`content::hand_start_of_turn`, flag TURN_IN_HAND): the card it became
+/// carries the effect (`HandCard::shifting`) until it leaves the hand. `me.eid` is the hand id.
 fn scroll_turn(c: &mut Ctx, me: Me) {
     let cands = super::tw_quilboar_neutral::minor_timewarp(c, |d| d.cost == 2);
     let Some(&card) = c.g.rng.pick(&cands) else {
@@ -132,6 +133,8 @@ fn scroll_turn(c: &mut Ctx, me: Me) {
     };
     if let Some(h) = c.g.players[p].hand.iter_mut().find(|h| h.hid == me.eid) {
         h.item = item;
+        // The card it is now keeps the Scroll's effect while it stays in the hand.
+        h.shifting = Some(me.card);
     }
 }
 

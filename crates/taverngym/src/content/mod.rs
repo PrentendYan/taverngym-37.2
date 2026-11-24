@@ -458,37 +458,68 @@ pub fn hand_start_of_turn(c: &mut Ctx, side: Side) {
         );
         c.src = prev_src;
     }
-    // In-hand turn hooks of spells (Timewarped Scroll).
+    // In-hand turn hooks of spells (Timewarped Scroll), and of the cards a Scroll became: they
+    // keep its effect while they stay in the hand.
     let spells: Vec<(EntityId, CardId)> = c.g.players[p]
         .hand
         .iter()
         .filter(|h| h.locked == 0)
-        .filter_map(|h| match h.item {
-            Item::Spell { card, .. } => Some((h.hid, card)),
-            _ => None,
-        })
-        .filter(|(_, card)| {
-            script(*card)
-                .is_some_and(|s| s.has_flag(flag::TURN_IN_HAND) && s.start_of_turn.is_some())
-        })
+        .filter_map(shifting_source)
         .collect();
     for (hid, card) in spells {
-        let fx = script(card).and_then(|s| s.start_of_turn).unwrap();
-        let prev_src = c.src.replace(card);
-        fx(
-            c,
-            Me {
-                side,
-                eid: hid,
-                card,
-                golden: false,
-                opt: 0,
-                pos: 0,
-                data: 0,
-            },
-        );
-        c.src = prev_src;
+        run_shift(c, side, hid, card);
     }
+}
+
+/// The in-hand "each turn, transform" effect a hand card carries: its own (a Tavern spell with
+/// flag TURN_IN_HAND) or the one of the card it came from (`HandCard::shifting`).
+fn shifting_source(h: &crate::state::HandCard) -> Option<(EntityId, CardId)> {
+    let in_hand =
+        |card: CardId| script(card).is_some_and(|s| s.has_flag(flag::TURN_IN_HAND) && s.start_of_turn.is_some());
+    if let Some(src) = h.shifting.filter(|s| in_hand(*s)) {
+        return Some((h.hid, src));
+    }
+    match h.item {
+        Item::Spell { card, .. } if in_hand(card) => Some((h.hid, card)),
+        _ => None,
+    }
+}
+
+fn run_shift(c: &mut Ctx, side: Side, hid: EntityId, card: CardId) {
+    let Some(fx) = script(card).and_then(|s| s.start_of_turn) else {
+        return;
+    };
+    let prev_src = c.src.replace(card);
+    fx(
+        c,
+        Me {
+            side,
+            eid: hid,
+            card,
+            golden: false,
+            opt: 0,
+            pos: 0,
+            data: 0,
+        },
+    );
+    c.src = prev_src;
+}
+
+/// A card just entered the hand (recruit phase): a Timewarped Scroll transforms right away, so
+/// it is a random card from the turn it is got ("each turn this is in your hand"), not only from
+/// the next turn on.
+pub fn hand_card_added(c: &mut Ctx, side: Side, hid: EntityId) {
+    let Some(p) = c.owner[side] else { return };
+    let Some(src) = c.g.players[p]
+        .hand
+        .iter()
+        .find(|h| h.hid == hid && h.locked == 0)
+        .and_then(shifting_source)
+        .map(|(_, card)| card)
+    else {
+        return;
+    };
+    run_shift(c, side, hid, src);
 }
 
 /// `Script::shown` of a Tavern spell that gives "+atk/+hp" through `Ctx::spell_buff`: the

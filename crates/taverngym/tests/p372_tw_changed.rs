@@ -505,15 +505,40 @@ fn prismscale_casts_azerite_empowerment_twice_at_end_of_turn() {
 fn scroll_becomes_a_two_cost_minor_timewarp_card_each_turn() {
     let mut g = game(23);
     give(&mut g, 0, SCROLL);
+    // The turn it is got, it is already a random card (user report 37.2: "卷轴第一回合也是要变的").
+    let mut seen = Vec::new();
+    for turn in 0..6 {
+        let hand = &g.players[0].hand;
+        assert_eq!(hand.len(), 1);
+        let d = db().get(hand[0].item.card());
+        assert!(d.cid != cid(SCROLL), "turn {turn}");
+        assert!(d.pools.timewarp && d.tier == 3 && d.cost == 2, "{}", d.name);
+        // It keeps the Scroll's effect while it stays in the hand.
+        assert_eq!(hand[0].shifting, Some(cid(SCROLL)));
+        seen.push(d.cid);
+        end_turn_all(&mut g);
+    }
+    // It changes every turn (random: not the same card six times).
+    assert!(seen.windows(2).any(|w| w[0] != w[1]), "{seen:?}");
+}
+
+#[test]
+fn scroll_card_stops_changing_once_it_leaves_the_hand() {
+    // A seed where the Scroll became a minion: played, it stays that minion.
+    let mut g = (0..200)
+        .map(game)
+        .find_map(|mut g| {
+            give(&mut g, 0, SCROLL);
+            (db().get(g.players[0].hand[0].item.card()).kind == CardKind::Minion).then_some(g)
+        })
+        .expect("a seed where the Scroll is a minion");
+    g.apply(0, Action::Play { hand: 0, pos: 0 }).unwrap();
+    while !g.players[0].pending.is_empty() {
+        g.apply(0, Action::Choose(0)).unwrap();
+    }
+    let on_board = g.players[0].board[0].card;
     end_turn_all(&mut g);
-    let first = hand_cards(&g, 0);
-    assert_eq!(first.len(), 1);
-    let d = db().get(first[0]);
-    assert!(d.cid != cid(SCROLL));
-    assert!(d.pools.timewarp && d.tier == 3 && d.cost == 2, "{}", d.name);
-    // It is that card now: it does not change again.
-    end_turn_all(&mut g);
-    assert_eq!(hand_cards(&g, 0), first);
+    assert_eq!(g.players[0].board[0].card, on_board);
 }
 
 #[test]

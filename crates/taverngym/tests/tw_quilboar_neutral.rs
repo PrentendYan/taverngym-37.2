@@ -409,6 +409,40 @@ fn zerus_activates_once_per_turn() {
 }
 
 #[test]
+fn zerus_form_transforms_again_every_turn() {
+    // The user report (37.2): Zerus has to change every turn, not only once.
+    for (id, golden) in [(ZERUS, false), ("BG34_Giant_671_G", true)] {
+        let mut g = game(15);
+        set_board(&mut g, 0, &[id]);
+        let zerus = eid(&g, 0, 0);
+        // The turn it is played: its Activate.
+        g.apply(0, Action::Activate(0)).unwrap();
+        for turn in 0..4 {
+            // From the next turn on the choice opens by itself at the start of the turn.
+            let Some(Pending::Discover { source, options }) = g.players[0].pending.last() else {
+                panic!("{id} turn {turn}: expected Zerus's choice")
+            };
+            assert_eq!(db().normal_of(*source), cid(ZERUS));
+            assert_eq!(options.len(), 2);
+            g.apply(0, Action::Choose(0)).unwrap();
+            while !g.players[0].pending.is_empty() {
+                g.apply(0, Action::Choose(0)).unwrap();
+            }
+            let m = &g.players[0].board[0];
+            let d = db().get(m.card);
+            assert_eq!(m.eid, zerus);
+            assert!(d.pools.timewarp && d.is_golden() == golden, "{}", d.name);
+            assert_ne!(db().normal_of(m.card), cid(ZERUS));
+            // It keeps the Zerus effect and Zerus's stats.
+            assert!(m.attached.iter().any(|a| db().normal_of(*a) == cid(ZERUS)));
+            let k = if golden { 2 } else { 1 };
+            assert_eq!((m.atk, m.hp), (6 * k, 6 * k), "{}", d.name);
+            end_turn_all(&mut g);
+        }
+    }
+}
+
+#[test]
 fn lucky_egg_hatches_in_two_turns() {
     let mut g = game(14);
     set_board(&mut g, 0, &[LUCKY_EGG, LUCKY_EGG]);
