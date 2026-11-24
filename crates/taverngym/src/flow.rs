@@ -614,6 +614,9 @@ impl Game {
         if below {
             self.players[p].trinket_pivot_stack.push(kept);
         }
+        self.with_recruit(p, |c| {
+            crate::content::lock_offered_compass_types(c, 0, &offer)
+        });
         self.players[p].pending.push(Pending::Trinket {
             options: offer,
             free: false,

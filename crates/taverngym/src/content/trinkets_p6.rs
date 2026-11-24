@@ -157,6 +157,7 @@ fn offer_swap(c: &mut Ctx, side: Side, old: CardId, kind: CardKind, n: usize, fr
     let picks = c.g.rng.sample_indices(cands.len(), n);
     let options: Vec<CardId> = picks.into_iter().map(|i| cands[i]).collect();
     if !options.is_empty() {
+        super::trinkets_p2::lock_offered_compass_types(c, side, &options);
         c.g.players[p].pending.push(Pending::Trinket {
             options,
             free,

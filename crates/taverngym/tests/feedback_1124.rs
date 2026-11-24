@@ -443,3 +443,98 @@ fn timewarped_efficient_engineer_is_a_dragon() {
         assert_eq!(d.tw_types, Races::DRAGON, "{id}");
     }
 }
+
+// ---------------------------------------------------------------- Compasses
+
+#[test]
+fn a_compass_offer_names_its_type_and_taking_it_keeps_that_type() {
+    use taverngym::debug::view;
+    for (seed, compass) in [
+        (91, "BG30_MagicItem_426t"),
+        (92, "BG32_MagicItem_901"),
+        (93, "BG30_MagicItem_426"),
+    ] {
+        let mut g = game(seed);
+        g.lobby_races = g.lobby_races.union(Races::MURLOC);
+        let murloc = db()
+            .iter()
+            .find(|d| d.races == Races::MURLOC && d.pools.minion && d.tier == 1)
+            .unwrap()
+            .id
+            .clone();
+        set_board(&mut g, 0, &[&murloc, &murloc]); // two Murlocs
+        g.players[0].gold = 20;
+        g.players[0].pending.clear();
+        g.offer_trinkets(0, taverngym::cards::CardKind::TrinketGreater);
+        let Some(Pending::Trinket { options, .. }) = g.players[0].pending.last_mut() else {
+            panic!("a trinket offer")
+        };
+        options[0] = cid(compass);
+        let offer = options.clone();
+        // Lock the types of this offer as the engine does for its own offers.
+        g.with_recruit(0, |c| {
+            taverngym::content::lock_offered_compass_types(c, 0, &offer)
+        });
+        let v = view(&g, 0);
+        let text = v["me"]["pending"]["options"][0]["text_zh"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(text.contains("鱼人"), "{compass}: {text}");
+        // The warband changes before the pick: the type stays the one offered.
+        set_board(&mut g, 0, &["BG36_345"]);
+        g.apply(0, Action::Choose(0)).unwrap();
+        assert!(g.players[0].has_trinket(compass));
+        let v = view(&g, 0);
+        let t = v["me"]["trinkets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["id"] == compass)
+            .unwrap();
+        assert!(
+            t["text_zh"].as_str().unwrap().contains("鱼人"),
+            "{compass}: {t}"
+        );
+    }
+}
+
+#[test]
+fn a_natural_trinket_offer_with_a_compass_names_its_type() {
+    use taverngym::debug::view;
+    let compasses = [
+        "BG30_MagicItem_426",
+        "BG30_MagicItem_426t",
+        "BG32_MagicItem_901",
+    ];
+    let mut seen = 0;
+    for seed in 0..400 {
+        let mut g = game(seed);
+        g.players[0].gold = 20;
+        g.players[0].pending.clear();
+        for kind in [
+            taverngym::cards::CardKind::TrinketLesser,
+            taverngym::cards::CardKind::TrinketGreater,
+        ] {
+            g.players[0].pending.clear();
+            g.offer_trinkets(0, kind);
+            let Some(Pending::Trinket { options, .. }) = g.players[0].pending.last() else {
+                continue;
+            };
+            let Some(i) = options
+                .iter()
+                .position(|t| compasses.contains(&db().get(*t).id.as_str()))
+            else {
+                continue;
+            };
+            let v = view(&g, 0);
+            let text = v["me"]["pending"]["options"][i]["text_zh"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            assert!(!text.contains("92") && !text.contains("数量最多"), "{text}");
+            seen += 1;
+        }
+    }
+    assert!(seen > 0);
+}

@@ -63,7 +63,7 @@ pub use quests::{
     draw_quest_types, on_stats_gained, quest_goal, quest_offerable, reward_weight,
 };
 pub use trinkets_p1::trinket_on_create;
-pub use trinkets_p2::aurum_gold_check;
+pub use trinkets_p2::{aurum_gold_check, lock_offered_compass_types};
 pub use trinkets_p3::{player_refresh, price_rule_used, sargeras_ready, tapestry_armed};
 pub use trinkets_p6::{cube_turn_start, grant_trinket, replace_trinket};
 pub use trinkets_p8::writhing_tentacles;

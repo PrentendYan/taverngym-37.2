@@ -19,6 +19,29 @@ fn get_random(c: &mut Ctx, side: Side, f: impl Fn(&CardDef) -> bool) {
 
 /// The minion type of a Compass trinket (its card data): chosen once, the player's most
 /// common type, else a random type of the lobby.
+/// The compasses ("a random 92"): their minion type is drawn when they are offered (user 11-24:
+/// the offer shows the type the trinket will have), kept in the card data and used once taken.
+const COMPASSES: [&str; 3] = [
+    "BG30_MagicItem_426",
+    "BG30_MagicItem_426t",
+    "BG32_MagicItem_901",
+];
+
+/// A trinket offer of `options` to `side`: draw now the type of each offered compass it doesn't
+/// own (your most common type, else a random type of the lobby), so the offer text names it and
+/// taking it keeps it. One owned already keeps its type.
+pub fn lock_offered_compass_types(c: &mut Ctx, side: Side, options: &[CardId]) {
+    for &t in options {
+        if !COMPASSES.contains(&db().get(t).id.as_str())
+            || c.player_ref(side).is_some_and(|p| p.has_trinket_id(t))
+        {
+            continue;
+        }
+        c.set_card_data(side, t, 0);
+        compass_type(c, side, t);
+    }
+}
+
 pub(super) fn compass_type(c: &mut Ctx, side: Side, card: CardId) -> Races {
     let stored = c.card_data(side, card);
     if stored != 0 {
