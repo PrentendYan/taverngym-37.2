@@ -432,3 +432,14 @@ fn timewarped_graverobber_has_no_type() {
         assert_eq!(d.tw_types, Races::NONE, "{id}");
     }
 }
+
+// ---------------------------------------------------------------- Timewarped Efficient Engineer
+
+#[test]
+fn timewarped_efficient_engineer_is_a_dragon() {
+    for id in ["PREVIEW_211", "PREVIEW_211_G"] {
+        let d = db().get(cid(id));
+        assert_eq!(d.races, Races::DRAGON, "{id}");
+        assert_eq!(d.tw_types, Races::DRAGON, "{id}");
+    }
+}

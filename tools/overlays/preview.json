@@ -2353,15 +2353,15 @@
    "name_zh": "时空扭曲招财小猪",
    "tier": 3,
    "cost": 1,
-   "text": "Gain 2 Gold. (Upgrades each turn!)",
-   "text_zh": "获得2枚铸币。（每回合都会升级！）",
+   "text": "Casts When Bought. Make 'Piggy Bank' your second Hero Power.",
+   "text_zh": "购买时施放。将“招财小猪”变为你的第二英雄技能。",
    "pools": [
     "timewarp"
    ],
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type not published; gives the 'Piggy Bank' Hero Power instead of being cast for Gold (user 11-24; the preview text 'Gain 2 Gold. (Upgrades each turn!)' is that power's)",
    "kind": "tavern_spell",
    "keywords": []
   },
@@ -2990,16 +2990,16 @@
     "timewarp"
    ],
    "tw_types": [
-    "MECHANICAL"
+    "DRAGON"
    ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official); Dragon (user 11-24)",
    "kind": "minion",
    "atk": 8,
    "hp": 10,
    "races": [
-    "MECHANICAL"
+    "DRAGON"
    ],
    "keywords": [
     "TRIGGER_VISUAL"

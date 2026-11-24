@@ -437,7 +437,6 @@ pub fn hand_start_of_turn(c: &mut Ctx, side: Side) {
     for _ in 0..opened {
         open_lockbox(c, side);
     }
-    p372_tw_minor::piggy_banks_upgrade(c, side);
     // In-hand turn hooks.
     let cards: Vec<(EntityId, CardId, bool)> = c.g.players[p]
         .hand

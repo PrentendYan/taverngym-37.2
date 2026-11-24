@@ -148,20 +148,6 @@ pub fn tumor_discarded(c: &mut Ctx, side: Side, m: &Minion) {
     }
 }
 
-/// Engine hook (`content::hand_start_of_turn`): Timewarped Piggy Bank upgrades each turn in the
-/// hand (its spell data = upgrades so far).
-pub fn piggy_banks_upgrade(c: &mut Ctx, side: Side) {
-    let Some(p) = c.owner[side] else { return };
-    let pig = cid(PIGGY);
-    for h in c.g.players[p].hand.iter_mut() {
-        if let Item::Spell { card, data } = &mut h.item
-            && *card == pig
-        {
-            *data = data.saturating_add(1);
-        }
-    }
-}
-
 pub fn scripts() -> Vec<(&'static str, Script)> {
     let mut v = spells_and_powers();
     v.extend(minions_a());
@@ -179,16 +165,11 @@ fn spells_and_powers() -> Vec<(&'static str, Script)> {
         ("PREVIEW_103", power_of()),
         ("PREVIEW_104", power_of()),
         ("PREVIEW_105", power_of()),
-        // Timewarped Piggy Bank: gain 2 Gold (upgrades each turn in hand: `piggy_banks_upgrade`).
-        (
-            PIGGY,
-            Script {
-                spell: Some(|c, me, _| c.gain_gold(me.side, 2i32.saturating_add(me.data.max(0)))),
-                // "Gain 2 Gold. (Upgrades each turn!)"
-                shown: Some(|_, sh| vec![2i32.saturating_add(sh.data.max(0))]),
-                ..E
-            },
-        ),
+        // Timewarped Piggy Bank: Casts When Bought. Make 'Piggy Bank' (TB_BaconShop_HP_076: gain
+        // 2 Gold, +1 each turn, once per game) your second Hero Power. User 11-24: it gives the
+        // power, it is not cast for Gold (the preview text "Gain 2 Gold. (Upgrades each turn!)" is
+        // that power's).
+        (PIGGY, power_of()),
         // Timewarped Telescope: Discover a minion of your most common type with a Dark Gift
         // (Tier up to yours, as Planar Telescope; no type: any minion).
         (

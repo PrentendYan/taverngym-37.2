@@ -118,25 +118,37 @@ fn power_of_spells_make_a_second_hero_power() {
 }
 
 #[test]
-fn piggy_bank_gains_two_gold_and_upgrades_each_turn_in_hand() {
+fn piggy_bank_bought_in_the_timewarp_gives_the_piggy_bank_hero_power() {
+    // User 11-24: Timewarped Piggy Bank gives the 'Piggy Bank' Hero Power (gain 2 Gold, +1 each
+    // turn, once per game) as the second one, like the Power of X cards; it is not cast for Gold.
     let mut g = game(2);
+    g.turn = 6;
+    g.players[0].pending.clear();
     g.players[0].gold = 0;
-    give(&mut g, 0, PIGGY);
-    play_last(&mut g, 0);
-    assert_eq!(g.players[0].gold, 2);
-    give(&mut g, 0, PIGGY);
-    end_turn_all(&mut g);
-    end_turn_all(&mut g);
-    match g.players[0].hand[0].item {
-        Item::Spell { card, data } => {
-            assert_eq!(card, cid(PIGGY));
-            assert_eq!(data, 2);
-        }
-        _ => panic!("expected the Piggy Bank"),
-    }
-    let before = g.players[0].gold;
-    play_last(&mut g, 0);
-    assert_eq!(g.players[0].gold, before + 4);
+    let item = Item::Spell {
+        card: cid(PIGGY),
+        data: 0,
+    };
+    g.players[0].pending.push(Pending::Timewarp {
+        options: vec![(item, 1)],
+        chronum: 1,
+        major: false,
+    });
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert_eq!(g.players[0].gold, 0, "no Gold on the purchase");
+    assert!(
+        g.players[0]
+            .hand
+            .iter()
+            .all(|h| h.item.card() != cid(PIGGY))
+    );
+    assert_eq!(g.players[0].powers.len(), 2);
+    assert_eq!(g.players[0].powers[0].card, cid("TB_BaconShop_HP_035"));
+    assert_eq!(g.players[0].powers[1].card, cid("TB_BaconShop_HP_076"));
+    // The power: 1 + the turn (7 on Turn 6), once per game.
+    g.apply(0, Action::HeroPower(1)).unwrap();
+    assert_eq!(g.players[0].gold, 7);
+    assert!(!g.can_hero_power(0, 1));
 }
 
 #[test]
