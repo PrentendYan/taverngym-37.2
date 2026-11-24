@@ -500,3 +500,53 @@ fn the_new_heroes_have_their_official_armor() {
     assert_eq!(db().get(cid("PREVIEW_300")).armor, 15, "Vanessa the Ringleader");
     assert_eq!(db().get(cid("PREVIEW_301")).armor, 18, "Eternus");
 }
+
+/// The view names what an action set off in the recruit phase: Disguised Graverobber destroys
+/// a Timewarped Warghoul standing next to a Deathrattle minion.
+#[test]
+fn the_view_lists_the_recruit_events_of_the_last_action() {
+    const BONEHEAD: &str = "BG28_300"; // Deathrattle: summon two Skeletons
+    const WARGHOUL: &str = "BG34_Giant_331"; // Deathrattle: trigger an adjacent Deathrattle
+    let mut g = game(61);
+    g.cfg.record_log = true;
+    set_board(&mut g, 0, &[BONEHEAD, WARGHOUL]);
+    let (bone, ghoul) = (g.players[0].board[0].eid, g.players[0].board[1].eid);
+    give(&mut g, 0, "BG28_303"); // Disguised Graverobber: destroy a friendly Undead
+    let hand = g.players[0].hand.len() - 1;
+    g.apply(0, Action::Play { hand, pos: 2 }).unwrap();
+    let Some(Pending::Target { options, .. }) = g.players[0].pending.last() else {
+        panic!("expected a target choice")
+    };
+    let i = options.iter().position(|e| *e == ghoul).unwrap();
+    g.apply(0, Action::Choose(i)).unwrap();
+    let v = taverngym::debug::view(&g, 0);
+    let ev = v["me"]["recruit_events"].as_array().unwrap().clone();
+    let has = |kind: &str, src: &str, tgt: Option<u32>| {
+        ev.iter().any(|e| {
+            e["kind"] == kind
+                && e["source_card"]["id"] == src
+                && tgt.is_none_or(|t| e["target_eid"] == t)
+        })
+    };
+    assert!(has("battlecry", "BG28_303", Some(ghoul)), "{ev:?}");
+    assert!(ev.iter().any(|e| e["kind"] == "death" && e["source_eid"] == ghoul));
+    // The Warghoul's own Deathrattle, then the Bonehead's, triggered by the Warghoul.
+    assert!(ev.iter().any(|e| e["kind"] == "deathrattle" && e["source_eid"] == ghoul));
+    assert!(has("deathrattle", WARGHOUL, Some(bone)), "{ev:?}");
+    let skeletons = ev
+        .iter()
+        .filter(|e| e["kind"] == "summon" && e["target_card"]["id"] == "BG_ICC_026t")
+        .count();
+    assert_eq!(skeletons, 2);
+    // The next action starts a new list.
+    g.players[0].gold = 10;
+    g.apply(0, Action::Refresh).unwrap();
+    let v = taverngym::debug::view(&g, 0);
+    assert!(
+        v["me"]["recruit_events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|e| e["kind"] != "death")
+    );
+}

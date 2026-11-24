@@ -842,6 +842,18 @@ fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
             "health": pl.health,
             "armor": pl.armor,
             "alive": pl.alive,
+            // What the last action set off in the recruit phase (with `record_log`): deaths,
+            // Deathrattles, Battlecries, summons, buffs, spells, in order.
+            "recruit_events": pl.recruit_events.iter().map(|e| json!({
+                "kind": e.kind,
+                "source_eid": e.source_eid,
+                "source_card": e.source_card.map(card_json),
+                "target_eid": e.target_eid,
+                "target_card": e.target_card.map(card_json),
+                "atk": e.atk,
+                "hp": e.hp,
+                "keyword": e.keyword,
+            })).collect::<Vec<_>>(),
             "placement": pl.placement,
             "win_streak": pl.stats.streak.max(0),
             "last_damage": pl.stats.last_damage,

@@ -12,7 +12,7 @@ use crate::config::RulesConfig;
 use crate::event::Event;
 use crate::rng::Rng;
 use crate::script::{Me, Script, TargetSpec, flag, script};
-use crate::state::{HandCard, Item, Minion, Pending, Player, Pool};
+use crate::state::{HandCard, Item, Minion, Pending, Player, Pool, RecruitEvent};
 use crate::types::{EntityId, Kw, PlayerId, Races, Side};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -581,6 +581,8 @@ pub struct Ctx<'g> {
     /// The side that attacks first this combat: it also resolves first at Start of Combat, for
     /// simultaneous deaths and for queued summons.
     pub first: Side,
+    /// Views: the card whose effect is triggering a Deathrattle (`trigger_deathrattles`).
+    pub(crate) dr_by: Option<CardId>,
     /// Start of Combat effects are resolving: "when you have space" requests are held.
     pub soc_hold: bool,
     /// A combat exchange is dealing its damage: Damaged / ShieldLost wait until both sides dealt
@@ -686,6 +688,7 @@ impl<'g> Ctx<'g> {
             shop_fill_cap: None,
             shop_priority: Vec::new(),
             first: 0,
+            dr_by: None,
             soc_hold: false,
             defer_hits: false,
             deferred: Vec::new(),
@@ -997,6 +1000,14 @@ impl<'g> Ctx<'g> {
             .map_or("?", |x| x.name());
         let who = self.who(side);
         self.g.log(|| format!("{who} summons {name} at {pos}"));
+        self.recruit_event(side, |c| RecruitEvent {
+            kind: "summon".into(),
+            source_card: c.src,
+            source_eid: c.src.map_or(0, |s| c.source_eid_of(side, s)),
+            target_eid: eid,
+            target_card: c.minion(eid).map(|m| m.card),
+            ..Default::default()
+        });
         self.emit(Event::Summoned { side, eid });
         if !self.combat {
             self.check_triples(side);
@@ -1154,6 +1165,21 @@ impl<'g> Ctx<'g> {
                 m.record(src, crate::state::ModKind::Add, atk, hp);
             }
             if logging {
+                let card = m.card;
+                if let Some((side, _)) = self.locate(eid) {
+                    self.recruit_event(side, |c| RecruitEvent {
+                        kind: "buff".into(),
+                        source_card: src,
+                        source_eid: src.map_or(0, |s| c.source_eid_of(side, s)),
+                        target_eid: eid,
+                        target_card: Some(card),
+                        atk: got_atk,
+                        hp: got_hp,
+                        ..Default::default()
+                    });
+                }
+            }
+            if logging && let Some(m) = self.find_any(eid) {
                 // Recruit-phase stat changes are permanent: log them with their source.
                 let from = src
                     .map(|c| format!(" (from {})", db().get(c).name))
@@ -1690,6 +1716,38 @@ impl<'g> Ctx<'g> {
         }
     }
 
+    /// Note a recruit-phase happening for the views (`Player::recruit_events`): only with
+    /// `record_log`, never in combat, at most 200 per action.
+    pub(crate) fn recruit_event(&mut self, side: Side, make: impl FnOnce(&Ctx) -> RecruitEvent) {
+        if self.combat || !self.g.cfg.record_log {
+            return;
+        }
+        let Some(p) = self.owner[side] else { return };
+        if self.g.players[p].recruit_events.len() >= 200 {
+            return;
+        }
+        let e = make(self);
+        self.g.players[p].recruit_events.push(e);
+    }
+
+    /// The minion a card's effect belongs to, for the views: one on the board with that card,
+    /// else the last one of it that died (0: neither).
+    fn source_eid_of(&self, side: Side, card: CardId) -> EntityId {
+        self.boards[side]
+            .iter()
+            .find(|m| m.card == card || m.attached.contains(&card))
+            .map(|m| m.eid)
+            .or_else(|| {
+                self.cs[side]
+                    .dead
+                    .iter()
+                    .rev()
+                    .find(|d| d.card == card)
+                    .map(|d| d.eid)
+            })
+            .unwrap_or(0)
+    }
+
     /// "Whenever a friendly minion gains a Bonus Keyword": one event per Bonus Keyword a
     /// board minion did not have before.
     fn keyword_gained(&mut self, eid: EntityId, gained: Kw) {
@@ -1701,6 +1759,15 @@ impl<'g> Ctx<'g> {
         };
         for kw in Kw::BONUS {
             if gained.has(kw) {
+                self.recruit_event(side, |c| RecruitEvent {
+                    kind: "buff".into(),
+                    source_card: c.src,
+                    source_eid: c.src.map_or(0, |s| c.source_eid_of(side, s)),
+                    target_eid: eid,
+                    target_card: c.minion(eid).map(|m| m.card),
+                    keyword: Kw::NAMES[kw.0.trailing_zeros() as usize].into(),
+                    ..Default::default()
+                });
                 self.emit(Event::KeywordGained { side, eid, kw });
             }
         }
@@ -2008,7 +2075,12 @@ impl<'g> Ctx<'g> {
     /// Run all deathrattles of a (dead or "triggered") minion.
     pub fn run_deathrattles(&mut self, side: Side, m: &Minion, pos: usize) {
         self.guard(crate::guard::Site::Deathrattles, u32::from(m.card.0));
+        // Views: a minion still on the board has its Deathrattle triggered by another card's
+        // effect (the running script), not by its death.
+        let by = if self.on_board(m.eid) { self.src } else { None };
+        let prev = std::mem::replace(&mut self.dr_by, by);
         self.with_deferred_triples(|ctx| ctx.run_deathrattles_inner(side, m, pos));
+        self.dr_by = prev;
     }
 
     fn run_deathrattles_inner(&mut self, side: Side, m: &Minion, pos: usize) {
@@ -2054,9 +2126,31 @@ impl<'g> Ctx<'g> {
                     pos,
                     data: m.killed_by as i32,
                 };
+                // Views: its own death triggers it (source = the minion), or another card does
+                // (`trigger_deathrattles`: source = that card, target = this minion).
+                let by = self.dr_by;
+                let (dead_eid, dead_card) = (m.eid, m.card);
+                self.recruit_event(side, |c| match by {
+                    Some(b) => RecruitEvent {
+                        kind: "deathrattle".into(),
+                        source_card: Some(b),
+                        source_eid: c.source_eid_of(side, b),
+                        target_eid: dead_eid,
+                        target_card: Some(dead_card),
+                        ..Default::default()
+                    },
+                    None => RecruitEvent {
+                        kind: "deathrattle".into(),
+                        source_card: Some(dead_card),
+                        source_eid: dead_eid,
+                        ..Default::default()
+                    },
+                });
+                let prev_by = self.dr_by.take();
                 let prev_src = self.src.replace(me.card);
                 dr(self, me);
                 self.src = prev_src;
+                self.dr_by = prev_by;
                 self.bump_player_stat(side, |st| st.deathrattles_triggered += 1);
                 self.emit(Event::DeathrattleTriggered { side, eid: m.eid });
             }
@@ -2151,6 +2245,13 @@ impl<'g> Ctx<'g> {
                 if m.is_card_id(crate::cardid!("BG25_008")) {
                     self.bump_player_stat(s, |st| st.eternal_knight_deaths += 1);
                 }
+                let (dead_eid, dead_card) = (m.eid, m.card);
+                self.recruit_event(s, |_| RecruitEvent {
+                    kind: "death".into(),
+                    source_eid: dead_eid,
+                    source_card: Some(dead_card),
+                    ..Default::default()
+                });
                 self.emit(Event::Died {
                     side: s,
                     eid: m.eid,
@@ -4005,6 +4106,13 @@ impl<'g> Ctx<'g> {
             && self.boards[side]
                 .iter()
                 .any(|m| m.eid == target && m.alive());
+        self.recruit_event(side, |c| RecruitEvent {
+            kind: "spell".into(),
+            source_card: Some(card),
+            target_eid: target,
+            target_card: c.find_any(target).map(|m| m.card),
+            ..Default::default()
+        });
         let cast = Event::SpellCast {
             side,
             card,
@@ -4622,6 +4730,14 @@ impl<'g> Ctx<'g> {
                 pos: 0,
                 data: 0,
             };
+            self.recruit_event(side, |c| RecruitEvent {
+                kind: "battlecry".into(),
+                source_eid: eid,
+                source_card: Some(card),
+                target_eid: target,
+                target_card: c.find_any(target).map(|m| m.card),
+                ..Default::default()
+            });
             let prev_src = self.src.replace(card);
             bc(self, me, target);
             self.src = prev_src;

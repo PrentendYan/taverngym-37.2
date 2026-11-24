@@ -655,6 +655,26 @@ pub struct PlayerEffect {
     pub stacks: i32,
 }
 
+/// One thing that happened in the recruit phase since the player's last action, for the views
+/// (`debug::view`: `me.recruit_events`). Recorded only with `RulesConfig::record_log`; never
+/// read by game logic.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct RecruitEvent {
+    /// "death" | "deathrattle" | "battlecry" | "summon" | "buff" | "spell".
+    pub kind: String,
+    /// What did it: the minion (0 when it is not a minion or not known) and the card.
+    pub source_eid: EntityId,
+    pub source_card: Option<CardId>,
+    /// What it was done to (0 / None when there is none).
+    pub target_eid: EntityId,
+    pub target_card: Option<CardId>,
+    /// "buff": the stats gained.
+    pub atk: i32,
+    pub hp: i32,
+    /// "buff": a keyword gained (empty when none).
+    pub keyword: String,
+}
+
 /// Something scheduled for the start of a later turn.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Scheduled {
@@ -955,6 +975,9 @@ pub struct Player {
     /// Extra Chronum for the next Timewarp visit (Timewarped Investment).
     #[serde(default)]
     pub chronum_saved: i32,
+    /// What happened since this player's last action in the recruit phase (views only).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recruit_events: Vec<RecruitEvent>,
     /// Spendable until this recruit turn ends, including after leaving Timewarp.
     #[serde(default)]
     pub chronum_balance: i32,
@@ -1149,6 +1172,7 @@ impl Player {
             hand_queue: Vec::new(),
             hand_queue_marks: Vec::new(),
             chronum_saved: 0,
+            recruit_events: Vec::new(),
             chronum_balance: 0,
             chronum_granted_turn: 0,
             buddy_button: None,

@@ -133,8 +133,11 @@ impl Game {
             return Err("game over");
         }
         self.players[p].actions_this_turn += 1;
+        // The views' recruit events are those of the last accepted action.
+        let before = std::mem::take(&mut self.players[p].recruit_events);
         let r = self.apply_inner(p, a);
         if r.is_err() {
+            self.players[p].recruit_events = before;
             // A refused action is not an action: it does not use up the turn's budget
             // (a refusal never moves the game on, so this is still the same turn).
             let n = &mut self.players[p].actions_this_turn;
