@@ -3241,9 +3241,11 @@ fn tavish_summons_the_minion_when_there_is_space() {
 #[test]
 fn tier7_minions_are_pooled_with_five_copies() {
     let g = game(347);
-    let amalgam = cid("BG34_320"); // all types: always in the lobby
-    assert!(g.universe.contains(&amalgam));
-    assert_eq!(g.pool.get(amalgam), 5);
+    // Highkeeper Ra has no type: always in the lobby. (The Last One Standing, used here before,
+    // left the Tier 7 pool.)
+    let ra = cid("BG34_319");
+    assert!(g.universe.contains(&ra));
+    assert_eq!(g.pool.get(ra), 5);
 }
 
 #[test]

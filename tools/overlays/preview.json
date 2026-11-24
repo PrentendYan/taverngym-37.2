@@ -4129,6 +4129,12 @@
     "BG36_MagicItem_423t",
     "BG36_MagicItem_430"
    ]
+  },
+  "tier7": {
+   "add": [],
+   "remove": [
+    "BG34_320"
+   ]
   }
  },
  "changes": {
