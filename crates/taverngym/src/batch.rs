@@ -861,11 +861,20 @@ mod tests {
     }
 
     fn lib_spec(seats: Vec<PlayerId>) -> LibrarySpec {
-        let (_, env) = random_run_lib(1, vec![0], 150, None);
-        let g = env.game(0);
-        let mut boards: Vec<Vec<Minion>> = (1..8).map(|p| g.players[p].board.clone()).collect();
-        boards.retain(|b| !b.is_empty());
-        assert!(boards.len() >= 2, "need two non-empty bot boards");
+        // Bot boards of game 0 after a random run. After exactly 150 steps the game may have
+        // just ended and started over (where that falls depends on the card data: hero armor,
+        // pools...), with every board empty: take the first run length that leaves two boards.
+        let boards = (0..40)
+            .map(|k| {
+                let (_, env) = random_run_lib(1, vec![0], 150 + 10 * k, None);
+                let g = env.game(0);
+                let mut boards: Vec<Vec<Minion>> =
+                    (1..8).map(|p| g.players[p].board.clone()).collect();
+                boards.retain(|b| !b.is_empty());
+                boards
+            })
+            .find(|b| b.len() >= 2)
+            .expect("need two non-empty bot boards");
         LibrarySpec {
             seats,
             run_seed: 7,
