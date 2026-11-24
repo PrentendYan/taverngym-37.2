@@ -597,8 +597,8 @@ pub fn hero_power_pool(g: &Game) -> Vec<CardId> {
 /// top of the official exclusions in `RulesConfig::hero_power_discover_excluded`. User rules
 /// (11-23): Marin's power, the powers that give you a minion of their hero, every power that
 /// cannot be used on the turn it is gained (it pays off on a later turn, needs progress over
-/// several turns, skips turns or costs more than a turn's Gold), quest-like powers and Lord
-/// Barov never come out of them. Powers that unlock on a later Turn are left out until then
+/// several turns, skips turns or costs more than a turn's Gold), quest-like powers never come
+/// out of them (Lord Barov may: user rule 11-24). Powers that unlock on a later Turn are left out until then
 /// (`hero_power_unlock_turn`). "Power of X" cards name their power and are not limited.
 pub const HERO_POWER_GENERATION_BANS: &[&str] = &[
     // Marin and the powers that give a minion of their hero.
@@ -638,8 +638,6 @@ pub const HERO_POWER_GENERATION_BANS: &[&str] = &[
     "TB_BaconShop_HP_036", // 加拉克苏斯大王 血怒: after 150 damage
     "TB_BaconShop_HP_048", // 恐龙大师布莱恩 战斗印记: after 4 Battlecry minions
     "BG22_HERO_200p",      // 伊妮·积雷 敲打机械: after 9 friendly minions die
-    // Lord Barov.
-    "TB_BaconShop_HP_081", // 巴罗夫领主 友好投注
 ];
 
 /// The first Turn a Hero Power can be used ("(Unlocks on Turn N.)", Shudderwock on Turn 3); 0
