@@ -236,6 +236,22 @@ fn type_names(r: Races) -> (String, String) {
 fn named_text(c: &Ctx, sh: &Shown) -> Option<(String, String)> {
     let d = db().get(sh.card);
     match d.id.as_str() {
+        // Akali, Rock Rhino: "(2 turns left!)" reads "(This turn!)" on the turn it copies
+        // (`Ctx::minion_turn_cycle`: this turn counts once, at its first end of turn effect).
+        "BG26_HERO_104_Buddy" => {
+            let m = sh.minion?;
+            let counted = if m.cycle_turn == c.g.turn {
+                m.cycle
+            } else {
+                m.cycle + 1
+            };
+            (counted % 2 == 0).then(|| {
+                (
+                    d.text.replace("(2 turns left!)", "(This turn!)"),
+                    d.text_zh.replace("（还剩2回合！）", "（就是这回合！）"),
+                )
+            })
+        }
         // Magicfin Apprentice ("This casts 0."): the spell it was taught.
         "BG33_890t" => {
             let (en, zh) = match sh.counter() {

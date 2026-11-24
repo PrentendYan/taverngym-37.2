@@ -260,3 +260,40 @@ fn counts_of_one_read_in_the_singular() {
         "On Turn 5, choose a Lesser Trinket to buy. (1 turn left!)"
     );
 }
+
+#[test]
+fn akali_shows_this_turn_on_the_turn_it_copies() {
+    // Akali, Rock Rhino: "(2 turns left!)" while it won't copy this turn, "(This turn!)" /
+    // "（就是这回合！）" on the turn it does - the turn Efficient Engineer can trigger it.
+    let mut g = game(4);
+    let akali = g.with_recruit(0, |c| c.new_minion(0, cid("BG26_HERO_104_Buddy")));
+    let engineer = g.with_recruit(0, |c| c.new_minion(0, cid("BG31_301")));
+    g.players[0].board = vec![engineer, akali];
+    g.players[0].hand.clear();
+    g.with_recruit(0, |c| c.give_card(0, cid("BG28_886")));
+    let zh = |g: &Game| {
+        taverngym::debug::view(g, 0)["me"]["board"][1]["text_zh"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    assert!(zh(&g).ends_with("（还剩2回合！）"), "{}", zh(&g));
+    g.with_recruit(0, |c| c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn"));
+    assert!(zh(&g).ends_with("（还剩2回合！）"), "this turn is counted: next turn");
+    g.turn += 1;
+    assert!(zh(&g).ends_with("（就是这回合！）"), "{}", zh(&g));
+    let v = taverngym::debug::view(&g, 0);
+    assert!(v["me"]["board"][1]["text"].as_str().unwrap().ends_with("(This turn!)"));
+    // Efficient Engineer triggers it on that turn.
+    g.players[0].gold = 10;
+    g.apply(0, Action::Activate(0)).unwrap();
+    if !g.players[0].pending.is_empty() {
+        g.apply(0, Action::Choose(0)).unwrap(); // the only target: Akali
+    }
+    assert_eq!(g.players[0].hand.len(), 2);
+    assert!(zh(&g).ends_with("（就是这回合！）"), "still this turn");
+    g.with_recruit(0, |c| c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn"));
+    assert_eq!(g.players[0].hand.len(), 3);
+    g.turn += 1;
+    assert!(zh(&g).ends_with("（还剩2回合！）"));
+}

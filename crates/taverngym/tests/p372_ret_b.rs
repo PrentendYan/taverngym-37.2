@@ -443,3 +443,33 @@ fn catacomb_crasher_buffs_permanently_on_excess_summons() {
     }
     assert_eq!(stats(&g, 0)[0], (10, 16), "kept after combat");
 }
+
+#[test]
+fn efficient_engineer_triggers_akali_on_its_copy_turn() {
+    // Akali, Rock Rhino (Voone's buddy): "at the end of every 2 turns". On the turn it copies
+    // ("this turn!"), Efficient Engineer triggers it: a plain copy of the left-most hand card.
+    const AKALI: &str = "BG26_HERO_104_Buddy";
+    let mut g = game(15);
+    set_board(&mut g, 0, &[ENGINEER, AKALI]);
+    give(&mut g, 0, STAFF);
+    end_turn_all(&mut g); // turn 1 end: "1 turn left"
+    assert_eq!(in_hand(&g, STAFF), 1);
+    g.players[0].gold = 10;
+    g.apply(0, Action::Activate(0)).unwrap();
+    choose_board(&mut g, 1);
+    assert_eq!(in_hand(&g, STAFF), 2, "Engineer triggers Akali on its copy turn");
+    // Its own end of turn still copies that turn.
+    end_turn_all(&mut g);
+    assert_eq!(in_hand(&g, STAFF), 3);
+    // Not the copy turn: nothing, and the count is not moved.
+    g.players[0].gold = 10;
+    g.apply(0, Action::Activate(0)).unwrap();
+    choose_board(&mut g, 1);
+    assert_eq!(in_hand(&g, STAFF), 3);
+    end_turn_all(&mut g);
+    assert_eq!(in_hand(&g, STAFF), 3);
+    g.players[0].gold = 10;
+    g.apply(0, Action::Activate(0)).unwrap();
+    choose_board(&mut g, 1);
+    assert_eq!(in_hand(&g, STAFF), 4);
+}
