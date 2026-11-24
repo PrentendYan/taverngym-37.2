@@ -421,3 +421,14 @@ fn eternus_cards_bought_in_the_timewarp_stay_locked_on_turn_two_for_players_and_
     }
     assert!(checked > 0);
 }
+
+// ---------------------------------------------------------------- Timewarped Graverobber
+
+#[test]
+fn timewarped_graverobber_has_no_type() {
+    for id in ["PREVIEW_116", "PREVIEW_116_G"] {
+        let d = db().get(cid(id));
+        assert_eq!(d.races, Races::NONE, "{id}");
+        assert_eq!(d.tw_types, Races::NONE, "{id}");
+    }
+}
