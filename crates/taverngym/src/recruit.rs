@@ -34,27 +34,58 @@ impl Ctx<'_> {
         n
     }
 
-    /// Glowing Gauntlet, "The Tavern always has 7 cards": whenever a card is missing it is replaced
-    /// at once -- a spell when the Tavern has none, else a minion. Called at the end of every
-    /// recruit context.
+    /// "The Tavern always ..." effects, kept at once whenever a card is missing (bought, taken,
+    /// sold off the Tavern...), not only at the next Refresh. Called at the end of every recruit
+    /// context (a frozen Tavern keeps its cards; only missing ones are added).
+    /// - Timewarped Lubber: 1 extra Tavern spell per Lubber (golden too) -- the spells it added
+    ///   (`ShopSlot::always_spell`) are topped up to that number.
+    /// - Glowing Gauntlet, "The Tavern always has 7 cards": a spell when the Tavern has none,
+    ///   else a minion.
+    /// - Timewarped New Recruit, "The Tavern always has 7 cards this game": minions.
     pub fn keep_tavern_full(&mut self, side: Side) {
         let Some(p) = self.owner[side] else { return };
         let pl = &self.g.players[p];
-        if !pl.has_trinket_id(crate::cardid!("BG30_MagicItem_841"))
-            || self.g.phase != crate::engine::Phase::Recruit
-            || !pl.alive
-            || self.g.ending_turn
-        {
+        if self.g.phase != crate::engine::Phase::Recruit || !pl.alive || self.g.ending_turn {
             return;
         }
         let tier = pl.tier;
         let cap = self.g.cfg.shop_max_cards;
+        let lubber = crate::cardid!("BG34_Giant_066");
+        let want_spells = self.boards[side]
+            .iter()
+            .filter(|m| db().normal_of(m.card) == lubber)
+            .count();
+        while self.g.players[p]
+            .shop
+            .iter()
+            .filter(|s| s.always_spell)
+            .count()
+            < want_spells
+        {
+            if !self.shop_make_room(side) {
+                break;
+            }
+            let Some(s) = self.draw_pool_spell(|d| d.tier <= tier) else {
+                break;
+            };
+            let sid = self.g.alloc_eid();
+            let mut slot = ShopSlot::new(sid, Item::spell(s));
+            slot.always_spell = true;
+            self.g.players[p].shop.push(slot);
+        }
+        let pl = &self.g.players[p];
+        let gauntlet = pl.has_trinket_id(crate::cardid!("BG30_MagicItem_841"));
+        let recruit = crate::cardid!("BG34_Treasure_917");
+        let new_recruit = pl.effects.iter().any(|e| e.card == recruit);
+        if !gauntlet && !new_recruit {
+            return;
+        }
         while self.g.players[p].shop.len() < cap {
             let has_spell = self.g.players[p]
                 .shop
                 .iter()
                 .any(|s| matches!(s.item, Item::Spell { .. }));
-            if !has_spell && self.g.cfg.shop_spell_slots > 0 {
+            if gauntlet && !has_spell && self.g.cfg.shop_spell_slots > 0 {
                 let Some(s) = self.draw_pool_spell(|d| d.tier <= tier) else {
                     break;
                 };

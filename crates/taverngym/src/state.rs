@@ -486,6 +486,10 @@ pub struct ShopSlot {
     /// Cost reduction on this Tavern card (Crooked Banker, Hostile Haggler; patch 37.2).
     #[serde(default)]
     pub discount: i32,
+    /// The extra Tavern spell of Timewarped Lubber ("The Tavern always offers 1 extra Tavern
+    /// spell"): counted by `Ctx::keep_tavern_full`, which replaces it at once when it is gone.
+    #[serde(default)]
+    pub always_spell: bool,
 }
 
 impl ShopSlot {
@@ -498,6 +502,7 @@ impl ShopSlot {
             kept: false,
             filled: false,
             discount: 0,
+            always_spell: false,
         }
     }
 }

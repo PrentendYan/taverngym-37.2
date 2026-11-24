@@ -18,19 +18,22 @@ fn played_other(me: Me, e: &Event) -> Option<EntityId> {
 }
 
 /// Add one extra Tavern spell (up to the player's Tier) to the Tavern; in a full Tavern it
-/// takes the place of a card of the default fill (`shop_make_room`).
-fn add_shop_spell(c: &mut Ctx, side: Side) {
-    let Some(p) = c.owner[side] else { return };
+/// takes the place of a card of the default fill (`shop_make_room`). `always`: Timewarped
+/// Lubber's extra spell (`ShopSlot::always_spell`). False when there was no room or no spell.
+fn add_shop_spell(c: &mut Ctx, side: Side, always: bool) -> bool {
+    let Some(p) = c.owner[side] else { return false };
     let tier = c.tier(side);
     if !c.shop_make_room(side) {
-        return;
+        return false;
     }
-    if let Some(s) = c.draw_pool_spell(|d| d.tier <= tier) {
-        let sid = c.g.alloc_eid();
-        c.g.players[p]
-            .shop
-            .push(crate::state::ShopSlot::new(sid, Item::spell(s)));
-    }
+    let Some(s) = c.draw_pool_spell(|d| d.tier <= tier) else {
+        return false;
+    };
+    let sid = c.g.alloc_eid();
+    let mut slot = crate::state::ShopSlot::new(sid, Item::spell(s));
+    slot.always_spell = always;
+    c.g.players[p].shop.push(slot);
+    true
 }
 
 /// `n` random Elementals of the player's Tier or lower to hand.
@@ -154,16 +157,15 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Lubber: the Tavern always offers 1 (2) extra Tavern spell(s).
-        // "Always" = whenever the Tavern is Refreshed, like Land Lubber.
+        // Timewarped Lubber: the Tavern always offers 1 extra Tavern spell (the golden text says
+        // 1 too). Each Refresh adds one per Lubber; "always" = when it is bought or otherwise gone
+        // it is replaced at once (`Ctx::keep_tavern_full`, end of every recruit context).
         // "Your Tavern spells give an extra +2/+2 (+4/+4)" is a board aura: `Ctx::spell_extra`.
         (
             "BG34_Giant_066",
             Script {
                 on_fill_shop: Some(|c, me| {
-                    for _ in 0..me.g() {
-                        add_shop_spell(c, me.side);
-                    }
+                    add_shop_spell(c, me.side, true);
                 }),
                 ..E
             },
