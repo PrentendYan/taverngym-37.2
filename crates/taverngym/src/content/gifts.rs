@@ -656,7 +656,10 @@ pub fn gift_fits(
         "BG36_MidGameEffect_000t15" => def.kw.has(Kw::DIVINE_SHIELD),
         "BG36_MidGameEffect_000t16" => has(Mech::DEATHRATTLE),
         "BG36_MidGameEffect_000t21" => has(Mech::END_OF_TURN),
-        "BG36_MidGameEffect_000t22" | "BG36_MidGameEffect_000t81" => !typed,
+        // Amalgamation: never on Kangor's Apprentice (user 11-24: "这个随从不能是融合怪"; an
+        // all-type Apprentice is a Mech for its own Deathrattle). Official rule: typeless only.
+        "BG36_MidGameEffect_000t22" => !typed && def.id != "BGS_012",
+        "BG36_MidGameEffect_000t81" => !typed,
         // Battle Scars / Death's Embrace / Spell Siphon: only the one whose event you have
         // triggered most (36.2.1 hotfix; ties offer each).
         "BG36_MidGameEffect_000t28" | "BG36_MidGameEffect_000t28t" => {

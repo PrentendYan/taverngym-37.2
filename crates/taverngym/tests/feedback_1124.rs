@@ -363,3 +363,18 @@ fn unlock_turns_count_the_game_turn() {
         assert_eq!(hero_power_unlock_turn(cid(id)), n, "{id}");
     }
 }
+
+// ---------------------------------------------------------------- Amalgamation
+
+#[test]
+fn amalgamation_is_never_offered_on_kangors_apprentice() {
+    use taverngym::content::gift_fits;
+    let mut g = game(81);
+    let amalgamation = cid("BG36_MidGameEffect_000t22");
+    let (apprentice, queen) = (db().get(cid("BGS_012")), db().get(cid("BG22_402")));
+    g.with_recruit(0, |c| {
+        assert!(!gift_fits(c, 0, amalgamation, apprentice, 1));
+        // Other typeless minions still can be Amalgams (official: typeless only).
+        assert!(gift_fits(c, 0, amalgamation, queen, 1));
+    });
+}
