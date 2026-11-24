@@ -611,3 +611,14 @@ fn stalwart_kodo_does_not_buff_another_stalwart_kodo() {
         );
     }
 }
+
+// ---------------------------------------------------------------- Timewarped Prophet of the Boar
+
+#[test]
+fn timewarped_prophet_of_the_boar_has_no_type() {
+    for id in ["PREVIEW_125", "PREVIEW_125_G"] {
+        let d = db().get(cid(id));
+        assert_eq!(d.races, Races::NONE, "{id}");
+        assert_eq!(d.tw_types, Races::NONE, "{id}");
+    }
+}
