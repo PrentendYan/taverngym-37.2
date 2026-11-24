@@ -479,8 +479,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     if !c.combat || *side != me.side || *eid == me.eid {
                         return;
                     }
-                    if let Some((a, h)) = c.minion(*eid).map(|m| (m.atk, m.hp)) {
-                        c.buff(*eid, a.saturating_mul(me.g()), h.saturating_mul(me.g()));
+                    if c.minion(*eid).is_some() {
+                        c.multiply_stats(*eid, 1 + me.g(), 1 + me.g(), false);
                     }
                 }),
                 listens: ev::SUMMONED,

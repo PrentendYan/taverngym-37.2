@@ -91,24 +91,20 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             "BG36_MidGameEffect_000t71", // Hostility: SoC double Attack
             soc(|c, me| {
                 // The server sets the Attack to double and its player-level Attack bonus (the
-                // Undead aura) then counts on top, as `Ctx::set_stats` does (2853 with a 273 Undead
-                // bonus became 2 x 2853 + 273 = 5979).
-                let (a, aura) = c.minion(me.eid).map_or((0, 0), |m| (m.atk, m.pbonus_atk));
-                c.buff(me.eid, a.saturating_add(aura), 0);
+                // Undead aura) then counts on top (`Ctx::multiply_stats`).
+                c.multiply_stats(me.eid, 2, 1, false);
             }),
         ),
         (
             "BG36_MidGameEffect_000t7", // Resistance: SoC double Health
             soc(|c, me| {
-                let h = c.minion(me.eid).map(|m| m.hp).unwrap_or(0);
-                c.buff(me.eid, 0, h);
+                c.multiply_stats(me.eid, 1, 2, false);
             }),
         ),
         (
             "BG36_MidGameEffect_000t81", // Transcendence: SoC triple stats
             soc(|c, me| {
-                let (a, h) = c.minion(me.eid).map(|m| (m.atk, m.hp)).unwrap_or((0, 0));
-                c.buff(me.eid, a.saturating_mul(2), h.saturating_mul(2));
+                c.multiply_stats(me.eid, 3, 3, false);
             }),
         ),
         (
@@ -372,10 +368,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     );
                 }),
                 scheduled: Some(|c, me, _s| {
-                    let stats = c.find_any_mut(me.eid).map(|m| (m.atk, m.max_hp));
-                    if let Some((a, h)) = stats {
-                        c.buff(me.eid, a, h);
-                    }
+                    c.multiply_stats(me.eid, 2, 2, true);
                 }),
                 ..E
             },

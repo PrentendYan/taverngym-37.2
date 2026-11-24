@@ -591,9 +591,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             Script {
                 innate: Kw::CLEAVE,
                 start_of_combat: Some(|c, me| {
-                    if let Some((a, h)) = c.minion(me.eid).map(|m| (m.atk, m.hp)) {
-                        c.buff(me.eid, a.saturating_mul(me.g()), h.saturating_mul(me.g()));
-                    }
+                    c.multiply_stats(me.eid, 1 + me.g(), 1 + me.g(), false);
                 }),
                 ..E
             },

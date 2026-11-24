@@ -251,9 +251,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 shown: Some(|c, sh| shown_spell_stats(c, sh, 2, 2)),
                 ..tsp(ANY, |c, me, t| {
                     spell_buff(c, me, t, 2, 2);
-                    if let Some((a, h)) = c.find_any(t).map(|m| (m.atk, m.hp)) {
-                        c.buff(t, a, h);
-                    }
+                    c.multiply_stats(t, 2, 2, false);
                 })
             },
         ),

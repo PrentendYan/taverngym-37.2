@@ -346,10 +346,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             Script {
                 // `on_attach` runs when Magnetized; `me.eid` is the host.
                 on_attach: Some(|c, me| {
-                    if let Some(m) = c.minion(me.eid) {
-                        let (a, h) = (m.atk, m.hp);
-                        c.buff(me.eid, a.saturating_mul(me.g()), h.saturating_mul(me.g()));
-                    }
+                    c.multiply_stats(me.eid, 1 + me.g(), 1 + me.g(), false);
                 }),
                 ..E
             },

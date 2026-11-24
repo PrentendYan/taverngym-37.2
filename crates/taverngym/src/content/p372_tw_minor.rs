@@ -283,15 +283,15 @@ fn minions_a() -> Vec<(&'static str, Script)> {
             "PREVIEW_110",
             Script {
                 activate: Some((2, TargetSpec::None, |c, me, _| {
-                    let mut ms: Vec<(EntityId, i32, i32)> = c.boards[me.side]
+                    let mut ms: Vec<(EntityId, i32)> = c.boards[me.side]
                         .iter()
                         .filter(|m| m.alive())
-                        .map(|m| (m.eid, m.atk, m.max_hp))
+                        .map(|m| (m.eid, m.atk))
                         .collect();
                     c.g.rng.shuffle(&mut ms);
                     ms.sort_by_key(|x| x.1);
-                    for (t, a, h) in ms.into_iter().take(2 * me.g() as usize) {
-                        c.buff(t, a.max(0), h.max(0));
+                    for (t, _) in ms.into_iter().take(2 * me.g() as usize) {
+                        c.multiply_stats(t, 2, 2, true);
                     }
                 })),
                 ..E
@@ -494,10 +494,7 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                     }
                     if mission(c, me, 1, 3) {
                         for _ in 0..me.g() {
-                            let Some((a, h)) = c.minion(me.eid).map(|m| (m.atk, m.max_hp)) else {
-                                return;
-                            };
-                            c.buff(me.eid, a.max(0), h.max(0));
+                            c.multiply_stats(me.eid, 2, 2, true);
                         }
                     }
                 }),

@@ -1146,6 +1146,37 @@ impl<'g> Ctx<'g> {
         self.buff_inner(eid, atk, hp, true);
     }
 
+    /// "Double (triple) its Attack / Health / stats": `ka` / `kh` times what it has now (1 leaves
+    /// that stat alone; `from_max_hp` multiplies the maximum Health instead of the current). The
+    /// server sets the new value and then counts the minion's player-level bonuses again on top
+    /// (`pbonus_*`: the "this game" Beast / Undead bonuses wherever it is..., and in the Tavern the
+    /// Tavern's buffs, as `set_stats` does): base B with bonus A ends at k(B+A) + A. Hostility on a
+    /// 2853-Attack minion with a 273 Undead bonus showed 2 x 2853 + 273 = 5979; 37.2 user report:
+    /// Banana Slamma on a Beast whose Attack is mostly the Beast bonus is ~3x, golden ~4x.
+    pub fn multiply_stats(&mut self, eid: EntityId, ka: i32, kh: i32, from_max_hp: bool) {
+        let (ta, th) = self.tavern_aura_of(eid);
+        let Some((a, h, pa, ph)) = self.find_any(eid).map(|m| {
+            let h = if from_max_hp { m.max_hp } else { m.hp };
+            (m.atk, h, m.pbonus_atk, m.pbonus_hp)
+        }) else {
+            return;
+        };
+        let gain = |x: i32, k: i32, aura: i32| {
+            if k > 1 {
+                x.max(0).saturating_mul(k - 1).saturating_add(aura.max(0))
+            } else {
+                0
+            }
+        };
+        let (ga, gh) = (
+            gain(a, ka, pa.saturating_add(ta)),
+            gain(h, kh, ph.saturating_add(th)),
+        );
+        if ga > 0 || gh > 0 {
+            self.buff(eid, ga, gh);
+        }
+    }
+
     fn buff_inner(&mut self, eid: EntityId, atk: i32, hp: i32, keep: bool) {
         let (atk, hp) = self.combat_gain(eid, atk, hp);
         let combat = self.combat;

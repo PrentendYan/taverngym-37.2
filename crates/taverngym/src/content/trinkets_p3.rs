@@ -188,10 +188,8 @@ fn played_elemental(_c: &Ctx, me: Me, e: &Event) -> bool {
 
 /// Upstart Embers: double the stats of the highest-Health Tavern minion.
 fn double_highest(c: &mut Ctx, side: Side) {
-    if let Some(sid) = c.highest_health_tavern(side)
-        && let Some((a, h)) = c.find_any(sid).map(|m| (m.atk, m.hp))
-    {
-        c.buff(sid, a, h);
+    if let Some(sid) = c.highest_health_tavern(side) {
+        c.multiply_stats(sid, 2, 2, false);
     }
 }
 

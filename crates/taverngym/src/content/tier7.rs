@@ -235,22 +235,19 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     if *side != me.side || c.minion(me.eid).is_none_or(|m| m.counter != 1) {
                         return;
                     }
-                    let Some((a, h)) = c
-                        .player_ref(me.side)
+                    if c.player_ref(me.side)
                         .and_then(|p| p.hand.iter().find(|x| x.hid == *eid))
                         .and_then(|x| x.item.as_minion())
-                        .map(|m| (m.atk, m.hp))
-                    else {
+                        .is_none()
+                    {
                         return;
-                    };
+                    }
                     if let Some(m) = c.minion_mut(me.eid) {
                         m.counter = 0;
                     }
                     let mult = if me.golden { 3 } else { 2 };
-                    let extra = |v: i32| {
-                        20i32.saturating_add(v.saturating_add(20).saturating_mul(mult - 1))
-                    };
-                    c.buff(*eid, extra(a), extra(h));
+                    c.buff(*eid, 20, 20);
+                    c.multiply_stats(*eid, mult, mult, false);
                 }),
                 listens: ev::BOUGHT,
                 start_of_turn: Some(|c, me| {

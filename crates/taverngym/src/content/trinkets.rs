@@ -224,8 +224,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             Script {
                 start_of_combat: Some(|c, me| {
                     for e in c.friendly_where(me.side, |m| m.races.is_none()) {
-                        let (a, h) = c.minion(e).map(|m| (m.atk, m.hp)).unwrap_or((0, 0));
-                        c.buff(e, a.saturating_mul(2), h.saturating_mul(2));
+                        c.multiply_stats(e, 3, 3, false);
                     }
                 }),
                 ..E
@@ -334,10 +333,7 @@ fn slamma_sticker(c: &mut Ctx, me: Me, e: &Event) {
     if *side != me.side || !c.combat {
         return;
     }
-    if let Some(m) = c.minion(*eid)
-        && m.is(Races::BEAST)
-    {
-        let a = m.atk;
-        c.buff(*eid, a, 0);
+    if c.minion(*eid).is_some_and(|m| m.is(Races::BEAST)) {
+        c.multiply_stats(*eid, 2, 1, false);
     }
 }

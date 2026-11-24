@@ -158,10 +158,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             ELEMENTS[1],
             Script {
                 spell: Some(|c, me, _| {
-                    if let Some(t) = c.leftmost(me.side)
-                        && let Some(a) = c.minion(t).map(|m| m.atk)
-                    {
-                        c.buff(t, a, 0);
+                    if let Some(t) = c.leftmost(me.side) {
+                        c.multiply_stats(t, 2, 1, false);
                     }
                 }),
                 ..E

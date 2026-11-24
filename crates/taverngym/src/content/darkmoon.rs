@@ -264,9 +264,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             Script {
                 spell: Some(|c, _, t| {
                     c.buff(t, 2, 0);
-                    if let Some(a) = c.find_any(t).map(|m| m.atk) {
-                        c.buff(t, a, 0);
-                    }
+                    c.multiply_stats(t, 2, 1, false);
                 }),
                 spell_target: TargetSpec::FriendlyOrTavern,
                 ..E

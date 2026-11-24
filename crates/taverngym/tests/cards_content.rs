@@ -752,3 +752,27 @@ fn paused_amalgam_gains_are_not_replayed_when_timewarp_ends() {
         }
     }
 }
+
+#[test]
+fn banana_slamma_doubles_the_attack_and_the_beast_bonus_counts_on_top() {
+    // User report (37.2): a "this game, wherever it is" Beast bonus is counted again after the
+    // doubling, so a Beast whose Attack is mostly that bonus ends near 3x (golden: 4x).
+    // Base 2/2 with a +3/+3 Beast bonus shows 5/5; after the doubling: 2 x 5 + 3 = 13 (golden
+    // triple: 3 x 5 + 3 = 18). Health untouched. Before the fix: 10 and 15.
+    for (slamma_id, want) in [("BG26_802", 13), ("BG26_802_G", 18)] {
+        let mut g = game(61016);
+        add(&mut g, slamma_id);
+        g.players[0].stats.beast_atk = 3;
+        g.players[0].stats.beast_hp = 3;
+        g.with_recruit(0, |c| {
+            c.combat = true;
+            let mut m = c.new_minion(0, cid("BG19_010"));
+            m.set_base_stats(2, 2);
+            assert_eq!((m.atk, m.hp, m.pbonus_atk), (5, 5, 3), "{slamma_id}");
+            let eid = m.eid;
+            c.summon(0, 1, m);
+            let m = c.minion(eid).unwrap();
+            assert_eq!((m.atk, m.hp), (want, 5), "{slamma_id}");
+        });
+    }
+}

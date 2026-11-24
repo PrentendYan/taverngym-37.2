@@ -118,8 +118,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 on_attach: Some(|c, me| give_n(c, me.side, "BG25_354", 1)),
                 start_of_combat: Some(|c, me| {
                     for e in c.friendly_where(me.side, |m| m.is_card("BG25_354")) {
-                        let h = c.minion(e).map_or(0, |m| m.hp);
-                        c.buff(e, 0, h);
+                        c.multiply_stats(e, 1, 2, false);
                     }
                 }),
                 ..E

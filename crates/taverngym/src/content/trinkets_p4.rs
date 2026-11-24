@@ -185,9 +185,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     c.g.rng.shuffle(&mut v);
                     v.sort_by_key(|x| x.0);
                     for (_, _, e) in v.into_iter().take(2) {
-                        if let Some((a, h)) = c.minion(e).map(|m| (m.atk, m.hp)) {
-                            c.buff(e, a, h);
-                        }
+                        c.multiply_stats(e, 2, 2, false);
                     }
                 }),
                 ..E
