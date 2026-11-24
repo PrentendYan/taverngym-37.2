@@ -594,20 +594,60 @@ pub fn hero_power_pool(g: &Game) -> Vec<CardId> {
 
 /// Hero Powers that no random or Discovered Hero Power gives (Sir Finley, Power of the Storm,
 /// King of Duality, Unmasked Identity, Training Session, Reinvigorating Light, Cosmic Reward), on
-/// top of the official exclusions in `RulesConfig::hero_power_discover_excluded`. User rule (11-23):
-/// Marin's power and the powers that give you a minion of their hero never come out of them.
-/// "Power of X" cards name their power and are not limited.
-pub const HERO_POWER_GENERATION_BANS: [&str; 9] = [
-    "BG30_HERO_304p",      // Marin the Manager: Fantastic Treasure
-    "TB_BaconShop_HP_105", // N'Zoth: start the game with a 2/2 Fish
-    "BG21_HERO_030p",      // Sneed: start the game with a 2/1 Shredder
-    "TB_BaconShop_HP_033", // The Curator: start the game with a 2/2 Amalgam
-    "BG31_HERO_801p",      // Jim Raynor: start the game with a 2/2 Battlecruiser
-    "BG31_HERO_811p",      // Kerrigan: start the game with a 2/2 Larva
-    "BG31_HERO_802p",      // Artanis: choose a Protoss minion to get
-    "BG27_HERO_801p2",     // Thorim: Discover a Tier 7 minion to get
-    "BG36_HERO_101p",      // Tras'tath: Discover a Tier 5 minion with a Dark Gift
+/// top of the official exclusions in `RulesConfig::hero_power_discover_excluded`. User rules
+/// (11-23): Marin's power, the powers that give you a minion of their hero, every power that
+/// cannot be used on the turn it is gained (it pays off on a later turn, needs progress over
+/// several turns, skips turns or costs more than a turn's Gold), quest-like powers and Lord
+/// Barov never come out of them. Powers that unlock on a later Turn are left out until then
+/// (`hero_power_unlock_turn`). "Power of X" cards name their power and are not limited.
+pub const HERO_POWER_GENERATION_BANS: &[&str] = &[
+    // Marin and the powers that give a minion of their hero.
+    "BG30_HERO_304p",      // 经理马林 神奇宝藏: Lesser Trinket on Turn 5
+    "TB_BaconShop_HP_105", // 恩佐斯 恩佐斯的化身: start the game with a 2/2 Fish
+    "BG21_HERO_030p",      // 斯尼德 驾驶伐木机: start the game with a 2/1 Shredder
+    "TB_BaconShop_HP_033", // 馆长 馆长奇珍: start the game with a 2/2 Amalgam
+    "BG31_HERO_801p",      // 吉姆·雷诺 升空: start the game with a 2/2 Battlecruiser
+    "BG31_HERO_811p",      // 刀锋女王凯瑞甘 孵化池: costs 6, a 2/2 Larva
+    "BG31_HERO_802p",      // 阿塔尼斯 折跃门: a Protoss minion after 14 cards
+    "BG27_HERO_801p2",     // 风暴之王托里姆 挑选勇士: a Tier 7 minion after 60 Gold
+    "BG36_HERO_101p",      // 特莱斯塔斯 虚空能量: a Tier 5 minion unlocking on Turn 7
+    // Pays off on a fixed later turn or every few turns.
+    "BG32_HERO_002p",      // 扣子 藏品增生: Greater Trinket on Turn 8
+    "BG34_HERO_004p",      // 米罗克 扭曲的时光流汇: Minor Timewarp on Turn 5
+    "BG34_HERO_000p",      // 无限巨龙姆诺兹多 平行时间线: Major Timewarp on Turn 8
+    "BG35_HERO_001p",      // 吉恩 双面之王: two Hero Powers on Turn 4
+    "TB_BaconShop_HP_106", // 提克特斯 奖品满墙: a Darkmoon Prize every 4 turns
+    "BG36_HERO_105p",      // 梦魇之王萨维斯 感受毁灭: a Dark Gift minion every 4 turns
+    "BG26_HERO_104p",      // 摇滚教父沃恩 蓄势和声: a copy every 3 turns
+    "BG20_HERO_283p",      // 狂风之翼 杜加尔的狮鹫: a flightpath completes turns later
+    // Progress over several turns (one use a turn).
+    "TB_BaconShop_HP_074", // 尤朵拉船长 埋藏的宝藏: 4 Digs
+    "BG21_HERO_020p",      // 厨师曲奇 搅动汤锅: 3 minions in the pot
+    // Skips turns.
+    "TB_BaconShop_HP_044", // 挂机的阿凯 挂机成瘾: skip your first two turns
+    "BG22_HERO_201p",      // 费林大使 远行计划: skip your first turn
+    "PREVIEW_301p",        // 伊特努丝 永恒黎明: skip your first turn
+    // Costs more than a turn's Gold.
+    "BG23_HERO_305p",      // 劫匪之王托瓦格尔 完美犯罪: costs 11
+    // Quest-like: a long count, then the payoff.
+    "BG24_HERO_100p",      // 德纳修斯大帝 悬案疑云: choose a Quest
+    "TB_BaconShop_HP_065", // 阿兰娜 恶魔猎手训练: after 14 attacks
+    "BG20_HERO_242p",      // 古夫 自然的平衡: after 20 Tiers bought
+    "BG33_HERO_001p_ALT",  // 洛 英勇鼓舞: after 15 attacks
+    "TB_BaconShop_HP_087", // 拉格纳罗斯 买吧，虫子！: after 12 cards
+    "TB_BaconShop_HP_036", // 加拉克苏斯大王 血怒: after 150 damage
+    "TB_BaconShop_HP_048", // 恐龙大师布莱恩 战斗印记: after 4 Battlecry minions
+    "BG22_HERO_200p",      // 伊妮·积雷 敲打机械: after 9 friendly minions die
+    // Lord Barov.
+    "TB_BaconShop_HP_081", // 巴罗夫领主 友好投注
 ];
+
+/// The first Turn a Hero Power can be used ("(Unlocks on Turn N.)", Shudderwock on Turn 3); 0
+/// for none.
+pub fn hero_power_unlock_turn(hp: CardId) -> u32 {
+    let l = hp_limits(hp);
+    if l.special == 1 { l.turn.max(3) } else { l.turn }
+}
 
 /// Hero Power usage limits parsed from its text: "(Unlocks at Tier N)", "(Unlocks on Turn
 /// N)", "(Once per game)".

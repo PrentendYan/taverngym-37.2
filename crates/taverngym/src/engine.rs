@@ -2959,7 +2959,7 @@ impl<'g> Ctx<'g> {
         let owned: Vec<CardId> = self.g.players[p].power_cards().collect();
         let content = self.g.cfg.content;
         // The configured exclusions, `HERO_POWER_GENERATION_BANS` and powers still locked behind a
-        // Tier are not offered; neither are powers whose moment has passed (`hero_power_in_time`).
+        // Tier or a Turn are not offered; neither are powers whose moment has passed (`hero_power_in_time`).
         let tier = self.g.players[p].tier;
         let turn = self.g.turn;
         let banned: Vec<CardId> = self
@@ -2968,13 +2968,14 @@ impl<'g> Ctx<'g> {
             .hero_power_discover_excluded
             .iter()
             .map(String::as_str)
-            .chain(crate::content::HERO_POWER_GENERATION_BANS)
+            .chain(crate::content::HERO_POWER_GENERATION_BANS.iter().copied())
             .filter_map(|id| db().find(id))
             .collect();
         let cands: Vec<CardId> = crate::content::hero_power_pool(self.g)
             .into_iter()
             .filter(|c| !owned.contains(c) && !exclude.contains(c) && !banned.contains(c))
             .filter(|c| crate::content::hero_power_unlock_tier(*c) <= tier)
+            .filter(|c| crate::content::hero_power_unlock_turn(*c) <= turn)
             .filter(|c| crate::content::hero_power_in_time(*c, turn))
             .filter(|c| script(*c).is_some() || content == crate::config::ContentMode::AllVanilla)
             .collect();

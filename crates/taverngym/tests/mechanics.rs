@@ -6136,26 +6136,32 @@ fn discover_hero_power_pool_exclusions() {
 }
 
 #[test]
-fn discover_hero_power_skips_powers_whose_moment_has_passed() {
-    let kay = cid("TB_BaconShop_HP_044"); // A. F. Kay: skip your first two turns
-    let buttons = cid("BG32_HERO_002p"); // on Turn 8
-    let george = cid("TB_BaconShop_HP_010");
+fn discover_hero_power_waits_for_unlock_turns() {
     let offer = |turn: u32| {
         let mut g = game(303);
         g.lobby_races = no_aberrations();
         g.turn = turn;
         g.with_recruit(0, |c| c.offer_hero_powers(0, 500, 0, &[]))
     };
-    // Before the first turn (Sir Finley) everything is still in time.
-    let o = offer(0);
-    for c in [kay, buttons, george] {
-        assert!(o.contains(&c), "{} at the start", db().get(c).id);
+    // "(Unlocks on Turn 3.)" and Shudderwock (Turn 3); Drek'Thar and Vanndar: Turn 7.
+    let t3 = ["BG31_HERO_006p", "BG23_HERO_306p", "TB_BaconShop_HP_022", "TB_BaconShop_HP_039t"];
+    let t7 = ["BG22_HERO_002p", "BG22_HERO_003p"];
+    let o = offer(2);
+    for id in t3.iter().chain(&t7) {
+        assert!(!o.contains(&cid(id)), "{id} on turn 2");
     }
-    let o = offer(4);
-    assert!(!o.contains(&kay), "A. F. Kay on turn 4");
-    assert!(o.contains(&buttons) && o.contains(&george));
-    let o = offer(8);
-    assert!(!o.contains(&buttons) && o.contains(&george));
+    assert!(o.contains(&cid("TB_BaconShop_HP_010")));
+    let o = offer(3);
+    for id in t3 {
+        assert!(o.contains(&cid(id)), "{id} on turn 3");
+    }
+    for id in t7 {
+        assert!(!o.contains(&cid(id)), "{id} on turn 3");
+    }
+    let o = offer(7);
+    for id in t7 {
+        assert!(o.contains(&cid(id)), "{id} on turn 7");
+    }
 }
 
 #[test]
@@ -6168,7 +6174,7 @@ fn generated_hero_powers_never_include_banned_ones() {
     let mut seen = std::collections::HashSet::new();
     for seed in 0..200 {
         // A plain Discover of three, before the first turn and later.
-        for turn in [0, 3] {
+        for turn in [0, 3, 6] {
             let mut g = game(20_000 + seed);
             g.lobby_races = no_aberrations();
             g.turn = turn;
@@ -6176,6 +6182,8 @@ fn generated_hero_powers_never_include_banned_ones() {
             assert_eq!(o.len(), 3);
             for c in &o {
                 assert!(!banned.contains(c), "seed {seed}: {}", db().get(*c).id);
+                let unlock = taverngym::content::hero_power_unlock_turn(*c);
+                assert!(unlock <= turn, "seed {seed}: {} locked on turn {turn}", db().get(*c).id);
             }
             seen.extend(o);
         }
@@ -6201,11 +6209,11 @@ fn generated_hero_powers_never_include_banned_ones() {
             }
         }
     }
-    // Ordinary powers, start-of-game ones included, still come out.
+    // Ordinary powers still come out, a Turn 3 one once it is unlocked.
     for id in [
         "TB_BaconShop_HP_010", // George
-        "TB_BaconShop_HP_044", // A. F. Kay (start of the game)
-        "BG32_HERO_002p",      // Buttons
+        "TB_BaconShop_HP_047", // Elise
+        "TB_BaconShop_HP_022", // Shudderwock (Turn 3)
         "TB_BaconShop_HP_072", // Patches
     ] {
         assert!(seen.contains(&cid(id)), "{id} never offered");
