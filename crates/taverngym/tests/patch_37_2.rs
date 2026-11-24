@@ -379,8 +379,10 @@ fn every_mission_card_has_a_goal_for_the_view() {
     }
 }
 
-/// The 37.2 Timewarp pools match the official lists: 97 Minor and 108 Major cards (Timewarped
-/// Murcules and Nest Swarmer are not on them).
+/// The 37.2 Timewarp pools: 98 Minor and 109 Major cards. Timewarped Murcules and Timewarped
+/// Nest Swarmer stay in: the official 37.2 removed list
+/// (https://hearthstone.blizzard.com/en-us/news/24316976) does not include them (user, 11-24:
+/// put them back).
 #[test]
 fn the_timewarp_pools_have_the_official_card_counts() {
     let count = |tier: u8| {
@@ -388,9 +390,9 @@ fn the_timewarp_pools_have_the_official_card_counts() {
             .filter(|c| c.pools.timewarp && c.normal.is_none() && c.tier == tier)
             .count()
     };
-    assert_eq!((count(3), count(5)), (97, 108));
+    assert_eq!((count(3), count(5)), (98, 109));
     for id in ["BG34_Giant_207", "BG34_Giant_687"] {
-        assert!(!db().get(cid(id)).pools.timewarp, "{id}");
+        assert!(db().get(cid(id)).pools.timewarp, "{id}");
     }
 }
 
