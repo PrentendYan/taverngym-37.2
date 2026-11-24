@@ -21,7 +21,11 @@ fn resilient_halves_the_damage_of_an_attack_rounded_up() {
     let (a, d) = (c.boards[0][0].eid, c.boards[1][0].eid);
     taverngym::combat::do_attack(&mut c, 0, a, d);
     assert_eq!(c.boards[1][0].hp, 50 - 4, "7 damage halved, rounded up");
-    assert_eq!(c.boards[0][0].hp, 50 - 5, "the attacker takes the full counter-damage");
+    assert_eq!(
+        c.boards[0][0].hp,
+        50 - 5,
+        "the attacker takes the full counter-damage"
+    );
     // Resilient only helps when attacked: attacking, it takes full damage.
     taverngym::combat::do_attack(&mut c, 1, d, a);
     assert_eq!(c.boards[1][0].hp, 46 - 7);
@@ -84,7 +88,11 @@ fn once_you_have_space_effects_wait_for_start_of_combat_to_finish() {
     c.soc_hold = true;
     let m = c.new_minion(0, cid(SKELETON));
     c.when_space(0, SpaceReq::Minion(m));
-    assert_eq!(c.boards[0].len(), 1, "held while Start of Combat effects resolve");
+    assert_eq!(
+        c.boards[0].len(),
+        1,
+        "held while Start of Combat effects resolve"
+    );
     c.soc_hold = false;
     c.flush_waiting();
     assert_eq!(c.boards[0].len(), 2);
@@ -172,7 +180,10 @@ fn a_37_2_game_visits_the_timewarp_on_turns_6_and_9_without_season_trinkets_or_d
             _ => None,
         };
         assert_eq!(timewarp_visit(&g), want, "turn {turn}");
-        assert!(!trinket_offer(&g), "turn {turn}: no season-wide trinket offer");
+        assert!(
+            !trinket_offer(&g),
+            "turn {turn}: no season-wide trinket offer"
+        );
         g.players[0].gold = 10;
         assert!(!g.can_dark_gift(0), "turn {turn}: no season-wide Dark Gift");
         next_turn(&mut g);
@@ -202,7 +213,11 @@ fn the_36_6_3_defaults_still_offer_trinkets_and_dark_gifts() {
 fn marin_buttons_and_xavius_keep_their_own_trinkets_and_dark_gifts_in_37_2() {
     // Marin: a Lesser Trinket on Turn 5; Buttons: a Greater one on Turn 8; Xavius: a Dark Gift
     // minion every 4 turns.
-    for (power, at) in [("BG30_HERO_304p", 5), ("BG32_HERO_002p", 8), ("BG36_HERO_105p", 4)] {
+    for (power, at) in [
+        ("BG30_HERO_304p", 5),
+        ("BG32_HERO_002p", 8),
+        ("BG36_HERO_105p", 4),
+    ] {
         let mut g = game_37_2(6);
         g.players[0].powers.clear();
         g.players[0].set_hero_power(0, cid(power));
@@ -215,9 +230,11 @@ fn marin_buttons_and_xavius_keep_their_own_trinkets_and_dark_gifts_in_37_2() {
                 panic!("Xavius: expected a Dark Gift Discover on turn {at}")
             };
             assert_eq!(*source, cid(power));
-            assert!(options.iter().all(|o| {
-                o.as_minion().is_some_and(|m| !m.attached.is_empty())
-            }));
+            assert!(
+                options
+                    .iter()
+                    .all(|o| { o.as_minion().is_some_and(|m| !m.attached.is_empty()) })
+            );
         } else {
             assert!(trinket_offer(&g), "{power}: a trinket offer on turn {at}");
         }
@@ -283,10 +300,17 @@ fn cleave_with_venomous_spares_the_neighbours_and_resilient_halves_the_splash() 
     let mut c = combat_ctx(&mut g);
     let (a, mid) = (c.boards[0][0].eid, c.boards[1][1].eid);
     taverngym::combat::do_attack(&mut c, 0, a, mid);
-    assert!(c.boards[1][1].destroyed, "Venomous destroys the attacked minion");
+    assert!(
+        c.boards[1][1].destroyed,
+        "Venomous destroys the attacked minion"
+    );
     assert!(!c.boards[1][0].destroyed && !c.boards[1][2].destroyed);
     assert_eq!(c.boards[1][0].hp, 50 - 7);
-    assert_eq!(c.boards[1][2].hp, 50 - 4, "a Resilient neighbour takes half");
+    assert_eq!(
+        c.boards[1][2].hp,
+        50 - 4,
+        "a Resilient neighbour takes half"
+    );
     assert!(!c.boards[0][0].has(Kw::VENOMOUS), "used up on the target");
 }
 
@@ -320,11 +344,23 @@ fn new_timewarp_minions_carry_their_types_and_all_type_cards_go_to_any_typed_pla
     let races = |id: &str| d.get(cid(id)).races;
     assert_eq!(races("PREVIEW_119"), Races::MECH, "Muscle-o-Tron");
     assert_eq!(races("PREVIEW_107"), Races::DEMON, "Assistant");
-    assert_eq!(races("PREVIEW_235"), Races::ABERRATION, "Spawn of N'Zoth (Deity card)");
-    assert_eq!(races("PREVIEW_221"), Races::MURLOC.union(Races::MECH), "Mecherel");
+    assert_eq!(
+        races("PREVIEW_235"),
+        Races::ABERRATION,
+        "Spawn of N'Zoth (Deity card)"
+    );
+    assert_eq!(
+        races("PREVIEW_221"),
+        Races::MURLOC.union(Races::MECH),
+        "Mecherel"
+    );
     assert!(races("PREVIEW_115").is_none(), "Fruit Vendor has no type");
     for id in ["PREVIEW_106", "PREVIEW_201", "PREVIEW_228", "PREVIEW_241"] {
-        assert_eq!(races(id), Races::ALL, "{id}: names with Amalgam are all types");
+        assert_eq!(
+            races(id),
+            Races::ALL,
+            "{id}: names with Amalgam are all types"
+        );
         // Neutral for the offer rules, like a trinket without a type: anyone may be offered it.
         assert!(d.get(cid(id)).tw_types.is_none());
         assert_eq!(d.get(d.golden_of(cid(id))).races, Races::ALL, "{id} golden");
@@ -410,4 +446,31 @@ fn the_last_one_standing_is_not_a_tier_7_pool_minion() {
         let pick = g.with_recruit(0, |c| c.random_minion(|d| d.pools.tier7));
         assert_ne!(pick, Some(last));
     }
+}
+
+#[test]
+fn random_and_discovered_spells_never_give_invoke_the_devourer() {
+    // Invoke the Devourer (EBG_Spell_032) is never generated by "get a random Tavern spell" or a
+    // Discover; it can still show up in the Tavern.
+    let devourer = cid("EBG_Spell_032");
+    let mut in_tavern = false;
+    for seed in 0..200 {
+        let mut g = game(seed);
+        g.players[0].tier = 6;
+        if !g.spell_universe.contains(&devourer) {
+            g.spell_universe.push(devourer);
+        }
+        for _ in 0..20 {
+            let s = g.with_recruit(0, |c| c.random_spell(|d| d.tier <= 6));
+            assert_ne!(s, Some(devourer), "seed {seed}");
+        }
+        g.with_recruit(0, |c| c.discover_spell(0, devourer, 3, |d| d.tier == 5));
+        if let Some(Pending::Discover { options, .. }) = g.players[0].pending.last() {
+            assert!(options.iter().all(|o| o.card() != devourer), "seed {seed}");
+        }
+        g.players[0].pending.clear();
+        let t = g.with_recruit(0, |c| c.draw_pool_spell(|d| d.tier == 5));
+        in_tavern |= t == Some(devourer);
+    }
+    assert!(in_tavern, "the Tavern still offers it");
 }

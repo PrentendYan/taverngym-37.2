@@ -2442,7 +2442,9 @@ impl<'g> Ctx<'g> {
         if !self.g.cfg.deity_at_last_death {
             return len;
         }
-        self.cs[side].last_aberration_pos.map_or(len, |p| p.min(len))
+        self.cs[side]
+            .last_aberration_pos
+            .map_or(len, |p| p.min(len))
     }
 
     fn check_deity(&mut self, side: Side) {
@@ -3848,7 +3850,12 @@ impl<'g> Ctx<'g> {
             && self.cast_hid != 0
             && let Some(p) = self.player_ref(me.side)
         {
-            for x in p.stats.spell_card_extra.iter().filter(|x| x.0 == self.cast_hid) {
+            for x in p
+                .stats
+                .spell_card_extra
+                .iter()
+                .filter(|x| x.0 == self.cast_hid)
+            {
                 ea = ea.saturating_add(x.1);
                 eh = eh.saturating_add(x.2);
             }
@@ -4213,7 +4220,7 @@ impl<'g> Ctx<'g> {
     /// A random lobby Tavern spell matching `f`, drawn by copies left (effects take copies too).
     /// With no copies left, uniform: the result is an extra copy.
     pub fn random_spell(&mut self, f: impl Fn(&CardDef) -> bool) -> Option<CardId> {
-        let cands = self.spell_cands(f);
+        let cands = self.spell_cands(|d| generated(d) && f(d));
         if let Some(&c) = self.weighted_distinct(cands.clone(), 1).first() {
             return Some(c);
         }
@@ -4221,7 +4228,7 @@ impl<'g> Ctx<'g> {
         self.g.rng.pick(&all).copied()
     }
 
-    /// A Tavern spell for a Tavern slot: strictly by copies left (none left = no spell).
+    /// A Tavern spell for a Tavern slot (any spell, generated or not): strictly by copies left (none left = no spell).
     pub fn draw_pool_spell(&mut self, f: impl Fn(&CardDef) -> bool) -> Option<CardId> {
         // Bob-blehead also keeps Tier 1-2 spells out of the Tavern.
         let floor = self.tavern_tier_floor(0);
@@ -4335,7 +4342,7 @@ impl<'g> Ctx<'g> {
         f: impl Fn(&CardDef) -> bool,
     ) {
         // By copies left; spells with none left only fill missing options.
-        let cands = self.spell_cands(f);
+        let cands = self.spell_cands(|d| generated(d) && f(d));
         let mut picks = self.weighted_distinct(cands.clone(), n);
         let rest: Vec<CardId> = cands
             .into_iter()
@@ -5322,4 +5329,12 @@ pub fn hand_protected(source: CardId) -> bool {
         d.id.as_str(),
         "BG36_HERO_105p" | "BG24_HERO_100_Buddyt" | "BG24_HERO_100_Buddy_Gt"
     )
+}
+
+/// Tavern spells that effects never generate ("get a random Tavern spell", Discover): they
+/// still show up in the Tavern. Invoke the Devourer (user report: random spells never give it).
+const NOT_GENERATED_SPELLS: [&str; 1] = ["EBG_Spell_032"];
+
+fn generated(d: &CardDef) -> bool {
+    !NOT_GENERATED_SPELLS.contains(&d.id.as_str())
 }
