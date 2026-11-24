@@ -570,6 +570,44 @@ fn nightmare_passes_on_a_nightmare_deathrattle() {
         .filter(|m| m.card == cid(NIGHTMARE))
         .count();
     assert_eq!(nightmares, 2);
+    // The summoned Nightmare holds no gained Deathrattle and passes again only to the Undead.
+    let summoned = g.players[0]
+        .board
+        .iter()
+        .position(|m| m.card == cid(NIGHTMARE) && m.gained_dr.is_empty())
+        .expect("a summoned Nightmare");
+    trigger_dr(&mut g, 0, summoned);
+    for m in &g.players[0].board {
+        let has = m.gained_dr.contains(&cid(NIGHTMARE));
+        assert_eq!(has, m.card != cid(NIGHTMARE));
+    }
+}
+
+#[test]
+fn nightmare_never_passes_to_another_nightmare() {
+    let undead = typed(Races::UNDEAD);
+    for seed in 0..24 {
+        for first in [NIGHTMARE, "PREVIEW_227_G"] {
+            let mut g = game(seed);
+            set_board(&mut g, 0, &[first, NIGHTMARE, "PREVIEW_227_G", undead]);
+            trigger_dr(&mut g, 0, 0);
+            let b = &g.players[0].board;
+            assert!(b[1].gained_dr.is_empty(), "seed {seed}");
+            assert!(b[2].gained_dr.is_empty(), "seed {seed}");
+            assert_eq!(b[3].gained_dr, vec![b[0].card], "seed {seed}");
+        }
+    }
+}
+
+#[test]
+fn nightmare_gives_nothing_with_only_nightmares() {
+    for first in [NIGHTMARE, "PREVIEW_227_G"] {
+        let mut g = game(30);
+        set_board(&mut g, 0, &[first, NIGHTMARE, "PREVIEW_227_G"]);
+        trigger_dr(&mut g, 0, 0);
+        assert_eq!(g.players[0].board.len(), 3);
+        assert!(g.players[0].board.iter().all(|m| m.gained_dr.is_empty()));
+    }
 }
 
 #[test]

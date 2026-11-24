@@ -685,31 +685,28 @@ fn minions_b() -> Vec<(&'static str, Script)> {
             },
         ),
         // Timewarped Nightmare: Deathrattle: give a different friendly Undead "Deathrattle:
-        // Summon a Timewarped Nightmare" (golden: two Nightmares). The gained Deathrattle is a
-        // `gained_dr` Nightmare card, told from the Nightmare's own Deathrattle by its host (a
-        // Nightmare host of the same form gets the other form's card).
+        // Summon a Timewarped Nightmare" (golden: two Nightmares). Nightmares (either form)
+        // are never a target, so the effect cannot pass between Nightmares. The gained
+        // Deathrattle is a `gained_dr` Nightmare card, told from the Nightmare's own
+        // Deathrattle by its (non-Nightmare) host.
         (
             NIGHTMARE,
             Script {
                 deathrattle: Some(|c, me| {
+                    let (normal, golden) = (cid(NIGHTMARE), db().golden_of(cid(NIGHTMARE)));
                     let host = host_card(c, me);
-                    if host.is_some() && host != Some(me.card) {
+                    if host.is_some() && host != Some(normal) && host != Some(golden) {
                         let pos = summon_pos(c, me);
-                        c.summon_card(me.side, pos, cid(NIGHTMARE), me.g() as usize);
+                        c.summon_card(me.side, pos, normal, me.g() as usize);
                         return;
                     }
-                    let Some(t) = c.random_friendly_other(me, |m| m.alive() && m.is(Races::UNDEAD))
-                    else {
+                    let Some(t) = c.random_friendly_other(me, |m| {
+                        m.alive() && m.is(Races::UNDEAD) && m.card != normal && m.card != golden
+                    }) else {
                         return;
                     };
-                    let same = c.minion(t).is_some_and(|m| m.card == me.card);
-                    let card = match (same, me.golden) {
-                        (false, _) => me.card,
-                        (true, true) => cid(NIGHTMARE),
-                        (true, false) => db().golden_of(cid(NIGHTMARE)),
-                    };
                     if let Some(m) = c.minion_mut(t) {
-                        m.gained_dr.push(card);
+                        m.gained_dr.push(me.card);
                     }
                 }),
                 ..E
