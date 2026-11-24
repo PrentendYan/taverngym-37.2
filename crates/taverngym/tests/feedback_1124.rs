@@ -619,6 +619,44 @@ fn timewarped_prophet_of_the_boar_has_no_type() {
     for id in ["PREVIEW_125", "PREVIEW_125_G"] {
         let d = db().get(cid(id));
         assert_eq!(d.races, Races::NONE, "{id}");
-        assert_eq!(d.tw_types, Races::NONE, "{id}");
+        assert_eq!(d.tw_types, Races::QUILBOAR, "{id}");
     }
+}
+
+#[test]
+fn timewarped_prophet_of_the_boar_is_only_offered_with_quilboar() {
+    // User 11-25: the card has no type, but it is a Quilboar card of the Timewarp: only in
+    // lobbies with Quilboar (and to players in Quilboar), as before.
+    let prophet = cid("PREVIEW_125");
+    assert_eq!(db().get(prophet).races, Races::NONE);
+    assert_eq!(db().get(prophet).tw_types, Races::QUILBOAR);
+    let (mut with, mut without) = (0, 0);
+    for seed in 0..400 {
+        let mut g = game(seed);
+        g.turn = 6;
+        let quilboar = g.lobby_races.intersects(Races::QUILBOAR);
+        let boar = db()
+            .iter()
+            .find(|d| d.races == Races::QUILBOAR && d.pools.minion && d.tier == 1)
+            .unwrap()
+            .id
+            .clone();
+        set_board(&mut g, 0, &[&boar, &boar, &boar]);
+        g.players[0].pending.clear();
+        g.with_recruit(0, |c| taverngym::content::timewarp::open(c, 0, false));
+        let Some(Pending::Timewarp { options, .. }) = g.players[0].pending.last() else {
+            continue;
+        };
+        let offered = options.iter().any(|(it, _)| it.card() == prophet);
+        if !quilboar {
+            assert!(
+                !offered,
+                "seed {seed}: offered without Quilboar in the lobby"
+            );
+            without += 1;
+        } else if offered {
+            with += 1;
+        }
+    }
+    assert!(without > 0 && with > 0, "with {with} without {without}");
 }

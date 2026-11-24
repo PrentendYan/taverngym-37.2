@@ -2376,10 +2376,12 @@
    "pools": [
     "timewarp"
    ],
-   "tw_types": [],
+   "tw_types": [
+    "QUILBOAR"
+   ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official); no type, as Prophet of the Boar BG20_203 (user 11-25)",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official); the card has no type (as Prophet of the Boar BG20_203) but its Timewarp tag stays Quilboar: only in Quilboar lobbies (user 11-25)",
    "kind": "minion",
    "atk": 4,
    "hp": 8,
