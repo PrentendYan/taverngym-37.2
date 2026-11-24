@@ -148,7 +148,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         (
             "BG33_885",
             Script {
-                rally: Some(|c, me, _| gem_bonus(c, me.side, me.g(), 2 * me.g())),
+                // 37.0.2: +1/+2 -> +1/+1.
+                rally: Some(|c, me, _| gem_bonus(c, me.side, me.g(), me.g())),
                 ..E
             },
         ),
@@ -156,8 +157,9 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         (
             "BG23_017",
             Script {
-                battlecry: Some(|c, me, _| gem_bonus(c, me.side, 2 * me.g(), me.g())),
-                deathrattle: Some(|c, me| gem_bonus(c, me.side, 2 * me.g(), me.g())),
+                // 37.0.3: +2/+1 -> +1/+1.
+                battlecry: Some(|c, me, _| gem_bonus(c, me.side, me.g(), me.g())),
+                deathrattle: Some(|c, me| gem_bonus(c, me.side, me.g(), me.g())),
                 ..E
             },
         ),

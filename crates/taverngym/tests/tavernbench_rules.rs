@@ -237,6 +237,13 @@ fn run(t: &Value) -> Result<(), String> {
     }
 }
 
+/// Tasks whose released labels use card values the 37.0.2 / 37.0.3 patches changed (Dark
+/// Paradox, Sanguine Refiner, Glambot, Sanguine Champion, Misplaced Tea Set, Spark Snapper):
+/// the labels describe the old cards, so they are not replayed on this branch.
+const PATCH_37_STALE: [&str; 9] = [
+    "R3-004", "R3-005", "R3-013", "R5-010", "R5-013", "R6-000", "R6-011", "R6-015", "R7-006",
+];
+
 #[test]
 fn tavernbench_rule_tasks_match_their_labels() {
     let src = include_str!("data/tavernbench_rules.json");
@@ -251,6 +258,7 @@ fn tavernbench_rule_tasks_match_their_labels() {
     let fails: Vec<String> = tasks
         .iter()
         .filter(|t| !STALE_37_2.contains(&t["id"].as_str().unwrap_or("")))
+        .filter(|t| !PATCH_37_STALE.contains(&t["id"].as_str().unwrap_or("")))
         .filter_map(|t| run(t).err().map(|e| format!("{}: {e}", t["id"])))
         .collect();
     assert!(

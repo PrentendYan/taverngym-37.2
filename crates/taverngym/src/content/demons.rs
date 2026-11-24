@@ -215,15 +215,16 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         return;
                     };
                     m.counter += 1;
-                    if m.counter >= 3 {
+                    // 37.0.3: 3 -> 4 spells.
+                    if m.counter >= 4 {
                         m.counter = 0;
                         c.consume_random(me.side, me.eid, me.g());
                     }
                 }),
                 listens: ev::SPELL_CAST,
-                // "After you cast 3 spells, consume a minion in the Tavern to gain its stats.
-                // (3 left!)"
-                shown: Some(|_, sh| vec![3, (3 - sh.counter()).max(0)]),
+                // "After you cast 4 spells, consume a minion in the Tavern to gain its stats.
+                // (4 left!)"
+                shown: Some(|_, sh| vec![4, (4 - sh.counter()).max(0)]),
                 ..E
             },
         ),

@@ -96,8 +96,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Reusable Batteries: the first minion you buy each turn gives a Magnetic Satellite
-        // with its stats.
+        // Reusable Batteries: after you buy a minion, get a Magnetic Satellite with its stats
+        // (twice per turn). 37.0.2: was the first minion each turn.
         (
             "BG32_MagicItem_278",
             Script {
@@ -110,7 +110,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     };
                     if *side != me.side
                         || db().get(*card).kind != crate::cards::CardKind::Minion
-                        || c.turn_data(me.side, me.card) > 0
+                        || c.turn_data(me.side, me.card) >= 2
                     {
                         return;
                     }
@@ -186,7 +186,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         (
             "BG32_MagicItem_860t",
             Script {
-                avenge: Some((7, 7, |c, me| beetles(c, me.side, 2))),
+                // 37.0.2: Avenge (7) -> (8).
+                avenge: Some((8, 8, |c, me| beetles(c, me.side, 2))),
                 ..E
             },
         ),
@@ -297,25 +298,25 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Inductive Gyroblade: at the end of your turn, get a 4/4 (12/12) Magnetic Satellite,
-        // improved by each spell you cast this turn.
+        // Inductive Gyroblade: at the end of your turn, get a 6/6 (Greater: 20/20) Magnetic
+        // Satellite, improved by each spell you cast this turn. 37.0.2: was 4/4 (12/12).
         (
             "BG36_MagicItem_810",
             Script {
-                end_of_turn: Some(|c, me| gyroblade(c, me, 4)),
-                // "At the end of your turn, get a 4/4 Magnetic Satellite. (Improved by each
+                end_of_turn: Some(|c, me| gyroblade(c, me, 6)),
+                // "At the end of your turn, get a 6/6 Magnetic Satellite. (Improved by each
                 // Tavern spell you've cast this turn!)"
-                shown: Some(|c, sh| shown_gyroblade(c, sh, 4)),
+                shown: Some(|c, sh| shown_gyroblade(c, sh, 6)),
                 ..E
             },
         ),
         (
             "BG36_MagicItem_810t",
             Script {
-                end_of_turn: Some(|c, me| gyroblade(c, me, 12)),
-                // "At the end of your turn, get a 12/12 Magnetic Satellite. (Improved by each
+                end_of_turn: Some(|c, me| gyroblade(c, me, 20)),
+                // "At the end of your turn, get a 20/20 Magnetic Satellite. (Improved by each
                 // Tavern spell you've cast this turn!)"
-                shown: Some(|c, sh| shown_gyroblade(c, sh, 12)),
+                shown: Some(|c, sh| shown_gyroblade(c, sh, 20)),
                 ..E
             },
         ),

@@ -595,7 +595,8 @@ fn stalwart_kodo_does_not_buff_another_stalwart_kodo() {
         let mut c = combat_ctx(&mut g);
         let o = c.summon(0, 1, other).unwrap();
         let p = c.summon(0, 2, plain).unwrap();
-        let k = if kodo.ends_with("_G") { 2 } else { 1 };
+        // 37.0.2: double (golden: quadruple) this minion's maximum stats.
+        let k = if kodo.ends_with("_G") { 4 } else { 2 };
         let om = c.minion(o).unwrap();
         assert_eq!(
             (om.atk, om.max_hp),
@@ -603,10 +604,10 @@ fn stalwart_kodo_does_not_buff_another_stalwart_kodo() {
             "{kodo}: the other Kodo gets nothing"
         );
         let pm = c.minion(p).unwrap();
-        // The plain minion: this Kodo's buff, and the other (normal) Kodo's.
+        // The plain minion: this Kodo's buff, and the other (normal, double) Kodo's.
         assert_eq!(
             (pm.atk, pm.max_hp),
-            (pa + k * a + oa, ph + k * h + oh),
+            (pa + k * a + 2 * oa, ph + k * h + 2 * oh),
             "{kodo}"
         );
     }

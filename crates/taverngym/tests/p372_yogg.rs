@@ -30,8 +30,8 @@ fn winners_bread_cast_by_yogg_waits_for_the_next_combat_and_turn() {
         let before = stats(&g, 0)[0];
         end_turn_all(&mut g);
         assert_eq!(g.turn, 3);
-        if !bread_pending(&g) && stats(&g, 0)[0] == before {
-            continue; // another spell (or none) this seed
+        if stats(&g, 0)[0] == before {
+            continue; // another spell (or none), or the Bread on a Tavern minion, this seed
         }
         let after = stats(&g, 0)[0];
         if !bread_pending(&g) {

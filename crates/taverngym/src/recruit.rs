@@ -212,13 +212,15 @@ impl Ctx<'_> {
             if self.g.cfg.record_log && (a != 0 || h != 0) {
                 m.record(None, crate::state::ModKind::Tavern, a, h);
             }
-            // The "minions in the Tavern have +N/+N this turn" total so far (Ashen Corruptor,
-            // Living Nightmare; kept under Ashen's id): temporary stats, gone at the start of
-            // the next turn if still in the Tavern. Acquisition fixes the current bonus.
-            let ashen = crate::cardid!("BG32_873");
-            let k = p.turn_data.iter().find(|x| x.0 == ashen).map_or(0, |x| x.1);
-            if k > 0 {
-                m.add_temp_stats(k, k, true);
+            // The "minions in the Tavern have +A/+H this turn" total so far (Ashen Corruptor,
+            // Living Nightmare): Attack kept under Ashen's id, Health under its Golden id (37.0.2
+            // made Ashen +1/+2): temporary stats, gone at the start of the next turn if still in
+            // the Tavern. Acquisition fixes the current bonus.
+            let total = |id: CardId| p.turn_data.iter().find(|x| x.0 == id).map_or(0, |x| x.1);
+            let a = total(crate::cardid!("BG32_873"));
+            let h = total(crate::cardid!("BG32_873_G"));
+            if a > 0 || h > 0 {
+                m.add_temp_stats(a, h, true);
             }
         }
     }

@@ -255,8 +255,8 @@ fn gold_counters_show_the_gold_left() {
     assert_eq!(
         board_text(&mut g, 1).as_deref(),
         Some(
-            "After you spend 6 Gold, get a Lockbox. If you already have one, it opens 2 turns \
-             sooner instead. (2 Gold left!)"
+            "After you spend 5 Gold, get a Lockbox. If you already have one, it opens 2 turns \
+             sooner instead. (1 Gold left!)"
         )
     );
     assert_eq!(
@@ -273,8 +273,8 @@ fn gold_counters_show_the_gold_left() {
     assert_eq!(
         board_text(&mut g, 1).as_deref(),
         Some(
-            "After you spend 6 Gold, get a Lockbox. If you already have one, it opens 2 turns \
-             sooner instead. (5 Gold left!)"
+            "After you spend 5 Gold, get a Lockbox. If you already have one, it opens 2 turns \
+             sooner instead. (3 Gold left!)"
         )
     );
     assert_eq!(
@@ -287,8 +287,8 @@ fn gold_counters_show_the_gold_left() {
     assert_eq!(
         board_text(&mut g, 0).as_deref(),
         Some(
-            "After you spend 6 Gold, get a Lockbox. If you already have one, it opens 1 turns \
-             sooner instead. (4 Gold left!)"
+            "After you spend 5 Gold, get a Lockbox. If you already have one, it opens 1 turns \
+             sooner instead. (3 Gold left!)"
         )
     );
 }

@@ -16,7 +16,7 @@ const PROTOSS: [&str; 5] = [
 
 /// Minions in the side owner's hand as (hand id, attack, health), left to right, skipping
 /// cards already summoned from hand this combat (they are "not in hand any more").
-fn hand_stats(c: &Ctx, side: Side) -> Vec<(EntityId, i32, i32)> {
+pub(crate) fn hand_stats(c: &Ctx, side: Side) -> Vec<(EntityId, i32, i32)> {
     let Some(p) = c.player_ref(side) else {
         return vec![];
     };

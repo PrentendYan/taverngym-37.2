@@ -17,7 +17,10 @@ fn patch_37_pool_changes() {
     let d = db();
     // 37.0.2: Murcules returns, Expert Aviator leaves.
     assert!(d.get(cid("BG27_023")).pools.minion, "Murcules in the pool");
-    assert!(!d.get(cid("BG34_140")).pools.minion, "Expert Aviator out of the pool");
+    assert!(
+        !d.get(cid("BG34_140")).pools.minion,
+        "Expert Aviator out of the pool"
+    );
     // 37.0.2: Spell-powered Wrench, Quilligraphy Set (Greater), Fridge Magnet, Writhing
     // Tentacles; 37.0.3: Emergency Gearblade.
     for id in [
@@ -27,7 +30,10 @@ fn patch_37_pool_changes() {
         "BG36_MagicItem_606",
         "BG36_MagicItem_812",
     ] {
-        assert!(!d.get(cid(id)).pools.trinket, "{id} out of the trinket pool");
+        assert!(
+            !d.get(cid(id)).pools.trinket,
+            "{id} out of the trinket pool"
+        );
     }
     // The Lesser Quilligraphy Set stays.
     assert!(d.get(cid("BG30_MagicItem_410")).pools.trinket);

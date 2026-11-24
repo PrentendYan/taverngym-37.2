@@ -63,8 +63,9 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         (
             "BG27_016",
             Script {
-                battlecry: Some(|c, me, _| tavern_this_game(c, me.side, 8 * me.g(), 8 * me.g())),
-                deathrattle: Some(|c, me| tavern_this_game(c, me.side, 8 * me.g(), 8 * me.g())),
+                // 37.0.2: +8/+8 -> +12/+12.
+                battlecry: Some(|c, me, _| tavern_this_game(c, me.side, 12 * me.g(), 12 * me.g())),
+                deathrattle: Some(|c, me| tavern_this_game(c, me.side, 12 * me.g(), 12 * me.g())),
                 ..E
             },
         ),
@@ -172,24 +173,34 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // The Last One Standing: Rally: give a friendly minion of each type +15/+15
-        // permanently (golden: twice).
+        // The Last One Standing: Rally: give a friendly minion of each type +10/+10
+        // (+20/+20) permanently and improve this. 37.0.2: was +15/+15 with no improvement.
+        // Each improvement adds the base again (Spark Snapper convention: counter_perm).
         (
             "BG34_320",
             Script {
                 rally: Some(|c, me, _| {
-                    // One pick; the golden gives the same minions +30/+30.
-                    {
-                        for (t, _) in one_minion_per_type(c, me.side, |_| true) {
-                            c.buff_perm(me.side, t, 15 * me.g(), 15 * me.g());
-                        }
+                    let k = me
+                        .g()
+                        .saturating_add(c.minion(me.eid).map_or(0, |m| m.counter));
+                    for (t, _) in one_minion_per_type(c, me.side, |_| true) {
+                        c.buff_perm(me.side, t, 10 * k, 10 * k);
                     }
+                    c.counter_perm(me.side, me.eid, me.g());
+                }),
+                flags: flag::IMPROVES,
+                // "Rally: Give a friendly minion of each type +10/+10 permanently and improve
+                // this." (golden: "..., twice": the number is per trigger)
+                shown: Some(|_, sh| {
+                    let k = 10 * sh.g().saturating_add(sh.counter()) / sh.g().max(1);
+                    vec![k, k]
                 }),
                 ..E
             },
         ),
-        // Stalwart Kodo: after you summon a minion in combat, give it this minion's maximum
-        // stats (double); 3 times per combat (counter on the combat copy).
+        // Stalwart Kodo: after you summon a different minion in combat, give it double this
+        // minion's maximum stats (golden: quadruple); 3 times per combat (counter on the combat
+        // copy). 37.0.2: was 1x (2x). "different": not another Stalwart Kodo (user, report 11-25).
         (
             "BG34_322",
             Script {
@@ -217,7 +228,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     if let Some(m) = c.minion_mut(me.eid) {
                         m.counter += 1;
                     }
-                    c.buff(*eid, a.saturating_mul(me.g()), h.saturating_mul(me.g()));
+                    let mult = 2 * me.g();
+                    c.buff(*eid, a.saturating_mul(mult), h.saturating_mul(mult));
                 }),
                 listens: ev::SUMMONED,
                 ..E

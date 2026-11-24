@@ -406,7 +406,8 @@ fn squirky_extra_reaches_every_beast_natural_blessing_buffs() {
     let mut g = game(27);
     squirky_on(&mut g, false, &["PREVIEW_066", "PREVIEW_066", SKELETON], "BG28_845");
     cast_on(&mut g, 0, 1);
-    assert_eq!(stats(&g, 0)[1..], [(1 + 2 + 3, 1 + 1 + 3), (6, 5), (1, 1)]);
+    // Natural Blessing +2/+2 (37.0.2).
+    assert_eq!(stats(&g, 0)[1..], [(1 + 2 + 3, 1 + 2 + 3), (6, 6), (1, 1)]);
 }
 
 #[test]

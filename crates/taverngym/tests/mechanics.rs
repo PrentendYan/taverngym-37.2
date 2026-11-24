@@ -671,7 +671,10 @@ fn pool_tag_rule_excludes_rot_hide_gnoll_by_default() {
         .iter()
         .filter(|c| c.pools.minion && c.pool_tag <= 1 && !c.id.starts_with("PREVIEW_"))
         .count();
-    assert_eq!(eligible, 173, "174 candidates (37.2 rotation) minus Rot Hide Gnoll");
+    assert_eq!(
+        eligible, 174,
+        "175 candidates (37.0.3 Murcules, 37.2 rotation) minus Rot Hide Gnoll"
+    );
     let excl = RulesConfig {
         excluded_cards: vec!["BG25_001".into()],
         ..RulesConfig::default()
@@ -2065,7 +2068,8 @@ fn spark_snapper_and_utility_drone() {
     let mut g = game(141);
     g.cfg.triple_copies = 99;
     set_board(&mut g, 0, &["BG36_851", "BG26_152"]); // Spark Snapper, Utility Drone
-    for expect in [(4 + 2, 1 + 3), (4 + 4, 1 + 6)] {
+    for expect in [(4 + 2, 1 + 2), (4 + 4, 1 + 4)] {
+        // 37.0.2: 2/2 Satellite.
         give(&mut g, 0, "BG36_854"); // Rescue Bot 4/1 Mech (37.2)
         play_last(&mut g, 0);
         let m = g.players[0].board.last().unwrap();
@@ -2111,9 +2115,10 @@ fn shamanic_tidecaller_buffs_hand_and_board_murlocs() {
     give(&mut g, 0, "BG32_860"); // Mystic in hand
     give(&mut g, 0, "BG28_897"); // Banana on the board Mystic
     cast_on(&mut g, 0, 1);
-    assert_eq!(stats(&g, 0)[1], (3 + 2 + 3, 3 + 2 + 3));
+    // 37.0.2: +3/+4.
+    assert_eq!(stats(&g, 0)[1], (3 + 2 + 3, 3 + 2 + 4));
     let h = g.players[0].hand[0].item.as_minion().unwrap();
-    assert_eq!((h.atk, h.hp), (6, 6));
+    assert_eq!((h.atk, h.hp), (3 + 3, 3 + 4));
 }
 
 #[test]
@@ -2455,8 +2460,8 @@ fn stalwart_kodo_three_times_per_combat() {
     assert_eq!(buffed, 3);
     assert_eq!(
         ctx.boards[0].last().unwrap().atk,
-        1 + 16,
-        "first summon buffed"
+        1 + 2 * 15,
+        "first summon buffed (37.0.2: double its stats)"
     );
 }
 
@@ -2472,7 +2477,7 @@ fn each_type_picks_the_assignment_covering_most_types() {
         play_last(&mut g, 0);
         let after = stats(&g, 0);
         assert!(
-            before.iter().zip(&after).all(|(b, a)| a.0 == b.0 + 4),
+            before.iter().zip(&after).all(|(b, a)| a.0 == b.0 + 3), // 37.0.2: +3/+3
             "seed {seed}"
         );
     }
@@ -3452,7 +3457,11 @@ fn sky_golem_portrait_grants_a_permanent_deathrattle() {
     c.destroy(first);
     c.resolve_deaths();
     drop(c);
-    assert_eq!(g.players[0].board[1].hp, hp0 + 2, "kept after combat");
+    assert_eq!(
+        g.players[0].board[1].hp,
+        hp0 + 3,
+        "kept after combat (37.0.2: +3/+3)"
+    );
 }
 
 /// A combat context over the two players' boards (for trinket combat hooks).
@@ -3746,16 +3755,16 @@ fn stat_and_aura_trinkets() {
     set_board(&mut g, 0, &["BG34_690", "BG26_174"]); // Undead, Demon
     buy_trinket(&mut g, 0, "BG36_MagicItem_373");
     assert_eq!(g.with_recruit(0, |c| c.spell_extra(0)), (3, 6));
-    // Weighted Gauntlet: +1/+1 at the end of this turn, +2/+2 at the end of the next.
+    // Weighted Gauntlet: +7/+7 at the end of this turn, +14/+14 at the end of the next (37.0.2).
     let mut g = game(433);
     set_board(&mut g, 0, &["BG35_602"]);
     buy_trinket(&mut g, 0, "BG36_MagicItem_414");
     end_turn_all(&mut g);
     let a = g.players[0].board[0].atk;
-    assert_eq!(a, 3 + 1);
+    assert_eq!(a, 3 + 7);
     g.players[0].hand.clear();
     g.apply(0, Action::EndTurn).unwrap();
-    assert_eq!(g.players[0].board[0].atk, a + 2);
+    assert_eq!(g.players[0].board[0].atk, a + 14);
     // Training Certificate: SoC doubles the two lowest-Attack minions.
     let mut g = game(434);
     buy_trinket(&mut g, 0, "BG30_MagicItem_962");
@@ -5164,7 +5173,7 @@ fn effect_casts_are_not_your_casts() {
 fn cast_without_this_is_your_cast() {
     // "cast X" on a card (no "this casts") is a spell you cast. Veteran Brigand: "Choose One - This
     // plays 3 Blood Gems on all your minions; or cast Blood Gem Barrage 3 times." Felboar: "After
-    // you cast 3 spells, consume a minion in the Tavern to gain its stats."
+    // you cast 4 spells, consume a minion in the Tavern to gain its stats." (37.0.3: was 3)
     for (opt, casts) in [(0, 0), (1, 3)] {
         let mut g = game(8401);
         g.players[0].tier = 6;
@@ -5178,9 +5187,13 @@ fn cast_without_this_is_your_cast() {
         // 11-24): it counts as a spell cast only.
         let st = &g.players[0].stats;
         assert_eq!((st.spells_cast, st.tavern_spells_cast), (casts, 0));
-        // The Felboar ate one Tavern minion after the third Barrage only.
+        // Three Barrages are not enough for the Felboar any more (4 spells since 37.0.3).
         let ate = shop - g.players[0].shop.len();
-        assert_eq!(ate, if casts == 3 { 1 } else { 0 }, "option {opt}");
+        assert_eq!(ate, 0, "option {opt}");
+        assert_eq!(
+            g.players[0].board[0].counter, casts,
+            "option {opt}: spells counted"
+        );
         if casts == 0 {
             // "This plays" Blood Gems: +3/+3 on the Felboar, nothing counted.
             assert_eq!(stats(&g, 0)[0], (before.0 + 3, before.1 + 3));
@@ -5634,9 +5647,9 @@ fn demon_card_rules() {
         c.destroy(e);
         c.resolve_deaths();
     });
-    // +2/+2 improved twice = +6/+6 on every Tavern minion (base 1-tier stats + 6).
+    // +2/+1 (37.0.2) improved twice = +6/+3 on every Tavern minion.
     let s = &g.players[0].stats;
-    assert_eq!((s.tavern_atk, s.tavern_hp), (6, 6));
+    assert_eq!((s.tavern_atk, s.tavern_hp), (6, 3));
 
     // Mind Muck with no other Demon consumes nothing.
     let mut g = game(9102);
@@ -6481,7 +6494,7 @@ fn flapper_battlecry_and_eudora_and_tycoon() {
     play_last(&mut g, 0);
     assert_eq!(g.players[0].hand.len(), 1);
     assert_eq!(g.players[0].hand[0].item.card(), cid("BG34_689"));
-    // Ship Master Eudora: +6/+6 to your minions; Golden ones keep it.
+    // Ship Master Eudora: +8/+8 to your minions (37.0.2); Golden ones keep it.
     let mut g = game(905);
     set_board(&mut g, 0, &["BG33_828", "BG36_345", "BG36_345_G"]);
     set_board(&mut g, 1, &["BG36_345"]);
@@ -6491,13 +6504,13 @@ fn flapper_battlecry_and_eudora_and_tycoon() {
     c.destroy(e);
     c.resolve_deaths();
     let now: Vec<(i32, i32)> = c.boards[0].iter().map(|m| (m.atk, m.hp)).collect();
-    assert_eq!(now[0], (before[1].0 + 6, before[1].1 + 6));
+    assert_eq!(now[0], (before[1].0 + 8, before[1].1 + 8));
     drop(c);
     let after = stats(&g, 0);
     assert_eq!(after[1], before[1], "combat-only on a plain minion");
     assert_eq!(
         after[2],
-        (before[2].0 + 6, before[2].1 + 6),
+        (before[2].0 + 8, before[2].1 + 8),
         "kept by the Golden one"
     );
     // Eternal Tycoon: Avenge (5) summons an Eternal Knight that attacks at once.
@@ -6809,7 +6822,7 @@ fn lobby_without_aberrations_has_no_deity_system() {
 
 #[test]
 fn golden_forms_of_the_36_6_3_minions() {
-    // Golden Ship Master Eudora: +6/+6 twice; Golden minions keep it.
+    // Golden Ship Master Eudora: +8/+8 twice (37.0.2); Golden minions keep it.
     let mut g = game(920);
     set_board(&mut g, 0, &["BG33_828_G", "BG36_345", "BG36_345_G"]);
     let before = stats(&g, 0);
@@ -6818,16 +6831,16 @@ fn golden_forms_of_the_36_6_3_minions() {
     c.destroy(e);
     c.resolve_deaths();
     let now: Vec<(i32, i32)> = c.boards[0].iter().map(|m| (m.atk, m.hp)).collect();
-    assert_eq!(now[0], (before[1].0 + 12, before[1].1 + 12));
+    assert_eq!(now[0], (before[1].0 + 16, before[1].1 + 16));
     assert_eq!(
         now[1],
-        (before[2].0 + 12, before[2].1 + 12),
+        (before[2].0 + 16, before[2].1 + 16),
         "applied once per trigger"
     );
     drop(c);
     let after = stats(&g, 0);
     assert_eq!(after[1], before[1]);
-    assert_eq!(after[2], (before[2].0 + 12, before[2].1 + 12));
+    assert_eq!(after[2], (before[2].0 + 16, before[2].1 + 16));
     // Golden Eternal Tycoon summons a Golden Eternal Knight.
     let mut g = game(921);
     let ids = [
@@ -10226,7 +10239,7 @@ fn triples_use_the_copies_owned_longest() {
 fn ashen_corruptor_bonus_stays_in_the_tavern_for_the_turn() {
     // "give minions in the Tavern +2/+2 this turn" also reaches the minions that enter the Tavern
     // later in the turn. Before, a Health Refresh put it on the Tavern being replaced and the new
-    // one had nothing. Golden: +4/+4.
+    // one had nothing. 37.0.2: +1/+2 (Golden: +2/+4).
     let temps = |g: &Game| -> Vec<(i32, i32)> {
         g.players[0]
             .shop
@@ -10235,7 +10248,7 @@ fn ashen_corruptor_bonus_stays_in_the_tavern_for_the_turn() {
             .map(|m| (m.temp_atk, m.temp_hp))
             .collect()
     };
-    for (corruptor, k) in [("BG32_873", 2), ("BG32_873_G", 4)] {
+    for (corruptor, k) in [("BG32_873", 1), ("BG32_873_G", 2)] {
         let mut g = game(8613);
         g.players[0].gold = 0;
         g.players[0].free_refreshes = 0;
@@ -10246,7 +10259,10 @@ fn ashen_corruptor_bonus_stays_in_the_tavern_for_the_turn() {
             g.apply(0, Action::Refresh).unwrap();
             let t = temps(&g);
             assert!(!t.is_empty());
-            assert!(t.iter().all(|x| *x == (n * k, n * k)), "{corruptor} {t:?}");
+            assert!(
+                t.iter().all(|x| *x == (n * k, 2 * n * k)),
+                "{corruptor} {t:?}"
+            );
             assert_eq!((g.players[0].health, g.players[0].armor), life);
         }
         // A Refresh paid with Gold deals no damage; the new minions still have the bonus.
@@ -10256,7 +10272,7 @@ fn ashen_corruptor_bonus_stays_in_the_tavern_for_the_turn() {
         assert_eq!(g.players[0].gold, 0);
         let t = temps(&g);
         assert!(
-            !t.is_empty() && t.iter().all(|x| *x == (2 * k, 2 * k)),
+            !t.is_empty() && t.iter().all(|x| *x == (2 * k, 4 * k)),
             "{t:?}"
         );
         // "This turn": gone from the frozen minions and from new ones next turn.
@@ -10292,16 +10308,16 @@ fn sacrificial_wrathguard_bonus_from_combat_reaches_the_tavern() {
     end_turn_all(&mut g);
     assert_eq!(g.turn, 2);
     let s = &g.players[0].stats;
-    assert_eq!((s.tavern_atk, s.tavern_hp), (2, 2));
+    assert_eq!((s.tavern_atk, s.tavern_hp), (2, 1)); // 37.0.2: +2/+1
     for (sid, a, h) in kept {
         let slot = g.players[0].shop.iter().find(|s| s.sid == sid).unwrap();
         let m = slot.item.as_minion().unwrap();
-        assert_eq!((m.atk, m.max_hp), (a + 2, h + 2));
+        assert_eq!((m.atk, m.max_hp), (a + 2, h + 1));
     }
     g.with_recruit(0, |c| c.refresh_shop(0));
     for m in g.players[0].shop.iter().filter_map(|s| s.item.as_minion()) {
         let d = db().get(m.card);
-        assert_eq!((m.atk, m.max_hp), (d.atk + 2, d.hp + 2), "{}", d.id);
+        assert_eq!((m.atk, m.max_hp), (d.atk + 2, d.hp + 1), "{}", d.id);
     }
 }
 
@@ -10796,13 +10812,13 @@ fn a_triple_keeps_improve_this_growth() {
     let golden = g.players[0].hand[0].item.as_minion().unwrap().clone();
     assert!(golden.golden);
     assert_eq!(golden.counter, 8);
-    // Played, then a Mech: its Satellite is 20/30 and the next one 24/36.
+    // Played, then a Mech: its Satellite is 20/20 and the next one 24/24 (2/2 base, 37.0.2).
     play_last(&mut g, 0);
     while !g.players[0].pending.is_empty() {
         g.apply(0, Action::Choose(0)).unwrap();
     }
     g.players[0].hand.clear();
-    for want in [(20, 30), (24, 36)] {
+    for want in [(20, 20), (24, 24)] {
         give(&mut g, 0, "BG36_345"); // not a Mech: nothing
         let i = g.players[0].hand.len() - 1;
         g.apply(0, Action::Play { hand: i, pos: 1 }).unwrap();
