@@ -361,6 +361,15 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         .collect();
                     c.offer_discover(me.side, me.card, options);
                 }),
+                // Gained mid-game (Power of Sylvanas, a Hero Power swap): the last combat's
+                // deaths count already, so it is usable on the turn it is gained.
+                on_attach: Some(|c, me| {
+                    let Some(p) = c.owner[me.side] else { return };
+                    let died = c.g.players[p].stats.died_last_combat.clone();
+                    if let Some(h) = c.power_mut(me.side, me.card) {
+                        h.memory = died;
+                    }
+                }),
                 start_of_combat: Some(|c, me| {
                     if let Some(h) = c.power_mut(me.side, me.card) {
                         h.memory.clear();

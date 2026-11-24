@@ -4868,6 +4868,15 @@ impl<'g> Ctx<'g> {
             if let Some(x) = counter {
                 *x = x.saturating_add(1);
             }
+            if let Event::Died { card, .. } = &e {
+                let plain = db().normal_of(*card);
+                for p in self.owner.into_iter().flatten() {
+                    let rec = &mut self.g.players[p].stats.died_last_combat;
+                    if !rec.contains(&plain) {
+                        rec.push(plain);
+                    }
+                }
+            }
         }
         let reg = crate::script::registry();
         if reg.any_listens & e.kind() == 0 {

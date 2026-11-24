@@ -111,6 +111,9 @@ impl Game {
         ghost: Option<(Vec<Minion>, u8)>,
         observed_first: Option<Side>,
     ) -> CombatOutcome {
+        for p in std::iter::once(a).chain(b) {
+            self.players[p].stats.died_last_combat.clear();
+        }
         let board_a = prepare(self.players[a].board.clone());
         let (board_b, ghost_tier) = match (b, ghost) {
             (Some(pb), _) => (prepare(self.players[pb].board.clone()), 0),

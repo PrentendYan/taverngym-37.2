@@ -598,6 +598,11 @@ pub struct PlayerStats {
     pub last_deity: bool,
     #[serde(default)]
     pub last_returned_max: i32,
+    /// The distinct minions (plain forms, both sides) that died in this player's last combat,
+    /// kept whatever Hero Power the player had: a Reclaimed Souls gained later (Power of
+    /// Sylvanas) can use them right away.
+    #[serde(default)]
+    pub died_last_combat: Vec<CardId>,
     pub damage_taken_outside_combat: i32,
     pub spell_discount_next: i32,
     /// Spells cast this turn (reset at turn start).
