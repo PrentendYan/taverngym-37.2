@@ -14241,3 +14241,26 @@ fn etc_only_offers_buddies_outside_the_buddy_generation_ban_pool() {
     }
 }
 
+
+#[test]
+fn silas_tickets_in_view() {
+    // The client shows Silas Darkmoon's tickets: each Tavern card's `ticket` flag and the
+    // tickets collected so far (hero power counter, 0..3).
+    let mut g = game(304);
+    g.set_hero_power(0, 0, cid("TB_BaconShop_HP_101"));
+    g.cfg.silas_ticket_pct = 100;
+    g.with_recruit(0, |c| c.refresh_shop(0));
+    let v = taverngym::debug::view(&g, 0);
+    let shop = v["me"]["shop"].as_array().unwrap();
+    assert!(!shop.is_empty());
+    assert!(shop.iter().all(|s| s["ticket"] == true));
+    assert_eq!(v["me"]["hero_power"]["counter"], 0);
+    g.players[0].gold = 10;
+    g.apply(0, Action::Buy(0)).unwrap();
+    let v = taverngym::debug::view(&g, 0);
+    assert_eq!(v["me"]["hero_power"]["counter"], 1);
+    g.cfg.silas_ticket_pct = 0;
+    g.players[0].powers[0].values.clear();
+    let v = taverngym::debug::view(&g, 0);
+    assert!(v["me"]["shop"].as_array().unwrap().iter().all(|s| s["ticket"] == false));
+}
