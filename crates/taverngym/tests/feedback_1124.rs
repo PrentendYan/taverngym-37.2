@@ -378,3 +378,46 @@ fn amalgamation_is_never_offered_on_kangors_apprentice() {
         assert!(gift_fits(c, 0, amalgamation, queen, 1));
     });
 }
+
+// ---------------------------------------------------------------- Eternus
+
+/// A game with Eternus on seat 0 (the 37.2 rules), past hero selection: turn 1 starts with the
+/// Major Timewarp visit.
+fn eternus_game(seed: u64) -> Game {
+    let mut g = Game::new(seed, RulesConfig::patch_37_2());
+    if let Some(Pending::HeroSelect { options }) = g.players[0].pending.last_mut() {
+        options[0] = cid("PREVIEW_301");
+    }
+    for p in 0..8 {
+        g.apply(p, Action::Choose(0)).unwrap();
+    }
+    g
+}
+
+#[test]
+fn eternus_cards_bought_in_the_timewarp_stay_locked_on_turn_two_for_players_and_bots() {
+    let mut checked = 0;
+    for seed in 0..12 {
+        let mut g = eternus_game(seed);
+        assert_eq!(db().get(g.players[0].hero.unwrap()).id, "PREVIEW_301");
+        // Turn 1: buy the first card of the visit (Choose(0)), then the turn ends (skipped).
+        end_turn_all(&mut g);
+        if g.turn != 2 || g.players[0].hand.is_empty() {
+            continue;
+        }
+        assert!(g.players[0].hand.iter().all(|h| h.held && h.locked > 0));
+        assert!(g.players[0].board.is_empty());
+        // A player: no locked card can be played.
+        for hand in 0..g.players[0].hand.len() {
+            assert!(g.clone().apply(0, Action::Play { hand, pos: 0 }).is_err());
+        }
+        // The scripted bot: it never plays one either.
+        let held: Vec<u32> = g.players[0].hand.iter().map(|h| h.hid).collect();
+        taverngym::bot::play_turn(&mut g, 0);
+        for hid in held {
+            assert!(g.players[0].hand.iter().any(|h| h.hid == hid && h.held));
+        }
+        checked += 1;
+    }
+    assert!(checked > 0);
+}
