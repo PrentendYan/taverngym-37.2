@@ -21,8 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = Path(os.environ.get("TAVERNGYM_BUNDLE", ROOT / "content_pack"))
 OUT = ROOT / "crates" / "taverngym" / "data" / "cards.json"
-# Patch overlay (36.6.3) on top of the read-only 253216 / 36.6.1 resource pack.
-OVERLAY = ROOT / "tools" / "overlays" / "36.6.3.json"
+# Patch overlays, applied in order on top of the read-only 253216 / 36.6.1 resource pack.
+OVERLAYS = [ROOT / "tools" / "overlays" / n for n in ("36.6.3.json", "37.0.3.json")]
 
 KINDS = {
     "minion": "minion",
@@ -295,13 +295,22 @@ def finish(db):
 
 def main():
     global BUNDLE
+    if "--overlay-on-committed" in sys.argv:
+        # No resource bundle on this machine: apply one overlay to the committed cards.json
+        # (texts in the overlay are already in their final split form, so no finish()).
+        ov = Path(sys.argv[sys.argv.index("--overlay-on-committed") + 1])
+        db = apply_overlay(json.loads(OUT.read_text()), json.loads(ov.read_text()))
+        OUT.write_text(render(db))
+        print(f"applied {ov.name} to {OUT}")
+        return
     if "--bundle" in sys.argv:
         BUNDLE = Path(sys.argv[sys.argv.index("--bundle") + 1])
     if not (BUNDLE / "data" / "catalogue.jsonl").is_file():
         sys.exit(f"no resource bundle at {BUNDLE} (pass --bundle DIR or set TAVERNGYM_BUNDLE)")
     db = build()
-    if OVERLAY.exists():
-        db = apply_overlay(db, json.loads(OVERLAY.read_text()))
+    for ov in OVERLAYS:
+        if ov.exists():
+            db = apply_overlay(db, json.loads(ov.read_text()))
     db = finish(db)
     # fork: append-only registry order (upstream wrote the cards sorted by id).
     db["cards"] = registry_order(db["cards"], previous_ids())

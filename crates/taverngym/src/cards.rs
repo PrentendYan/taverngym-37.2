@@ -488,12 +488,14 @@ mod tests {
         let d = db();
         // Patch-preview cards (tools/preview_cards.py) are not in the bundle.
         let d: Vec<_> = d.iter().filter(|c| !c.id.starts_with("PREVIEW_")).collect();
-        // After the 37.2 rotation (245 - 112 + 41 minions, 70 - 9 + 4 spells, 236 - 20 + 1
-        // trinkets).
-        assert_eq!(d.iter().filter(|c| c.pools.minion).count(), 174);
+        // After 37.0.3 (Murcules in) and the 37.2 rotation (245 - 112 + 41 + 1 minions, 70 - 9 + 4
+        // spells, 236 - 20 + 1 - 4 trinkets).
+        assert_eq!(d.iter().filter(|c| c.pools.minion).count(), 175);
         assert_eq!(d.iter().filter(|c| c.pools.hero).count(), 116);
         assert_eq!(d.iter().filter(|c| c.pools.spell).count(), 65);
-        assert_eq!(d.iter().filter(|c| c.pools.trinket).count(), 217);
+        // 37.0.2 / 37.0.3 removed 5 trinkets (tools/overlays/37.0.3.json; Spell-powered Wrench
+        // also leaves with 37.2).
+        assert_eq!(d.iter().filter(|c| c.pools.trinket).count(), 213);
     }
 
     #[test]

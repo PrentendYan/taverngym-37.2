@@ -6372,10 +6372,12 @@ fn patch_36_6_3_data_and_defaults() {
     for id in ["BG34_683", "BG26_537"] {
         assert!(!d.get(cid(id)).pools.minion, "{id} out of the pool");
     }
-    assert!(d.get(cid("BG36_MagicItem_606")).pools.trinket);
+    // Writhing Tentacles left the Greater pool in 37.0.2.
+    assert!(!d.get(cid("BG36_MagicItem_606")).pools.trinket);
     assert!(!d.get(cid("BG32_MagicItem_894")).pools.trinket);
     let eudora = d.get(cid("BG33_828"));
-    assert_eq!((eudora.tier, eudora.atk, eudora.hp), (5, 8, 3));
+    // 37.0.2: 8/3 -> 10/3.
+    assert_eq!((eudora.tier, eudora.atk, eudora.hp), (5, 10, 3));
     assert_eq!(d.get(cid("BG28_604")).cost, 3, "Butchering");
     assert_eq!(d.get(cid("BG34_689")).tier, 4, "Blood Gem Barrage");
     // Aberrations are in about half of the lobbies now.
