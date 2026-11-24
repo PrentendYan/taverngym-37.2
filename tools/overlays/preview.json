@@ -3873,7 +3873,7 @@
    "name_zh": "大头目梵妮莎",
    "tier": 0,
    "hp": 30,
-   "armor": 12,
+   "armor": 15,
    "cost": 0,
    "keywords": [],
    "text": "",
@@ -3883,7 +3883,7 @@
    ],
    "hero_power": "PREVIEW_300p",
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "armor 12 = user default (official value unknown)"
+   "status": "armor from the official hero select screen (user screenshot, 11-24)"
   },
   {
    "id": "PREVIEW_300p",
@@ -3906,7 +3906,7 @@
    "name_zh": "伊特努丝",
    "tier": 0,
    "hp": 30,
-   "armor": 12,
+   "armor": 18,
    "cost": 0,
    "keywords": [],
    "text": "",
@@ -3916,7 +3916,7 @@
    ],
    "hero_power": "PREVIEW_301p",
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "armor 12 = user default (official value unknown)"
+   "status": "armor from the official hero select screen (user screenshot, 11-24)"
   },
   {
    "id": "PREVIEW_301p",

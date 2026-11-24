@@ -493,3 +493,10 @@ fn the_view_shows_gained_deathrattles() {
     let plain = taverngym::debug::minion_json(&g.players[0].board[1]);
     assert_eq!(plain["gained_dr"].as_array().unwrap().len(), 0);
 }
+
+/// Armor of the two new heroes (official hero select screen): Vanessa 15, Eternus 18.
+#[test]
+fn the_new_heroes_have_their_official_armor() {
+    assert_eq!(db().get(cid("PREVIEW_300")).armor, 15, "Vanessa the Ringleader");
+    assert_eq!(db().get(cid("PREVIEW_301")).armor, 18, "Eternus");
+}
