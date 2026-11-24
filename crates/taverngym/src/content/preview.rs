@@ -338,15 +338,18 @@ fn new_minions() -> Vec<(&'static str, Script)> {
             },
         ),
         // Cunning Chameleon: Activate (2): Discover a Deathrattle minion; copy its Deathrattle
-        // until next turn (the pick is not kept: only its Deathrattle is gained).
+        // until next turn. The pick goes to the hand like any Discover. Golden: Discover twice
+        // (two menus, two cards, two Deathrattles), as the other golden Discover cards.
         (
             "PREVIEW_009",
             Script {
                 activate: Some((2, TargetSpec::None, |c, me, _| {
                     let tier = c.tier(me.side);
-                    offer_targeted_transform(c, me.side, me.card, me.eid, 3, |d| {
-                        d.mech.has(Mech::DEATHRATTLE) && d.tier <= tier
-                    });
+                    for _ in 0..me.g() {
+                        offer_targeted_transform(c, me.side, me.card, me.eid, 3, |d| {
+                            d.mech.has(Mech::DEATHRATTLE) && d.tier <= tier
+                        });
+                    }
                 })),
                 discover_pick: Some(|c, side, source, item| {
                     let Some(t) = take_transform_target(c, side, source) else {
@@ -357,7 +360,7 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                         m.gained_dr.push(card);
                         m.temp_dr = m.temp_dr.saturating_add(1);
                     }
-                    None
+                    Some(item)
                 }),
                 ..E
             },
@@ -495,7 +498,8 @@ fn new_minions() -> Vec<(&'static str, Script)> {
             },
         ),
         // Faceless Necromancer: Reborn. Activate (0): discard a card to give your left-most
-        // Aberration Reborn until next turn.
+        // Aberration Reborn until next turn (golden: the two left-most, as Timewarped
+        // Necromancer).
         (
             "PREVIEW_019",
             Script {
@@ -503,7 +507,10 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     if crate::recruit::discard_card(c, me.side, t).is_none() {
                         return;
                     }
-                    if let Some(&a) = friendly_of(c, me.side, Races::ABERRATION).first() {
+                    for a in friendly_of(c, me.side, Races::ABERRATION)
+                        .into_iter()
+                        .take(me.g() as usize)
+                    {
                         c.give_kw_temp(a, Kw::REBORN);
                     }
                 })),

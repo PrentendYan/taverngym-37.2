@@ -293,9 +293,61 @@ fn cunning_chameleon_copies_a_deathrattle_until_next_turn() {
         assert!(db().get(o.card()).mech.has(taverngym::types::Mech::DEATHRATTLE));
     }
     g.apply(0, Action::Choose(0)).unwrap();
-    assert!(g.players[0].hand.is_empty(), "the pick is not kept");
+    assert_eq!(g.players[0].hand.len(), 1, "the Discovered minion goes to the hand");
     let m = &g.players[0].board[0];
     assert_eq!((m.gained_dr.len(), m.temp_dr), (1, 1));
+}
+
+#[test]
+fn cunning_chameleon_offers_a_real_discover_of_three() {
+    let mut g = game(23);
+    set_board(&mut g, 0, &["PREVIEW_009"]);
+    g.players[0].gold = 10;
+    g.players[0].tier = 4;
+    g.apply(0, Action::Activate(0)).unwrap();
+    assert_eq!(g.players[0].pending.len(), 1, "one Discover menu");
+    let Some(Pending::Discover { options, .. }) = g.players[0].pending.last() else {
+        panic!("expected a Discover")
+    };
+    assert_eq!(options.len(), 3, "a real Discover: 3 options");
+    let picked = options[1].card();
+    g.apply(0, Action::Choose(1)).unwrap();
+    assert!(g.players[0].pending.is_empty());
+    let hand: Vec<_> = g.players[0].hand.iter().map(|h| h.item.card()).collect();
+    assert_eq!(hand, vec![picked], "the Discovered minion is put in the hand");
+    let m = &g.players[0].board[0];
+    assert_eq!(m.gained_dr, vec![picked], "the chosen option's Deathrattle is copied");
+}
+
+#[test]
+fn golden_cunning_chameleon_discovers_twice() {
+    let mut g = game(23);
+    set_board(&mut g, 0, &["PREVIEW_009_G"]);
+    g.players[0].gold = 10;
+    g.players[0].tier = 4;
+    g.apply(0, Action::Activate(0)).unwrap();
+    assert_eq!(g.players[0].pending.len(), 2, "golden: two Discover menus");
+    let mut picked = vec![];
+    for _ in 0..2 {
+        let Some(Pending::Discover { options, .. }) = g.players[0].pending.last() else {
+            panic!("expected a Discover")
+        };
+        assert_eq!(options.len(), 3);
+        for o in options {
+            assert!(db().get(o.card()).mech.has(taverngym::types::Mech::DEATHRATTLE));
+        }
+        picked.push(options[0].card());
+        g.apply(0, Action::Choose(0)).unwrap();
+    }
+    assert!(g.players[0].pending.is_empty());
+    let mut hand: Vec<_> = g.players[0].hand.iter().map(|h| h.item.card()).collect();
+    let m = &g.players[0].board[0];
+    let mut got = m.gained_dr.clone();
+    got.sort();
+    hand.sort();
+    picked.sort();
+    assert_eq!(hand, picked, "golden: both Discovered minions go to the hand");
+    assert_eq!((got, m.temp_dr), (picked, 2), "two Deathrattles copied until next turn");
 }
 
 #[test]
@@ -402,4 +454,87 @@ fn ominous_ooze_sickly_ooze_and_rot_give_growing_oozes() {
         cast_on(&mut g, 0, 0);
     }
     assert_eq!(in_hand(&g, OOZE), 2);
+}
+
+// ------------------------------------------------------------------ golden Activates
+
+fn undead_body(g: &Game) -> String {
+    g.universe
+        .iter()
+        .map(|c| db().get(*c))
+        .find(|d| {
+            d.kind == taverngym::cards::CardKind::Minion
+                && d.pools.minion
+                && d.normal.is_none()
+                && d.races.intersects(Races::UNDEAD)
+                && !d.mech.has(taverngym::types::Mech::DEATHRATTLE)
+                && !d.kw.has(Kw::REBORN)
+                && !d.id.starts_with("PREVIEW_024")
+                && !d.id.starts_with("PREVIEW_048")
+        })
+        .map(|d| d.id.clone())
+        .expect("an Undead")
+}
+
+fn activate_on(g: &mut Game, idx: usize, target: u32) {
+    g.apply(0, Action::Activate(idx)).unwrap();
+    let Some(Pending::Target { options, .. }) = g.players[0].pending.last() else {
+        panic!("expected a target choice")
+    };
+    let i = options.iter().position(|e| *e == target).unwrap();
+    g.apply(0, Action::Choose(i)).unwrap();
+}
+
+#[test]
+fn graveyard_skulker_gains_2_gold_golden_4() {
+    for (id, want) in [("PREVIEW_024", 2), ("PREVIEW_024_G", 4)] {
+        let mut g = game(31);
+        let body = undead_body(&g);
+        set_board(&mut g, 0, &[id, &body]);
+        g.players[0].gold = 0;
+        let t = g.players[0].board[1].eid;
+        activate_on(&mut g, 0, t);
+        assert_eq!(g.players[0].board.len(), 1, "{id}: the Undead is destroyed");
+        assert_eq!(g.players[0].gold, want, "{id}");
+    }
+}
+
+#[test]
+fn scaretaker_golden_casts_unholy_ritual_twice() {
+    for (id, want) in [("PREVIEW_048", 1), ("PREVIEW_048_G", 2)] {
+        let mut g = game(32);
+        let body = undead_body(&g);
+        set_board(&mut g, 0, &[id, &body]);
+        g.players[0].gold = 10;
+        let t = g.players[0].board[1].eid;
+        activate_on(&mut g, 0, t);
+        // Each Unholy Ritual gives "Deathrattle: Summon two 1/1 Skeletons".
+        assert_eq!(g.players[0].board[1].gained_dr.len(), want, "{id}");
+    }
+}
+
+#[test]
+fn faceless_necromancer_golden_gives_the_two_left_most_aberrations_reborn() {
+    for (id, want) in [("PREVIEW_019", vec![true, false, false]), ("PREVIEW_019_G", vec![true, true, false])] {
+        let mut g = game(33);
+        let ab = g
+            .universe
+            .iter()
+            .map(|c| db().get(*c))
+            .find(|d| {
+                d.kind == taverngym::cards::CardKind::Minion
+                    && d.pools.minion
+                    && d.normal.is_none()
+                    && d.races.intersects(Races::ABERRATION)
+                    && !d.kw.has(Kw::REBORN)
+                    && !d.id.starts_with("PREVIEW_019")
+            })
+            .map(|d| d.id.clone())
+            .expect("an Aberration");
+        set_board(&mut g, 0, &[&ab, &ab, &ab, id]);
+        let h = give(&mut g, 0, SKELETON);
+        activate_on(&mut g, 3, h);
+        let rb: Vec<bool> = (0..3).map(|i| g.players[0].board[i].kw.has(Kw::REBORN)).collect();
+        assert_eq!(rb, want, "{id}");
+    }
 }

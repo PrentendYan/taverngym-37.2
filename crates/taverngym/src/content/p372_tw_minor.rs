@@ -409,7 +409,7 @@ fn minions_a() -> Vec<(&'static str, Script)> {
         ),
         // Timewarped Holmes: Activate (0): guess which minion is in your next opponent's warband
         // (two options, as Murloc Holmes: one of theirs and a likely-looking one they don't have);
-        // right: get a copy of that minion (as it is there), wrong: nothing.
+        // right: get a copy of that minion (as it is there; golden: two copies), wrong: nothing.
         (
             "PREVIEW_117",
             Script {
@@ -443,10 +443,14 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                         .collect();
                     c.offer_discover(me.side, me.card, items);
                 })),
-                discover_pick: Some(|c, side, _, item| {
+                discover_pick: Some(|c, side, source, item| {
                     let card = item.card();
                     let (board, _) = next_opponent_board(c, side)?;
                     let m = board.iter().find(|m| m.card == card)?;
+                    if db().get(source).is_golden() {
+                        let extra = c.full_copy(m);
+                        c.add_to_hand(side, Item::Minion(extra));
+                    }
                     let copy = c.full_copy(m);
                     Some(Item::Minion(copy))
                 }),

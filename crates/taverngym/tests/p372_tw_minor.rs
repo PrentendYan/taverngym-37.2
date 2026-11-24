@@ -734,3 +734,58 @@ fn willbreaker_gets_three_linked_spells() {
         assert!(taverngym::content::is_tavern_spell(h.item.card()));
     }
 }
+
+// ------------------------------------------------------------------ golden versions
+
+#[test]
+fn golden_holmes_right_guess_gets_two_copies() {
+    let mut g = game(15);
+    set_board(&mut g, 0, &["PREVIEW_117_G"]);
+    let body = plain_minion(&g, 1, |d| !d.races.is_none() && d.id != "BG32_236");
+    let mut theirs = minion(&mut g, 1, &body);
+    theirs.atk = 20;
+    g.players[1].seen_board = vec![theirs];
+    g.players[1].tier = 3;
+    g.players[0].next_opponent = Some(1);
+    activate(&mut g, 0, 0, None);
+    let opts = discover_options(&g, 0);
+    let i = opts.iter().position(|o| o.card() == cid(&body)).unwrap();
+    g.apply(0, Action::Choose(i)).unwrap();
+    let got: Vec<(CardId, i32)> = g.players[0]
+        .hand
+        .iter()
+        .map(|h| h.item.as_minion().map(|m| (m.card, m.atk)).unwrap())
+        .collect();
+    assert_eq!(got, vec![(cid(&body), 20); 2]);
+}
+
+#[test]
+fn golden_graverobber_summons_the_destroyed_minion_twice() {
+    let mut g = game(14);
+    let body = plain_minion(&g, 1, |d| d.id != "BG32_236");
+    set_board(&mut g, 0, &["PREVIEW_116_G", &body]);
+    let t = eid(&g, 0, 1);
+    activate(&mut g, 0, 0, Some(t));
+    let gr = eid(&g, 0, 0);
+    let mut c = combat_ctx(&mut g);
+    c.destroy(gr);
+    c.resolve_deaths();
+    let cards: Vec<CardId> = c.boards[0].iter().map(|m| m.card).collect();
+    assert_eq!(cards, vec![cid(&body); 2]);
+}
+
+#[test]
+fn golden_necromancer_gives_the_two_left_most_aberrations_reborn() {
+    let mut g = game(19);
+    let ab = plain_minion(&g, 6, |d| d.races.intersects(Races::ABERRATION));
+    set_board(&mut g, 0, &[&ab, &ab, &ab, "PREVIEW_121_G"]);
+    let h = give(&mut g, 0, BANANA);
+    g.apply(0, Action::Activate(3)).unwrap();
+    let Some(Pending::Target { options, .. }) = g.players[0].pending.last() else {
+        panic!("expected a hand choice")
+    };
+    let i = options.iter().position(|e| *e == h).unwrap();
+    g.apply(0, Action::Choose(i)).unwrap();
+    let rb: Vec<bool> = (0..3).map(|i| g.players[0].board[i].kw.has(Kw::REBORN)).collect();
+    assert_eq!(rb, vec![true, true, false]);
+}
