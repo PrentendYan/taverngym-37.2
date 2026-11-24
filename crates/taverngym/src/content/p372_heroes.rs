@@ -101,7 +101,7 @@ fn eternus_lock(c: &mut Ctx, me: Me) {
         .map(|x| x.hid)
         .collect();
     for hid in bought {
-        super::hold_in_hand(c, me.side, hid, left);
+        super::hold_in_hand(c, me.side, hid, left, me.card);
     }
 }
 

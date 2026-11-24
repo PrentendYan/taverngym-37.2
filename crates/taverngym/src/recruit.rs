@@ -2236,15 +2236,12 @@ impl Game {
         Ok(())
     }
 
-    pub fn can_hero_power(&self, p: PlayerId, slot: usize) -> bool {
+    /// Uses per turn of the Hero Power in `slot`, extra uses included; None for a passive one.
+    pub fn hero_power_uses_max(&self, p: PlayerId, slot: usize) -> Option<u32> {
         let pl = &self.players[p];
-        let Some(h) = pl.powers.get(slot) else {
-            return false;
-        };
-        let hp = h.card;
-        let Some(s) = script(hp) else { return false };
+        let s = script(pl.powers.get(slot)?.card)?;
         if s.hero_power.is_none() || s.has_flag(flag::PASSIVE) {
-            return false;
+            return None;
         }
         // Sous Chef (Buddy): your Hero Power can be used 1 (golden: 2) extra times each turn.
         let sous_chef = crate::cardid!("BG21_HERO_020_Buddy");
@@ -2256,7 +2253,18 @@ impl Game {
             .sum::<u32>()
             // Sous Chef Sticker: an extra use each turn.
             + pl.trinket_count(crate::cardid!("BG35_MagicItem_801"));
-        if h.uses_turn >= s.hero_power_uses + extra || h.cooldown > 0 {
+        Some(s.hero_power_uses + extra)
+    }
+
+    pub fn can_hero_power(&self, p: PlayerId, slot: usize) -> bool {
+        let pl = &self.players[p];
+        let Some(h) = pl.powers.get(slot) else {
+            return false;
+        };
+        let Some(max) = self.hero_power_uses_max(p, slot) else {
+            return false;
+        };
+        if h.uses_turn >= max || h.cooldown > 0 {
             return false;
         }
         let Some(price) = self.hero_power_price(p, slot) else {
@@ -2265,7 +2273,7 @@ impl Game {
         if pl.gold < price {
             return false;
         }
-        crate::content::hero_power_available(self, p, hp)
+        crate::content::hero_power_available(self, p, h.card)
     }
 
     pub fn hero_power(&mut self, p: PlayerId, slot: usize) -> ActResult {

@@ -426,6 +426,10 @@ pub struct HandCard {
     /// Tier (Faelin).
     #[serde(default)]
     pub held_gold: i32,
+    /// The card whose effect holds this card (`held`): the Hero Power that gave it (Faelin,
+    /// Thorim, Eternus). Display only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_by: Option<CardId>,
 }
 
 /// The most Secrets a player can have in play (a rule of the game; the observation has a

@@ -215,6 +215,14 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                         c.buff(h, k, k);
                     }
                 }),
+                // "Battlecry: Give a minion in your hand +6/+6."
+                shown: Some(|c, sh| {
+                    let n = c
+                        .player_ref(sh.side)
+                        .map_or(0, |p| p.stats.tavern_spells_cast_turn);
+                    let k = 6 * sh.g() * (1 + n);
+                    vec![k, k]
+                }),
                 ..E
             },
         ),
@@ -369,6 +377,9 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     gems_on(c, me.side, t, n);
                 }),
                 battlecry_target: TargetSpec::FriendlyRace(Races::QUILBOAR),
+                // "Battlecry: This plays 2 Blood Gems on a friendly Quilboar." The golden text
+                // prints 2 too: the printed number, improved.
+                shown: Some(|c, sh| vec![2 * (1 + distinct_bonus_keywords(c, sh.side))]),
                 ..E
             },
         ),
@@ -689,6 +700,12 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     for t in friendly_of(c, me.side, Races::ELEMENTAL) {
                         c.buff(t, k, k);
                     }
+                }),
+                // "Deathrattle: Give your Elementals +2/+2."
+                shown: Some(|c, sh| {
+                    let n = c.player_ref(sh.side).map_or(0, |p| p.stats.elementals_played);
+                    let k = 2 * sh.g() * (1 + n);
+                    vec![k, k]
                 }),
                 ..E
             },
@@ -1078,6 +1095,11 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     }
                 }),
                 listens: ev::SUMMONED,
+                // "Whenever you summon an Aberration, give it +3 Attack."
+                shown: Some(|c, sh| {
+                    let n = c.player_ref(sh.side).map_or(0, |p| p.stats.cards_discarded);
+                    vec![3 * sh.g() * (1 + n)]
+                }),
                 ..E
             },
         ),
@@ -1162,6 +1184,15 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     for e in c.summon_card(me.side, pos, card, 1) {
                         c.buff(e, 2 * me.g() * n, 2 * me.g() * n);
                     }
+                }),
+                // "Deathrattle: Summon a 2/2 Monkey." The golden text prints 2/2 too: the
+                // printed numbers, improved.
+                shown: Some(|c, sh| {
+                    let n = c
+                        .player_ref(sh.side)
+                        .map_or(0, |p| p.stats.tavern_spells_cast);
+                    let k = 2 * (1 + n);
+                    vec![k, k]
                 }),
                 ..E
             },

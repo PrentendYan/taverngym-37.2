@@ -72,6 +72,10 @@ pub struct CombatFrame {
     /// Attacks made since the previous frame: (attacker, defender), for the replay.
     #[serde(default)]
     pub attacks: Vec<(EntityId, EntityId)>,
+    /// Each side's Deity progress after this step (display only): (friendly Aberrations died
+    /// toward the awakening, the number it needs (0 = no Deity), awakened this combat).
+    #[serde(default)]
+    pub deity: [(u32, u32, bool); 2],
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -726,10 +730,21 @@ impl<'g> Ctx<'g> {
         let log = self.g.log[start..].to_vec();
         self.frame_log_start = self.g.log.len();
         let attacks = std::mem::take(&mut self.frame_attacks);
+        let deity = [0, 1].map(|side| {
+            let thr = self
+                .player_ref(side)
+                .and_then(|p| p.deity.as_ref())
+                .map_or(0, |d| {
+                    crate::content::deity_threshold(self.g.cfg.deity_threshold, d.card)
+                });
+            let s = &self.cs[side];
+            (s.aberration_deaths, thr, s.deity_awakened)
+        });
         self.frames.push(CombatFrame {
             log,
             attacks,
             boards: [self.boards[0].clone(), self.boards[1].clone()],
+            deity,
         });
     }
 
@@ -3311,6 +3326,7 @@ impl<'g> Ctx<'g> {
             combined: false,
             held: false,
             held_gold: 0,
+            held_by: None,
         });
         self.emit(Event::CardAdded { side, hid });
         if !self.combat {

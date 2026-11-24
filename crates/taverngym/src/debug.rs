@@ -526,11 +526,39 @@ fn set_live(v: &mut Value, live: &LiveMap, key: String) {
     }
 }
 
+/// Uses per turn of a minion's "(N times per turn.)" effect whose uses this turn are its
+/// `counter` (`flag::TURN_USES`). None for any other minion.
+fn minion_turn_uses_max(m: &Minion) -> Option<i32> {
+    if !script(m.card).is_some_and(|s| s.has_flag(flag::TURN_USES)) {
+        return None;
+    }
+    let g = if m.golden { 2 } else { 1 };
+    Some(match db().get(db().normal_of(m.card)).id.as_str() {
+        "PREVIEW_039" => 3,           // Ossifier
+        "BG34_PreMadeChamp_200" => 3, // Timewarped Centurion
+        "PREVIEW_210" => 3 * g,       // Timewarped Endurer
+        "PREVIEW_242" => 3,           // Timewarped Voidpriest
+        "PREVIEW_129" => 2,           // Timewarped Rot
+        "BG34_Giant_332" => g,        // Timewarped Embalmer
+        _ => return None,
+    })
+}
+
+/// Uses per turn of a trinket's "(N times per turn.)" effect counted in `Player::turn_data`.
+fn trinket_turn_uses_max(card: CardId) -> Option<i32> {
+    match db().get(card).id.as_str() {
+        "BG35_MagicItem_750" | "BG35_MagicItem_851" => Some(2), // Magicfin Sticker, Water Wheel
+        _ => None,
+    }
+}
+
 pub fn minion_json(m: &Minion) -> Value {
     let d = db().get(m.card);
     let activate = script(m.card)
         .and_then(|s| s.activate)
         .map(|(cost, _, _)| cost);
+    let uses_max = minion_turn_uses_max(m);
+    let mission = crate::content::preview::mission_goal(m.card);
     json!({
         "eid": m.eid,
         "cid": m.card.0,
@@ -560,9 +588,18 @@ pub fn minion_json(m: &Minion) -> Value {
         "triple_reward": m.triple_reward,
         "activate_cost": activate,
         "activations": m.activations,
+        // An Activate can be used once per turn (`Game::can_activate`).
+        "activate_max": activate.map(|_| 1),
+        "activate_per": activate.map(|_| "turn"),
+        // Keywords that end at the start of the owner's next turn ("until next turn").
+        "temp_keywords": kw_names(Kw(m.temp_kw.0 & m.kw.0)),
+        // "(N times per turn.)": uses left this turn and the limit.
+        "uses_max": uses_max,
+        "uses_left": uses_max.map(|x| (x - m.counter).max(0)),
         "implemented": implemented(m.card),
-        "mission_goal": crate::content::preview::mission_goal(m.card),
-        "mission_done": crate::content::preview::mission_goal(m.card).map(|g| m.counter >= g),
+        "mission_goal": mission,
+        "mission_progress": mission.map(|g| m.counter.clamp(0, g)),
+        "mission_done": mission.map(|g| m.counter >= g),
     })
 }
 
@@ -594,6 +631,10 @@ fn combat_json(r: &CombatRecord) -> Value {
         "frames": r.frames.iter().map(|f| json!({
             "log": f.log,
             "attacks": f.attacks,
+            // Per side: Deity progress after this step (null = no Deity).
+            "deity": f.deity.iter().map(|(died, thr, awake)| (*thr > 0).then(|| json!({
+                "aberrations_died": died, "threshold": thr, "awakened": awake,
+            }))).collect::<Vec<_>>(),
             "boards": [
                 f.boards[0].iter().map(minion_json).collect::<Vec<_>>(),
                 f.boards[1].iter().map(minion_json).collect::<Vec<_>>(),
@@ -631,6 +672,11 @@ fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
                 json!(s.is_none_or(|s| s.hero_power.is_none() || s.has_flag(flag::PASSIVE)));
             v["uses_turn"] = json!(h.uses_turn);
             v["uses_game"] = json!(h.uses_game);
+            // Uses per turn (extra uses included) and the uses left this turn; null if passive.
+            let max = g.hero_power_uses_max(p, slot);
+            v["uses_max"] = json!(max);
+            v["uses_left"] = json!(max.map(|m| m.saturating_sub(h.uses_turn)));
+            v["cooldown"] = json!(h.cooldown);
             v["counter"] = json!(h.counter);
             v
         })
@@ -799,6 +845,22 @@ fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
                 v["hid"] = json!(h.hid);
                 v["locked"] = json!(h.locked);
                 v["held"] = json!(h.held);
+                // Why the card can't be played yet: "gold" (Gold still to spend), "tier" (a
+                // Tavern Tier to reach), "turns" (turns to wait); null = playable.
+                let tier = db().get(h.item.card()).tier;
+                let (reason, left) = if h.held && h.held_gold > 0 {
+                    (Some("gold"), Some(h.held_gold))
+                } else if h.held {
+                    (Some("tier"), Some((tier as i32 - pl.tier as i32).max(0)))
+                } else if h.locked > 0 {
+                    (Some("turns"), Some(h.locked as i32))
+                } else {
+                    (None, None)
+                };
+                v["lock_reason"] = json!(reason);
+                v["lock_left"] = json!(left);
+                v["lock_tier"] = json!((h.held && h.held_gold <= 0).then_some(tier));
+                v["held_by"] = h.held_by.filter(|_| h.held).map(card_json).unwrap_or(Value::Null);
                 v["link"] = json!(h.link);
                 v["group"] = json!(h.group);
                 v["group_left"] = json!(h.group_left);
@@ -842,7 +904,15 @@ fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
                 }
                 v
             }).collect::<Vec<_>>(),
-            "trinkets": pl.trinkets.iter().map(|t| card_json(*t)).collect::<Vec<_>>(),
+            "trinkets": pl.trinkets.iter().map(|t| {
+                let mut v = card_json(*t);
+                if let Some(max) = trinket_turn_uses_max(*t) {
+                    let used = pl.turn_data.iter().find(|x| x.0 == *t).map_or(0, |x| x.1);
+                    v["uses_max"] = json!(max);
+                    v["uses_left"] = json!((max - used).max(0));
+                }
+                v
+            }).collect::<Vec<_>>(),
             "quests": pl.quests.iter().map(|q| json!({
                 "quest": card_json(q.card), "reward": card_json(q.reward),
                 "progress": q.progress, "goal": q.goal,
@@ -877,7 +947,10 @@ fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
                     .collect::<Vec<_>>(),
                 "used_this_turn": pl.dark_gift_used_turn,
             },
-            "deity": pl.deity.as_ref().map(|d| json!({"card": card_json(d.card), "atk": d.atk, "hp": d.hp, "golden": d.golden, "reborn": d.reborn})),
+            // `aberrations_died` counts within a combat (0 in the Tavern; the replay frames have
+            // it step by step); `threshold` = friendly Aberrations it needs to awaken.
+            "deity": pl.deity.as_ref().map(|d| json!({"card": card_json(d.card), "atk": d.atk, "hp": d.hp, "golden": d.golden, "reborn": d.reborn,
+                "aberrations_died": 0, "threshold": crate::content::deity_threshold(g.cfg.deity_threshold, d.card)})),
             "effects": pl.effects.iter().map(|x| json!({"card": card_json(x.card), "stacks": x.stacks})).collect::<Vec<_>>(),
             "scheduled": pl.scheduled.iter().map(|s| json!({"card": card_json(s.script), "turns_left": s.turns_left, "if_won": s.if_won})).collect::<Vec<_>>(),
             "stats": serde_json::to_value(&pl.stats).unwrap_or(Value::Null),
@@ -1415,6 +1488,7 @@ pub fn run_debug(g: &mut Game, cmd: DebugCmd) -> Result<Value, String> {
             for h in pl.hand.iter_mut() {
                 h.locked = 0;
                 h.held = false;
+                h.held_by = None;
             }
         }
         DebugCmd::ResetLimits { p } => {

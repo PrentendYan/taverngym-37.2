@@ -718,8 +718,8 @@ pub fn aimed_at_me(c: &Ctx, me: Me, e: &Event) -> bool {
 
 /// Hold the hand card `hid`: locked until its own condition lets go of it
 /// (`HandCard::held`, `release_ready_held`) - `gold` more Gold spent, or with 0 the Tavern
-/// reaching its Tier.
-fn hold_in_hand(c: &mut Ctx, side: Side, hid: EntityId, gold: i32) -> bool {
+/// reaching its Tier. `by` = the card that holds it (`HandCard::held_by`, for the view).
+fn hold_in_hand(c: &mut Ctx, side: Side, hid: EntityId, gold: i32, by: CardId) -> bool {
     let card = c
         .player(side)
         .and_then(|p| p.hand.iter_mut().find(|h| h.hid == hid));
@@ -728,6 +728,7 @@ fn hold_in_hand(c: &mut Ctx, side: Side, hid: EntityId, gold: i32) -> bool {
             h.locked = 1;
             h.held = true;
             h.held_gold = gold.max(0);
+            h.held_by = Some(by);
             true
         }
         None => false,
@@ -755,6 +756,7 @@ pub fn release_ready_held(c: &mut Ctx, side: Side, spent: i32) {
         };
         if free {
             h.held = false;
+            h.held_by = None;
             h.locked = 0;
             ready.push(h.item.card());
         }
@@ -791,6 +793,7 @@ pub fn release_held(c: &mut Ctx, side: Side, card: CardId) {
     match held {
         Some(h) => {
             h.held = false;
+            h.held_by = None;
             h.locked = 0;
             if !c.combat {
                 c.check_triples(side);
@@ -994,7 +997,7 @@ pub fn after_discover(
         // Ambassador Faelin: the picks are held until you reach their Tier - in the hand, locked,
         // from the start.
         "BG22_HERO_201p" => {
-            if !last(c).is_some_and(|h| hold_in_hand(c, side, h, 0)) {
+            if !last(c).is_some_and(|h| hold_in_hand(c, side, h, 0, source)) {
                 take(c);
             }
             if let Some(hp) = c.power_mut(side, source) {
@@ -1095,7 +1098,7 @@ pub fn after_discover(
         "BG27_HERO_801p2" => {
             // 60 Gold from when the power started counting.
             let left = 60 - c.power_mut(side, source).map_or(0, |h| h.counter);
-            if !last(c).is_some_and(|h| hold_in_hand(c, side, h, left.max(1))) {
+            if !last(c).is_some_and(|h| hold_in_hand(c, side, h, left.max(1), source)) {
                 take(c);
             }
             if let Some(hp) = c.power_mut(side, source) {
