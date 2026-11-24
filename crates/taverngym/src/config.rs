@@ -111,6 +111,14 @@ pub struct RulesConfig {
     /// while off.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hero_lobby_37_2: bool,
+    /// Round-robin pairings (user rule for 37.2, not in the official notes): over the first
+    /// `num_players - 1` combats (7 with 8 players) every player meets every other player once,
+    /// in a circle-method schedule drawn at random per game. After a death those combats still
+    /// pair players who have not met yet whenever possible (else the usual rule). Off by default:
+    /// the 36.6.3 rule (random, nobody meets an opponent of their last 2 combats). Not written
+    /// while off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub round_robin_pairing: bool,
     /// Hero offer weights (card id, weight >= 1); a hero not listed weighs 1. The offers are
     /// dealt by weighted draws without replacement, so one draw picks a hero with weight 5 five
     /// times as often as a hero with weight 1. Empty = uniform (the 36.6.3 deal and random
@@ -279,6 +287,7 @@ impl Default for RulesConfig {
             hero_pool: vec![],
             hero_bans: vec![],
             hero_lobby_37_2: false,
+            round_robin_pairing: false,
             hero_offer_weights: vec![],
             damage_caps: vec![(1, 5), (4, 10), (8, 15)],
             damage_cap_until_alive: 4,
@@ -344,6 +353,7 @@ impl RulesConfig {
             timewarp_enabled: true,
             deity_at_last_death: true,
             hero_lobby_37_2: true,
+            round_robin_pairing: true,
             hero_offer_weights: vec![("PREVIEW_300".into(), 5), ("PREVIEW_301".into(), 5)],
             // Official 37.2: both new heroes are offered in every game for the first two weeks.
             guaranteed_heroes: vec!["PREVIEW_300".into(), "PREVIEW_301".into()],
@@ -398,11 +408,12 @@ impl RulesConfig {
 
     /// The fields that are not written while they have their default (the default config
     /// stays the same): `from_json` knows them by name.
-    const UNWRITTEN_AT_DEFAULT: [&'static str; 7] = [
+    const UNWRITTEN_AT_DEFAULT: [&'static str; 8] = [
         "deity_at_last_death",
         "hero_bans",
         "hero_offer_weights",
         "hero_lobby_37_2",
+        "round_robin_pairing",
         "freeze_presses_per_turn",
         "experimental_mode",
         "last_game_warbands",

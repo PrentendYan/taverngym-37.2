@@ -1026,6 +1026,9 @@ pub struct Player {
     /// them.
     #[serde(default)]
     pub recent_opponents: Vec<Option<PlayerId>>,
+    /// `RulesConfig::round_robin_pairing`: the players (bit = seat) this player has fought.
+    #[serde(default, skip_serializing_if = "met_is_zero")]
+    pub met: u64,
     /// Opponent for this turn's combat, known during recruit (None with `next_is_ghost`).
     #[serde(default)]
     pub next_opponent: Option<PlayerId>,
@@ -1181,6 +1184,7 @@ impl Player {
             ended_turn: false,
             last_opponent: None,
             recent_opponents: Vec::new(),
+            met: 0,
             next_opponent: None,
             next_is_ghost: false,
             last_board: Vec::new(),
@@ -1315,4 +1319,8 @@ impl Pool {
     pub fn return_minion(&mut self, m: &Minion) {
         m.visit_pool_parts(|c, n| self.put(c, n));
     }
+}
+
+fn met_is_zero(m: &u64) -> bool {
+    *m == 0
 }

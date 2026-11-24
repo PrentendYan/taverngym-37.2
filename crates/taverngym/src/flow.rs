@@ -357,6 +357,8 @@ impl Game {
             turn_limit_end: false,
             card_table: d.fingerprint,
             pairs: vec![],
+            rr_seats: vec![],
+            rr_rounds: vec![],
             turn_alive: 0,
             log: vec![],
             last_frames: vec![],
@@ -999,6 +1001,10 @@ impl Game {
                     self.players[b].last_opponent = Some(a);
                     self.players[a].note_opponent(Some(b));
                     self.players[b].note_opponent(Some(a));
+                    if self.cfg.round_robin_pairing {
+                        self.players[a].met |= 1 << b;
+                        self.players[b].met |= 1 << a;
+                    }
                 }
                 None => {
                     // Ghost: the most recently eliminated player's final warband (the exact
@@ -1084,6 +1090,11 @@ impl Game {
     /// players; with no valid pairing the window shrinks to the last combat, then to none (fewest
     /// repeats is not needed: 0 windows always succeed).
     fn make_pairs(&mut self, alive: &[PlayerId]) -> Vec<(PlayerId, Option<PlayerId>)> {
+        if self.cfg.round_robin_pairing {
+            if let Some(pairs) = self.round_robin_pairs(alive) {
+                return pairs;
+            }
+        }
         let mut order = alive.to_vec();
         self.rng.shuffle(&mut order);
         let windows: &[usize] = if alive.len() <= 2 { &[0] } else { &[2, 1, 0] };
@@ -1099,6 +1110,72 @@ impl Game {
             }
         }
         unreachable!("an unconstrained pairing always exists")
+    }
+
+    /// `RulesConfig::round_robin_pairing`, combats 1..=n-1 (n = seats): with everyone alive (n
+    /// even) the turn's round of a circle-method schedule over randomly ordered seats, rounds in
+    /// random order, so all n-1 opponents are met once each. After a death: a pairing in which
+    /// nobody meets a player they have already fought, and nobody meets the ghost of their last 2
+    /// combats. None (the usual rule) past those combats or when no such pairing exists.
+    fn round_robin_pairs(&mut self, alive: &[PlayerId]) -> Option<Vec<(PlayerId, Option<PlayerId>)>> {
+        let n = self.players.len();
+        let t = self.turn as usize;
+        if n < 3 || n > 64 || t == 0 || t >= n || alive.len() <= 2 {
+            return None;
+        }
+        if self.rr_seats.len() != n {
+            let mut seats: Vec<PlayerId> = (0..n).collect();
+            self.rng.shuffle(&mut seats);
+            let mut rounds: Vec<usize> = (0..n - 1).collect();
+            self.rng.shuffle(&mut rounds);
+            self.rr_seats = seats;
+            self.rr_rounds = rounds;
+        }
+        let met = |g: &Game, a: PlayerId, b: PlayerId| g.players[a].met & (1 << b) != 0;
+        let avoid: Vec<Vec<Option<PlayerId>>> = (0..n)
+            .map(|p| {
+                let mut v: Vec<Option<PlayerId>> =
+                    (0..n).filter(|&o| met(self, p, o)).map(Some).collect();
+                if self.players[p].recent_opponents.contains(&None) {
+                    v.push(None);
+                }
+                v
+            })
+            .collect();
+        if n % 2 == 0 {
+            // This turn's round of the schedule: its pairs of living players who have not met
+            // stand; the players whose scheduled opponent is dead (or already met) are paired
+            // among themselves (one of them with the ghost when their count is odd).
+            let r = self.rr_rounds[t - 1];
+            let m = n - 1;
+            let seats = &self.rr_seats;
+            let mut sched = vec![(seats[m], seats[r])];
+            for k in 1..n / 2 {
+                sched.push((seats[(r + k) % m], seats[(r + m - k) % m]));
+            }
+            let alive_p = |p: PlayerId| self.players[p].alive;
+            let mut pairs = vec![];
+            let mut left = vec![];
+            for (a, b) in sched {
+                match (alive_p(a), alive_p(b)) {
+                    (true, true) if !met(self, a, b) => pairs.push((a, Some(b))),
+                    (true, true) => left.extend([a, b]),
+                    (true, false) => left.push(a),
+                    (false, true) => left.push(b),
+                    (false, false) => {}
+                }
+            }
+            self.rng.shuffle(&mut left);
+            let mut rest = vec![];
+            if pair_search(&left, &avoid, &mut rest) {
+                pairs.extend(rest);
+                return Some(pairs);
+            }
+        }
+        let mut order = alive.to_vec();
+        self.rng.shuffle(&mut order);
+        let mut out = vec![];
+        pair_search(&order, &avoid, &mut out).then_some(out)
     }
 
     /// Eliminate players at 0 health. Several deaths in one round are ranked by remaining health

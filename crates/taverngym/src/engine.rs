@@ -139,6 +139,12 @@ pub struct Game {
     /// This turn's pairings, decided at turn start (None = ghost opponent).
     #[serde(default)]
     pub pairs: Vec<(PlayerId, Option<PlayerId>)>,
+    /// `RulesConfig::round_robin_pairing`: the seats in circle-method order and the order of the
+    /// rounds, drawn at the first pairing (empty = not drawn yet).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rr_seats: Vec<PlayerId>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rr_rounds: Vec<usize>,
     /// Players alive at the start of this turn's recruit phase: the damage cap is lifted from that
     /// point, not mid-round. 0 = unknown (old snapshots).
     #[serde(default)]
