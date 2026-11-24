@@ -474,3 +474,40 @@ fn random_and_discovered_spells_never_give_invoke_the_devourer() {
     }
     assert!(in_tavern, "the Tavern still offers it");
 }
+
+/// The Amalgam-named Timewarp minions are all-type minions in play: every type's buffs reach
+/// them (Tavern spells, "this game" bonuses, Tavern auras), while the Timewarp offer treats
+/// them as neutral (no `tw_types`).
+#[test]
+fn amalgam_named_timewarp_minions_are_every_type_in_play() {
+    const AMALGAM: &str = "PREVIEW_106"; // Timewarped Amalgam of the Deep, 5/6
+    let mut g = game(41);
+    set_board(&mut g, 0, &[AMALGAM, "PREVIEW_106_G"]);
+    // Every "friendly <type>" check counts it.
+    for r in Races::ALL.iter() {
+        let n = g.with_recruit(0, |c| c.friendly_where(0, |m| m.is(r)).len());
+        assert_eq!(n, 2, "{r:?}");
+    }
+    // A Beast buff: Goldrinn's Blessing (your Beasts have +1/+1 this game).
+    give(&mut g, 0, "PREVIEW_069");
+    play_last(&mut g, 0);
+    assert_eq!(stats(&g, 0), vec![(6, 7), (11, 13)]);
+    // A Murloc buff: Deepwater Clan (a minion +2/+2, then your Murlocs +2/+2).
+    give(&mut g, 0, "BG35_149");
+    cast_on(&mut g, 0, 0);
+    assert_eq!(stats(&g, 0), vec![(6 + 4, 7 + 4), (11 + 2, 13 + 2)]);
+    // Tavern auras of any type: Elementals and "Murlocs in the Tavern have +2/+3".
+    g.players[0].stats.tavern_elemental_atk = 1;
+    g.players[0].stats.tavern_elemental_hp = 1;
+    g.players[0].stats.tavern_race.push((Races::MURLOC.0, 2, 3));
+    let m = g.with_recruit(0, |c| {
+        let mut m = c.new_minion(0, cid(AMALGAM));
+        let base = (m.atk, m.hp);
+        c.apply_tavern_buffs(0, &mut m);
+        (m.atk - base.0, m.hp - base.1)
+    });
+    assert_eq!(m, (1 + 2, 1 + 3));
+    // The Timewarp offer treats it as neutral.
+    assert!(db().get(cid(AMALGAM)).tw_types.is_none());
+    assert_eq!(db().get(cid(AMALGAM)).races, Races::ALL);
+}
