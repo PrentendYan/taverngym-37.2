@@ -2602,6 +2602,11 @@ impl Game {
                         ctx.resolve_deaths();
                     });
                 }
+                // A power that changes the triple rule (Double Time: 2 copies) applies to the
+                // copies already owned at once: an existing pair merges now.
+                if self.phase == crate::engine::Phase::Recruit && self.players[p].alive {
+                    self.with_recruit(p, |ctx| ctx.check_triples(0));
+                }
             }
             Pending::Discover { source, options } => {
                 let item = options.into_iter().nth(i).unwrap();

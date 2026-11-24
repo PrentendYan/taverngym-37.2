@@ -104,7 +104,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 spell_target: TargetSpec::FriendlyRace(Races::UNDEAD),
                 // "Destroy a friendly Undead. Your Undead have +8 Attack this game (wherever
                 // they are)."
-                shown: Some(|c, sh| vec![c.spell_extra(sh.side).0.saturating_add(8)]),
+                shown: Some(|c, sh| vec![shown_spell_extra(c, sh).0.saturating_add(8)]),
                 ..E
             },
         ),

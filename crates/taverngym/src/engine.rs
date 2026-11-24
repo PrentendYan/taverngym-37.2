@@ -2816,15 +2816,48 @@ impl<'g> Ctx<'g> {
             .collect();
         // Quests uniformly (no pool Quest has a weight); Rewards by their offer weight.
         let qi = self.g.rng.sample_indices(quests.len(), n);
-        let rewards = rewards
+        let rewards: Vec<(CardId, u64)> = rewards
             .into_iter()
             .map(|r| (r, crate::content::reward_weight(r)))
             .collect();
-        let options: Vec<(CardId, CardId)> = qi
+        let rest = rewards.clone();
+        let mut options: Vec<(CardId, CardId)> = qi
             .into_iter()
             .zip(self.weighted_distinct(rewards, n))
             .map(|(a, r)| (quests[a], r))
             .collect();
+        // A state Quest (complete while the warband is in some state) never comes with a Reward
+        // that can be earned endlessly: the Quest would start over already complete and give the
+        // Reward again at every check (user 11-24, "禁止这种配对"). Swap with a pair whose Quest
+        // counts events, else draw another Reward.
+        let state_quest =
+            |q: CardId| crate::content::STATE_QUESTS.contains(&db().get(q).id.as_str());
+        for i in 0..options.len() {
+            let (q, r) = options[i];
+            if !(state_quest(q) && endless(&r)) {
+                continue;
+            }
+            if let Some(j) = (0..options.len())
+                .find(|&j| j != i && !state_quest(options[j].0) && !endless(&options[j].1))
+            {
+                options[i].1 = options[j].1;
+                options[j].1 = r;
+                continue;
+            }
+            let used: Vec<CardId> = options.iter().map(|x| x.1).collect();
+            let pool: Vec<(CardId, u64)> = rest
+                .iter()
+                .copied()
+                .filter(|(c, _)| !endless(c) && !used.contains(c))
+                .collect();
+            match self.weighted_distinct(pool, 1).first() {
+                Some(&x) => options[i].1 = x,
+                None => {
+                    options.remove(i);
+                    break;
+                }
+            }
+        }
         if options.is_empty() {
             return;
         }
@@ -4024,6 +4057,16 @@ impl<'g> Ctx<'g> {
     /// whose effect is resolving: every Tavern spell reads its stats bonus here (directly or via
     /// `spell_buff`), so the extra reaches all of them, e.g. Goldrinn's Blessing's Beast bonus.
     pub fn spell_extra(&self, side: Side) -> (i32, i32) {
+        // Only Tavern spells get it: a resolving Timewarp or generated spell (client TavernSpell
+        // kind, not in the shop pool: `content::is_tavern_spell`) reads no bonus (user 11-24).
+        // Blood Gems decide per instance (`is_tavern_spell_instance`, in `spell_buff`).
+        if let Some(s) = self.src
+            && db().get(s).kind == CardKind::TavernSpell
+            && s != crate::cardid!("BG20_GEM")
+            && !crate::content::is_tavern_spell(s)
+        {
+            return (0, 0);
+        }
         let (mut a, mut h) = self
             .player_ref(side)
             .map(|p| (p.stats.spell_atk, p.stats.spell_hp))

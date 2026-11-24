@@ -337,7 +337,8 @@ fn elementals_show_their_improvements() {
              Tavern. (3 left!)"
         )
     );
-    // Conflagration: improved by the Elemental played this turn, plus the Tavern-spell bonus.
+    // Conflagration: improved by the Elemental played this turn. A generated spell, not a Tavern
+    // spell (only shop spells are, user 11-24): no Tavern-spell bonus.
     let conflagration = "BG35_910";
     assert_eq!(
         card_text(&mut g, conflagration),
@@ -347,7 +348,7 @@ fn elementals_show_their_improvements() {
     g.players[0].stats.spell_hp = 2;
     assert_eq!(
         card_text(&mut g, conflagration),
-        txt("Give a minion +9/+10. (Improved by each Elemental you played this turn!)")
+        txt("Give a minion +8/+8. (Improved by each Elemental you played this turn!)")
     );
     // A sold Air Baller improves the next ones, wherever they are.
     g.apply(0, Action::Sell(2)).unwrap();
@@ -370,13 +371,9 @@ fn tavern_spells_show_the_spell_bonus() {
     assert_eq!(card_text(&mut g, "BG28_888"), None);
     set_board(&mut g, &["BG35_341_G"]); // Enchanted Sentinel: Tavern spells +2/+2
     g.players[0].stats.spell_atk = 1;
-    assert_eq!(
-        card_text(&mut g, "BG36_246"),
-        txt(
-            "Give your minions +6/+4. Repeat for your Dragons. Repeat for your minions with \
-             Divine Shield."
-        )
-    );
+    // Mighty Dragonbreath is a generated spell, not a Tavern spell (only shop spells are, user
+    // 11-24): it shows no bonus.
+    assert_eq!(card_text(&mut g, "BG36_246"), None);
     assert_eq!(
         card_text(&mut g, "BG28_888"),
         txt("Give a friendly minion of each type +7/+6.")

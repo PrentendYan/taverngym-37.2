@@ -1,0 +1,365 @@
+//! Player reports of 11-24 (feedback_1124/diagnosis.md) and the user's rulings on them:
+//! Double Time pairs, Dragonstorm and the Tavern-spell bonus, Golden Missions, type-tied 37.2
+//! spells, Quest pairing with endless Rewards, what a Tavern spell is, Timewarped Rylak's type
+//! and Tomb Turning without Wintergrasp Ghoul.
+
+mod common;
+use common::*;
+use taverngym::content::{is_tavern_spell, is_tavern_spell_instance, make_golden};
+
+const BANANA_APE: &str = "BG26_802";
+const DOUBLE_TIME: &str = "BG34_HERO_002p";
+const DRAGONSTORM: &str = "PREVIEW_068";
+const CANNONEER: &str = "PREVIEW_001";
+const ARTISAN: &str = "PREVIEW_037";
+const PRESSURE: &str = "BG27_Quest_801";
+const ENDLESS: [&str; 2] = ["BG24_Reward_311", "BG33_Reward_020"];
+const BLOODFIN: &str = "PREVIEW_003";
+const TW_RITUAL: &str = "BG34_Treasure_919";
+const BANANA: &str = "BG28_897";
+const RYLAK: &str = "PREVIEW_130";
+const TOMB_TURNING: &str = "BG34_888";
+const WINTERGRASP: &str = "BG34_694";
+
+fn hand_ids(g: &Game) -> Vec<String> {
+    g.players[0]
+        .hand
+        .iter()
+        .map(|h| match &h.item {
+            Item::Minion(m) => db().get(m.card).id.clone(),
+            Item::Spell { card, .. } => db().get(*card).id.clone(),
+            #[allow(unreachable_patterns)]
+            _ => String::new(),
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------- #1 Double Time
+
+#[test]
+fn double_time_from_a_hero_power_choice_triples_an_existing_pair_on_a_full_board() {
+    let mut g = game(11);
+    g.cfg.triple_copies = 3;
+    set_board(
+        &mut g,
+        0,
+        &[
+            "BG19_010",
+            BANANA_APE,
+            "BG35_814",
+            "BGS_018",
+            "BG35_604",
+            BANANA_APE,
+            "TB_BaconShop_HP_105t",
+        ],
+    );
+    assert_eq!(g.players[0].board.len(), 7);
+    g.players[0].pending.push(Pending::HeroPowerChoice {
+        options: vec![cid(DOUBLE_TIME), cid("TB_BaconShop_HP_035")],
+        slot: 0,
+    });
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert!(g.players[0].has_power(DOUBLE_TIME));
+    let apes = g.players[0]
+        .board
+        .iter()
+        .filter(|m| db().normal_of(m.card) == cid(BANANA_APE))
+        .count();
+    assert_eq!(apes, 0, "the pair left the board at once");
+    assert!(
+        g.players[0].hand.iter().any(|h| h
+            .item
+            .as_minion()
+            .is_some_and(|m| m.golden && m.card == db().golden_of(cid(BANANA_APE)))),
+        "a Golden Banana Ape in hand: {:?}",
+        hand_ids(&g)
+    );
+}
+
+#[test]
+fn a_hero_power_choice_without_a_triple_rule_merges_nothing() {
+    let mut g = game(12);
+    g.cfg.triple_copies = 3;
+    set_board(&mut g, 0, &[BANANA_APE, BANANA_APE]);
+    g.players[0].pending.push(Pending::HeroPowerChoice {
+        options: vec![cid("TB_BaconShop_HP_035")],
+        slot: 0,
+    });
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert_eq!(g.players[0].board.len(), 2);
+}
+
+// ---------------------------------------------------------------- #2 Dragonstorm
+
+#[test]
+fn dragonstorm_adds_the_tavern_spell_bonus_at_the_end_of_turn() {
+    let mut g = game(21);
+    set_board(&mut g, 0, &["BG35_814"]);
+    let (a0, h0) = (g.players[0].board[0].atk, g.players[0].board[0].max_hp);
+    g.players[0].stats.spell_atk = 3;
+    g.players[0].stats.spell_hp = 4;
+    give(&mut g, 0, DRAGONSTORM);
+    play_last(&mut g, 0);
+    // The bonus is the one at the cast: a later bonus does not change it.
+    g.players[0].stats.spell_atk = 100;
+    end_turn_all(&mut g);
+    let m = &g.players[0].board[0];
+    assert_eq!((m.atk, m.max_hp), (a0 + 2 + 3, h0 + 2 + 4));
+}
+
+#[test]
+fn dragonstorm_without_a_bonus_gives_plain_two_two() {
+    let mut g = game(22);
+    set_board(&mut g, 0, &["BG35_814"]);
+    let (a0, h0) = (g.players[0].board[0].atk, g.players[0].board[0].max_hp);
+    give(&mut g, 0, DRAGONSTORM);
+    play_last(&mut g, 0);
+    end_turn_all(&mut g);
+    let m = &g.players[0].board[0];
+    assert_eq!((m.atk, m.max_hp), (a0 + 2, h0 + 2));
+}
+
+#[test]
+fn dragonstorm_bonus_packing_round_trips() {
+    use taverngym::content::preview::{dragonstorm_pack, dragonstorm_unpack};
+    for (a, h) in [(0, 0), (3, 4), (4022, 2012), (65535, 1)] {
+        assert_eq!(dragonstorm_unpack(dragonstorm_pack(a, h)), (a, h));
+    }
+    assert_eq!(dragonstorm_unpack(0), (0, 0));
+    assert_eq!(dragonstorm_unpack(dragonstorm_pack(-5, 70000)), (0, 65535));
+}
+
+// ---------------------------------------------------------------- #4 Golden Missions
+
+#[test]
+fn making_a_completed_mission_minion_golden_starts_its_mission_over() {
+    let mut g = game(41);
+    let mut m = minion(&mut g, 0, CANNONEER);
+    m.counter = 1; // completed (max Gold +1 already given)
+    make_golden(&mut m);
+    assert!(m.golden);
+    assert_eq!(m.counter, 0);
+    m.atk = 8;
+    g.players[0].board = vec![m];
+    end_turn_all(&mut g);
+    assert_eq!(
+        g.players[0].max_gold_bonus, 2,
+        "the Golden's Mission: max Gold +2"
+    );
+}
+
+#[test]
+fn making_a_mission_minion_golden_keeps_progress_under_way() {
+    let mut g = game(42);
+    let mut m = minion(&mut g, 0, ARTISAN);
+    m.counter = 3; // 3 of 5 cards bought
+    make_golden(&mut m);
+    assert_eq!(m.counter, 3);
+}
+
+// ---------------------------------------------------------------- #5 type-tied 37.2 spells
+
+#[test]
+fn type_tied_37_2_spells_are_only_in_lobbies_with_their_type() {
+    let tied = [
+        ("PREVIEW_067", Races::ELEMENTAL),
+        ("PREVIEW_068", Races::DRAGON),
+        ("PREVIEW_069", Races::BEAST),
+        ("PREVIEW_070", Races::ELEMENTAL),
+        ("PREVIEW_071", Races::ELEMENTAL),
+        ("PREVIEW_072", Races::ELEMENTAL),
+        ("PREVIEW_073", Races::ELEMENTAL),
+        ("PREVIEW_075", Races::UNDEAD),
+    ];
+    let (mut with, mut without) = (0, 0);
+    for seed in 0..40 {
+        let g = Game::new(seed, RulesConfig::default());
+        for (id, r) in tied {
+            let has = g.spell_universe.contains(&cid(id));
+            assert_eq!(has, g.lobby_races.intersects(r), "seed {seed} {id}");
+            if has {
+                with += 1;
+            } else {
+                without += 1;
+            }
+        }
+        // Not tied to a type: always there.
+        assert!(g.spell_universe.contains(&cid("PREVIEW_074")));
+    }
+    assert!(with > 0 && without > 0);
+}
+
+// ---------------------------------------------------------------- #6 Quest pairing
+
+#[test]
+fn a_state_quest_is_never_offered_with_an_endless_reward() {
+    let mut g = game(61);
+    let (mut pressure, mut endless, mut pressure_ok) = (0, 0, 0);
+    for _ in 0..600 {
+        g.players[0].pending.clear();
+        g.with_recruit(0, |c| c.offer_quests(0, 3));
+        let Some(Pending::Quest { options, .. }) = g.players[0].pending.last().cloned() else {
+            panic!("a Quest choice")
+        };
+        for (q, r) in options {
+            let (q, r) = (db().get(q).id.as_str(), db().get(r).id.as_str());
+            let is_endless = ENDLESS.contains(&r);
+            endless += usize::from(is_endless);
+            if q == PRESSURE {
+                pressure += 1;
+                assert!(!is_endless, "Pressure the Authorities offered with {r}");
+                pressure_ok += 1;
+            }
+        }
+    }
+    assert!(pressure > 0 && endless > 0 && pressure_ok == pressure);
+}
+
+// ---------------------------------------------------------------- #7 Tavern spells
+
+#[test]
+fn only_shop_spells_are_tavern_spells() {
+    assert!(is_tavern_spell(cid(BANANA)));
+    assert!(is_tavern_spell(cid("BG28_810"))); // Tavern Coin
+    assert!(is_tavern_spell(cid(DRAGONSTORM)));
+    assert!(!is_tavern_spell(cid(TW_RITUAL))); // Timewarp
+    assert!(!is_tavern_spell(cid("PREVIEW_102"))); // Timewarp Power of Clocksworth
+    assert!(!is_tavern_spell(cid("BG31_880"))); // Alliance Flag (generated)
+    assert!(!is_tavern_spell(cid("BG28_604"))); // Butchering (generated)
+    assert!(!is_tavern_spell(cid("BG26_813t"))); // The Goldenizer
+    assert!(!is_tavern_spell(cid("BGS_Treasures_025"))); // a Darkmoon Prize
+    // Bloodbinder's special Blood Gems still count.
+    assert!(is_tavern_spell_instance(cid("BG20_GEM"), 4));
+    assert!(!is_tavern_spell_instance(cid("BG20_GEM"), 0));
+}
+
+#[test]
+fn golden_bloodfin_scholar_does_not_cast_a_timewarp_spell() {
+    let mut g = game(71);
+    set_board(&mut g, 0, &[BLOODFIN]);
+    g.players[0].board[0].card = db().golden_of(cid(BLOODFIN));
+    g.players[0].board[0].golden = true;
+    give(&mut g, 0, TW_RITUAL);
+    let before = g.players[0].stats.spells_cast;
+    end_turn_all(&mut g);
+    assert_eq!(
+        g.players[0].stats.spells_cast, before,
+        "no Timewarped Ritual copy cast"
+    );
+    assert_eq!(
+        hand_ids(&g),
+        vec![TW_RITUAL.to_string()],
+        "no Tier 7 Discovers"
+    );
+}
+
+#[test]
+fn golden_bloodfin_scholar_still_casts_a_shop_spell() {
+    let mut g = game(72);
+    set_board(&mut g, 0, &[BLOODFIN]);
+    g.players[0].board[0].card = db().golden_of(cid(BLOODFIN));
+    g.players[0].board[0].golden = true;
+    give(&mut g, 0, BANANA);
+    let before = g.players[0].stats.spells_cast;
+    end_turn_all(&mut g);
+    assert_eq!(g.players[0].stats.spells_cast, before + 2);
+}
+
+// ---------------------------------------------------------------- Timewarped Rylak
+
+#[test]
+fn timewarped_rylak_is_a_beast() {
+    for id in [RYLAK, "PREVIEW_130_G"] {
+        let d = db().get(cid(id));
+        assert_eq!(d.races, Races::BEAST, "{id}");
+        assert_eq!(d.tw_types, Races::BEAST, "{id}");
+    }
+}
+
+// ---------------------------------------------------------------- Tomb Turning
+
+#[test]
+fn tomb_turning_never_discovers_wintergrasp_ghoul() {
+    let seed = (0..200)
+        .find(|&s| game(s).universe.contains(&cid(WINTERGRASP)))
+        .expect("a lobby with Wintergrasp Ghoul");
+    let mut g = game(seed);
+    g.players[0].tier = 6;
+    let mut undead = 0;
+    for _ in 0..200 {
+        g.players[0].pending.clear();
+        g.players[0].hand.clear();
+        give(&mut g, 0, TOMB_TURNING);
+        play_last(&mut g, 0);
+        let Some(Pending::Discover { options, .. }) = g.players[0].pending.last().cloned() else {
+            panic!("a Discover")
+        };
+        for o in options {
+            let m = o.as_minion().expect("a minion");
+            assert_ne!(db().normal_of(m.card), cid(WINTERGRASP));
+            assert!(db().get(m.card).races.intersects(Races::UNDEAD));
+            undead += 1;
+        }
+    }
+    assert!(undead > 0);
+}
+
+// ---------------------------------------------------------------- Unlocks on Turn N
+
+/// Player 0 loses a minion (plain form `BG36_345`) in each of the next `n` rounds.
+fn rounds_with_a_death(g: &mut Game, n: usize) {
+    for _ in 0..n {
+        set_board(g, 0, &["BG36_345_G"]);
+        let mut big = minion(g, 0, "BG36_098");
+        big.set_stats(50, 50);
+        for p in 1..8 {
+            g.players[p].board = vec![big.clone()];
+        }
+        end_turn_all(g);
+    }
+    g.players[0].pending.clear();
+}
+
+#[test]
+fn reclaimed_souls_bought_in_a_minor_timewarp_on_turn_six_is_usable_at_once() {
+    let mut g = game(3731);
+    rounds_with_a_death(&mut g, 5);
+    assert_eq!(g.turn, 6);
+    let item = Item::Spell {
+        card: cid("BG34_HeroPowerSpell_017"),
+        data: 0,
+    };
+    g.players[0].pending.push(Pending::Timewarp {
+        options: vec![(item, 1)],
+        chronum: 1,
+        major: false,
+    });
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert_eq!(g.players[0].powers[1].card, cid("BG23_HERO_306p"));
+    assert!(
+        g.can_hero_power(0, 1),
+        "Turn 3 has passed and a minion died last combat"
+    );
+    g.players[0].hand.clear();
+    g.apply(0, Action::HeroPower(1)).unwrap();
+    assert!(matches!(
+        g.players[0].pending.last(),
+        Some(Pending::Discover { .. })
+    ));
+}
+
+#[test]
+fn unlock_turns_count_the_game_turn() {
+    use taverngym::content::hero_power_unlock_turn;
+    for (id, n) in [
+        ("BG22_HERO_002p", 7),
+        ("BG22_HERO_003p", 7),
+        ("BG23_HERO_306p", 3),
+        ("BG31_HERO_006p", 3),
+        ("BG35_Anomaly_002t", 5),
+        ("TB_BaconShop_HP_022", 3),
+        ("TB_BaconShop_HP_039t", 3),
+    ] {
+        assert_eq!(hero_power_unlock_turn(cid(id)), n, "{id}");
+    }
+}

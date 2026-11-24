@@ -5,13 +5,18 @@ use super::*;
 const ANY: TargetSpec = TargetSpec::FriendlyOrTavern;
 
 /// The size of Blood Gem Barrage's gem: +2/+2, the owner's Blood Gem bonus ("your Blood
-/// Gems give an extra") and the Tavern-spell bonus.
+/// Gems give an extra") and the Tavern-spell bonus if it is a Tavern spell (a generated spell
+/// is not: only shop spells are, user 11-24).
 fn barrage_gem(c: &Ctx, side: Side) -> (i32, i32) {
     let st = c
         .player_ref(side)
         .map(|p| (p.stats.gem_atk, p.stats.gem_hp));
     let (ga, gh) = st.unwrap_or((0, 0));
-    let (ea, eh) = c.spell_extra(side);
+    let (ea, eh) = if is_tavern_spell(db().id("BG34_689")) {
+        c.spell_extra(side)
+    } else {
+        (0, 0)
+    };
     (
         ga.saturating_add(ea).saturating_add(2),
         gh.saturating_add(eh).saturating_add(2),
@@ -406,7 +411,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
 /// `Script::shown` of a Tavern spell whose text has several "+atk/+hp" pairs that all go
 /// through `Ctx::spell_buff` / `Ctx::spell_extra`: each pair with the Tavern-spell extra.
 pub fn shown_spell_pairs(c: &Ctx, sh: &crate::script::Shown, pairs: &[(i32, i32)]) -> Vec<i32> {
-    let (a, h) = c.spell_extra(sh.side);
+    let (a, h) = super::shown_spell_extra(c, sh);
     pairs
         .iter()
         .flat_map(|p| [p.0.saturating_add(a), p.1.saturating_add(h)])
@@ -556,5 +561,12 @@ pub fn make_golden(m: &mut Minion) {
     if let Some((f, part)) = part {
         m.counter = 0;
         f(m, std::slice::from_ref(&part));
+    }
+    // A completed Mission starts over on the Golden minion, as in a triple (`Ctx::merge_golden`):
+    // the Golden's Mission is a new one; progress under way is kept.
+    if let Some(goal) = super::preview::mission_goal(g)
+        && m.counter >= goal
+    {
+        m.counter = 0;
     }
 }

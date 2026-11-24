@@ -246,6 +246,12 @@ const COUNTING_REWARDS: [&str; 5] = [
 /// again (card text).
 pub const ENDLESS_REWARDS: [&str; 2] = ["BG24_Reward_311", "BG33_Reward_020"];
 
+/// State Quests: completed by checking the current state (Pressure the Authorities: the
+/// warband's total Attack), not by counting events. Never offered with an `ENDLESS_REWARDS`
+/// Reward (`Ctx::offer_quests`, user 11-24). Every other pool Quest counts events (summons,
+/// stat gains, deaths, Gold spent, buys, cards added, attacks, kills, spells cast).
+pub const STATE_QUESTS: [&str; 1] = ["BG27_Quest_801"];
+
 /// Quests / Rewards that Quest offers may pick: the current pool. Victim's Specter is not
 /// offered in Aberration lobbies (36.6.3 notes; no client tag, so the rule is written here).
 pub fn quest_offerable(lobby: Races, id: &str) -> bool {

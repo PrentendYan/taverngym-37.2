@@ -1562,6 +1562,12 @@
    "tier": 5,
    "cost": 3,
    "keywords": [],
+   "assoc": [
+    "ELEMENTAL"
+   ],
+   "lobby_req": [
+    "ELEMENTAL"
+   ],
    "text": "Get all 4 Elemental Invocations.",
    "text_zh": "获取全部4张元素祈咒。",
    "pools": [
@@ -1578,6 +1584,12 @@
    "tier": 6,
    "cost": 3,
    "keywords": [],
+   "assoc": [
+    "DRAGON"
+   ],
+   "lobby_req": [
+    "DRAGON"
+   ],
    "text": "Give your Dragons \"At the end of your turn, gain +2/+2.\"",
    "text_zh": "使你的龙获得“在你的回合结束时，获得+2/+2。”",
    "pools": [
@@ -1594,6 +1606,12 @@
    "tier": 4,
    "cost": 1,
    "keywords": [],
+   "assoc": [
+    "BEAST"
+   ],
+   "lobby_req": [
+    "BEAST"
+   ],
    "text": "Your Beasts have +1/+1 this game (wherever they are).",
    "text_zh": "在本局对战中，你的野兽拥有+1/+1（无论它们在哪）。",
    "pools": [
@@ -1610,6 +1628,12 @@
    "tier": 4,
    "cost": 1,
    "keywords": [],
+   "assoc": [
+    "ELEMENTAL"
+   ],
+   "lobby_req": [
+    "ELEMENTAL"
+   ],
    "text": "Give a minion +5/+5. If it's an Elemental, also give it Windfury until next turn.",
    "text_zh": "使一个随从获得+5/+5。如果该随从是元素，还会使其获得直到下回合的风怒。",
    "pools": [
@@ -1626,6 +1650,12 @@
    "tier": 2,
    "cost": 1,
    "keywords": [],
+   "assoc": [
+    "ELEMENTAL"
+   ],
+   "lobby_req": [
+    "ELEMENTAL"
+   ],
    "text": "Give a minion +3/+3. If it's an Elemental, also give it Taunt until next turn.",
    "text_zh": "使一个随从获得+3/+3。如果该随从是元素，还会使其获得直到下回合的嘲讽。",
    "pools": [
@@ -1642,6 +1672,12 @@
    "tier": 3,
    "cost": 1,
    "keywords": [],
+   "assoc": [
+    "ELEMENTAL"
+   ],
+   "lobby_req": [
+    "ELEMENTAL"
+   ],
    "text": "Give a minion +4/+4. If it's an Elemental, also give it Reborn until next turn.",
    "text_zh": "使一个随从获得+4/+4。如果该随从是元素，还会使其获得直到下回合的复生。",
    "pools": [
@@ -1658,6 +1694,12 @@
    "tier": 5,
    "cost": 1,
    "keywords": [],
+   "assoc": [
+    "ELEMENTAL"
+   ],
+   "lobby_req": [
+    "ELEMENTAL"
+   ],
    "text": "Give a minion +6/+6. If it's an Elemental, also give it Divine Shield until next turn.",
    "text_zh": "使一个随从获得+6/+6。如果该随从是元素，还会使其获得直到下回合的圣盾。",
    "pools": [
@@ -1690,6 +1732,12 @@
    "tier": 3,
    "cost": 1,
    "keywords": [],
+   "assoc": [
+    "UNDEAD"
+   ],
+   "lobby_req": [
+    "UNDEAD"
+   ],
    "text": "Give an Undead \"Deathrattle: Summon two 1/1 Skeletons.\"",
    "text_zh": "使一个亡灵获得“亡语：召唤两个1/1的骷髅。”",
    "pools": [
@@ -2469,16 +2517,16 @@
     "timewarp"
    ],
    "tw_types": [
-    "DRAGON"
+    "BEAST"
    ],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official); Beast, not Dragon (user 11-24)",
    "kind": "minion",
    "atk": 6,
    "hp": 4,
    "races": [
-    "DRAGON"
+    "BEAST"
    ],
    "keywords": [
     "TAUNT",

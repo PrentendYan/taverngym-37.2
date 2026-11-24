@@ -263,11 +263,15 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             },
         ),
         // Tomb Turning: Discover an Undead; it dies if you play it this turn (`after_discover`).
+        // Never Wintergrasp Ghoul, normal or Golden, the card that gives Tomb Turning (user 11-24).
         (
             "BG34_888",
             plain(|c, me, _| {
+                let ghoul = db().id("BG34_694");
                 discover_where(c, me, |d, t| {
-                    d.races.intersects(Races::UNDEAD) && d.tier <= t
+                    d.races.intersects(Races::UNDEAD)
+                        && d.tier <= t
+                        && db().normal_of(d.cid) != ghoul
                 })
             }),
         ),

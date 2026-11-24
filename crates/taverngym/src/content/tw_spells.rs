@@ -298,7 +298,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 // "Give minions in the Tavern +2/+2 this game. The Tavern always has 7 cards
                 // this game."
                 shown: Some(|c, sh| {
-                    let (ea, eh) = c.spell_extra(sh.side);
+                    let (ea, eh) = shown_spell_extra(c, sh);
                     vec![
                         ea.saturating_add(2),
                         eh.saturating_add(2),

@@ -3941,7 +3941,7 @@ fn keyword_magnetic_and_deity_trinkets() {
     assert_eq!((d.atk, d.hp), (6, 6));
     // Corrupted Baton: Tavern spells grow the Deity.
     buy_trinket(&mut g, 0, "BG36_MagicItem_404");
-    give(&mut g, 0, "BG28_603"); // Boon of Beetles (a Tavern spell without target)
+    give(&mut g, 0, "BG28_827"); // Leaf Through the Pages (a shop Tavern spell without target)
     g.players[0].gold = 10;
     play_last(&mut g, 0);
     assert_eq!(g.players[0].deity.as_ref().unwrap().atk, 10);
@@ -5174,8 +5174,10 @@ fn cast_without_this_is_your_cast() {
         give(&mut g, 0, "BG36_341");
         g.apply(0, Action::Play { hand: 0, pos: 1 }).unwrap();
         g.apply(0, Action::Choose(opt)).unwrap();
+        // Blood Gem Barrage is a generated spell, not a Tavern spell (only shop spells are, user
+        // 11-24): it counts as a spell cast only.
         let st = &g.players[0].stats;
-        assert_eq!((st.spells_cast, st.tavern_spells_cast), (casts, casts));
+        assert_eq!((st.spells_cast, st.tavern_spells_cast), (casts, 0));
         // The Felboar ate one Tavern minion after the third Barrage only.
         let ate = shop - g.players[0].shop.len();
         assert_eq!(ate, if casts == 3 { 1 } else { 0 }, "option {opt}");
@@ -10623,7 +10625,8 @@ fn every_numbered_tavern_spell_takes_the_tavern_spell_bonus() {
     set_board(&mut g, 0, &["BG25_008", "BG25_008"]); // two Eternal Knights
     give(&mut g, 0, "BG28_604");
     cast_on(&mut g, 0, 1);
-    assert_eq!(g.players[0].stats.undead_atk, 8 + 2);
+    // Butchering is a generated spell, not a Tavern spell (only shop spells are, user 11-24).
+    assert_eq!(g.players[0].stats.undead_atk, 8);
     // Energizing Chamber: "give your Deity +7/+7".
     let mut g = with_bonus(9624);
     g.players[0].deity = Some(taverngym::state::DeityState {
@@ -10635,8 +10638,9 @@ fn every_numbered_tavern_spell_takes_the_tavern_spell_bonus() {
     });
     give(&mut g, 0, "BG36_371");
     play_last(&mut g, 0);
+    // A generated spell, not a Tavern spell (user 11-24): no bonus.
     let d = g.players[0].deity.as_ref().unwrap();
-    assert_eq!((d.atk, d.hp), (5 + 7 + 2, 5 + 7 + 1));
+    assert_eq!((d.atk, d.hp), (5 + 7, 5 + 7));
 }
 
 #[test]
@@ -10861,8 +10865,8 @@ fn jaraxxus_and_other_card_rules() {
     g.apply(0, Action::Refresh).unwrap();
     assert_eq!(g.players[0].powers[0].counter, 1);
 
-    // Butchering with a Tavern-spell bonus of +2/+1: Undead get 8 + 2 Attack and 1 Health
-    // this game, wherever they are.
+    // Butchering with a Tavern-spell bonus of +2/+1: a generated spell, not a Tavern spell (only
+    // shop spells are, user 11-24), so Undead get its 8 Attack only, this game, wherever they are.
     let mut g = game(9906);
     g.cfg.triple_copies = 99;
     g.players[0].hand.clear();
@@ -10873,13 +10877,13 @@ fn jaraxxus_and_other_card_rules() {
     give(&mut g, 0, "BG28_604");
     cast_on(&mut g, 0, 1);
     let st = &g.players[0].stats;
-    assert_eq!((st.undead_atk, st.undead_hp), (10, 1));
-    assert_eq!(stats(&g, 0)[0], (before.0 + 10, before.1 + 1));
+    assert_eq!((st.undead_atk, st.undead_hp), (8, 0));
+    assert_eq!(stats(&g, 0)[0], (before.0 + 8, before.1));
     give(&mut g, 0, "BG25_011");
     let m = g.players[0].hand[0].item.as_minion().unwrap();
     assert_eq!(
         (m.atk - before.0, m.hp - before.1),
-        (10, 1),
+        (8, 0),
         "in the hand too"
     );
 
@@ -12536,9 +12540,9 @@ fn murloc_holmes_decoy_is_a_likely_minion_the_opponent_did_not_have() {
 }
 
 #[test]
-fn nraqi_frostcaller_raises_the_spell_bonus_before_the_discard() {
-    // A Sludge Corrosion discarded by N'raqi Frostcaller casts
-    // twice with the bonus that discard gives (+1/+1, golden +2/+2).
+fn nraqi_frostcaller_discard_casts_sludge_corrosion_twice_without_the_bonus() {
+    // A Sludge Corrosion discarded by N'raqi Frostcaller casts twice. The Tavern-spell bonus that
+    // discard gives does not reach it: a generated spell is not a Tavern spell (user 11-24).
     for (frost, bonus) in [("BG36_300", 1), ("BG36_300_G", 2)] {
         let mut g = game(9940);
         g.cfg.triple_copies = 99;
@@ -12549,7 +12553,7 @@ fn nraqi_frostcaller_raises_the_spell_bonus_before_the_discard() {
         g.apply(0, Action::Activate(0)).unwrap();
         g.apply(0, Action::Choose(0)).unwrap();
         let m = &g.players[0].board[1];
-        let per_cast = 1 + bonus;
+        let per_cast = 1;
         assert_eq!(
             (m.atk - a0, m.hp - h0),
             (2 * per_cast, 2 * per_cast),

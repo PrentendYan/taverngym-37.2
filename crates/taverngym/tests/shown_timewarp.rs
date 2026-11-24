@@ -274,34 +274,25 @@ fn stone_drake_shows_the_stats_sold_this_turn() {
 }
 
 #[test]
-fn timewarp_spells_show_the_tavern_spell_bonus() {
+fn timewarp_spells_take_no_tavern_spell_bonus() {
+    // Only shop spells are Tavern spells (user 11-24): a Timewarp spell neither shows nor gets
+    // the Tavern-spell bonus.
     let mut g = game(20);
-    assert_eq!(spell_text(&mut g, RAT), None);
-    assert_eq!(spell_text(&mut g, NEW_RECRUIT), None);
     g.players[0].stats.spell_atk = 2;
     g.players[0].stats.spell_hp = 1;
     // Timewarped Lubber on the board: your Tavern spells give an extra +2/+2 (37.2).
     set_board(&mut g, 0, &[SKELETON, LUBBER]);
-    assert_eq!(
-        spell_text(&mut g, RAT).as_deref(),
-        Some("Give a minion +6/+5, then double its stats.")
-    );
-    assert_eq!(
-        spell_text(&mut g, NEW_RECRUIT).as_deref(),
-        Some(
-            "Give minions in the Tavern +6/+5 this game. The Tavern always has 7 cards this \
-             game."
-        )
-    );
-    // The Rat really gives that much: (1+6, 1+5), doubled.
+    assert_eq!(spell_text(&mut g, RAT), None);
+    assert_eq!(spell_text(&mut g, NEW_RECRUIT), None);
+    // The Rat gives its printed +2/+2: (1+2, 1+2), doubled.
     give(&mut g, 0, RAT);
     cast_on(&mut g, 0, 0);
-    assert_eq!(stats(&g, 0)[0], (14, 12));
-    // So does the New Recruit ("this game" Tavern bonus).
+    assert_eq!(stats(&g, 0)[0], (6, 6));
+    // The New Recruit too ("this game" Tavern bonus).
     give(&mut g, 0, NEW_RECRUIT);
     play_last(&mut g, 0);
     let st = &g.players[0].stats;
-    assert_eq!((st.tavern_atk, st.tavern_hp), (6, 5));
+    assert_eq!((st.tavern_atk, st.tavern_hp), (2, 2));
 }
 
 #[test]

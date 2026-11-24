@@ -185,10 +185,11 @@ fn rat_in_a_cage_and_bananas() {
     );
     cast_on(&mut g, 0, 0);
     assert_eq!(stats(&g, 0)[0], (a + 5, h + 5));
-    // The doubling itself gets no extra: (+2 +3), then doubled.
+    // Rat in a Cage is a Timewarp spell, not a Tavern spell (only shop spells are, user 11-24):
+    // no extra, +2 then doubled.
     g.players[0].hand.clear();
     cast_at(&mut g, "BG34_Treasure_905", 0);
-    assert_eq!(stats(&g, 0)[0], ((a + 10) * 2, (h + 10) * 2));
+    assert_eq!(stats(&g, 0)[0], ((a + 7) * 2, (h + 7) * 2));
 }
 
 /// (attack, health) each Tavern minion has above its card.

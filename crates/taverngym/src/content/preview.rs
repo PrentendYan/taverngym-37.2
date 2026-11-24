@@ -117,6 +117,20 @@ pub fn cast_preferring(c: &mut Ctx, side: Side, s: CardId, data: i32, prefer: En
     c.you_cast(side, s, data, t, opt);
 }
 
+/// Dragonstorm's Tavern-spell bonus (Attack, Health) at its cast, stored in the attachment data:
+/// Attack in the high 16 bits, Health in the low 16 (each clamped to 0..=65535). An attachment
+/// from an older state has data 0: no bonus.
+pub fn dragonstorm_pack(atk: i32, hp: i32) -> i32 {
+    let a = atk.clamp(0, 0xFFFF) as u32;
+    let h = hp.clamp(0, 0xFFFF) as u32;
+    (a << 16 | h) as i32
+}
+
+pub fn dragonstorm_unpack(data: i32) -> (i32, i32) {
+    let d = data as u32;
+    ((d >> 16) as i32, (d & 0xFFFF) as i32)
+}
+
 fn invocation(c: &mut Ctx, me: Me, t: EntityId, n: i32, kw: Kw) {
     spell_buff(c, me, t, n, n);
     if c.find_any(t).is_some_and(|m| m.is(Races::ELEMENTAL)) {
@@ -1306,18 +1320,27 @@ fn new_spells() -> Vec<(&'static str, Script)> {
             },
         ),
         // Dragonstorm: give your Dragons "At the end of your turn, gain +2/+2" (the spell is
-        // attached as that enchantment).
+        // attached as that enchantment). A stat spell: the Tavern-spell bonus at the cast adds to
+        // the +2/+2 (user 11-24), kept in the attachment's data (`dragonstorm_pack`).
         (
             DRAGONSTORM,
             Script {
                 spell: Some(|c, me, _| {
+                    let (ea, eh) = c.spell_extra(me.side);
+                    let data = dragonstorm_pack(ea, eh);
                     for t in friendly_of(c, me.side, Races::DRAGON) {
                         if let Some(m) = c.minion_mut(t) {
-                            m.attach(me.card, 0);
+                            m.attach(me.card, data);
                         }
                     }
                 }),
-                end_of_turn: Some(|c, me| c.buff(me.eid, 2, 2)),
+                end_of_turn: Some(|c, me| {
+                    let (ea, eh) = dragonstorm_unpack(me.data);
+                    c.buff(me.eid, 2i32.saturating_add(ea), 2i32.saturating_add(eh));
+                }),
+                // "Give your Dragons "At the end of your turn, gain +2/+2."": in the hand or the
+                // Tavern the bonus it would add now.
+                shown: Some(|c, sh| shown_spell_stats(c, sh, 2, 2)),
                 ..E
             },
         ),

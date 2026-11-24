@@ -59,8 +59,8 @@ mod trinkets_p8;
 mod yogg;
 pub use heroes_eco::hero_power_removed;
 pub use quests::{
-    ENDLESS_REWARDS, buddy_pool, check_total_attack, discover_buddy, draw_quest_types,
-    on_stats_gained, quest_goal, quest_offerable, reward_weight,
+    ENDLESS_REWARDS, STATE_QUESTS, buddy_pool, check_total_attack, discover_buddy,
+    draw_quest_types, on_stats_gained, quest_goal, quest_offerable, reward_weight,
 };
 pub use trinkets_p1::trinket_on_create;
 pub use trinkets_p2::aurum_gold_check;
@@ -113,13 +113,14 @@ pub const ETERNAL_KNIGHT: &str = "BG25_008";
 pub const GOLEM: &str = "BG30_MagicItem_442t";
 pub const BLOOD_GEM: &str = "BG20_GEM";
 
-/// Client TavernSpell also includes generated special spells and StarCraft Upgrades.
-/// Real Tavern spells have a Tavern Tier; a tier-zero Goldenizer/exit token does not.
+/// A Tavern spell is a spell that can be bought in the Tavern: one in the shop spell pool (user
+/// rule 11-24: "只有商店里能买到的才是酒馆法术，像暗月奖品衍生出来的就不是"). The client's
+/// TavernSpell kind also covers generated spells (Alliance Flag, Butchering...), Timewarp spells
+/// and StarCraft Upgrades: none of them counts. A shop card counts wherever it comes from (a
+/// Banana from a Darkmoon Prize is a Tavern spell).
 pub fn is_tavern_spell(card: CardId) -> bool {
     let def = db().get(card);
-    def.kind == crate::cards::CardKind::TavernSpell
-        && def.tier > 0
-        && !def.id.starts_with("BG31_HERO_801pt")
+    def.kind == crate::cards::CardKind::TavernSpell && def.pools.spell
 }
 
 /// Bloodbinder's special Blood Gems explicitly also count as Tavern spells.
@@ -532,8 +533,18 @@ pub fn hand_card_added(c: &mut Ctx, side: Side, hid: EntityId) {
 /// `Script::shown` of a Tavern spell that gives "+atk/+hp" through `Ctx::spell_buff`: the
 /// two numbers with the "your Tavern spells give an extra" bonus.
 pub fn shown_spell_stats(c: &Ctx, sh: &crate::script::Shown, atk: i32, hp: i32) -> Vec<i32> {
-    let (a, h) = c.spell_extra(sh.side);
+    let (a, h) = shown_spell_extra(c, sh);
     vec![atk + a, hp + h]
+}
+
+/// The Tavern-spell bonus a shown spell's numbers take: none for a spell that is not a Tavern
+/// spell (Timewarp, generated: `is_tavern_spell`), as `Ctx::spell_extra` when it resolves.
+pub fn shown_spell_extra(c: &Ctx, sh: &crate::script::Shown) -> (i32, i32) {
+    if is_tavern_spell_instance(db().normal_of(sh.card), sh.data) {
+        c.spell_extra(sh.side)
+    } else {
+        (0, 0)
+    }
 }
 
 /// Which announcement of a cast (`bit` = SPELL_CAST) or of a minion play (PLAYED / CARD_PLAYED) a

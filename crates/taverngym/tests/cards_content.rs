@@ -640,7 +640,7 @@ fn the_last_timewarp_purchase_still_pauses_board_card_added_listeners() {
 }
 
 #[test]
-fn numbered_spell_bonuses_reach_setters_deities_and_future_undead() {
+fn numbered_spell_bonuses_reach_setters_but_not_generated_spells() {
     for (a, h) in [(3i32, 4i32), (i32::MAX, i32::MAX)] {
         let mut g = game(61024);
         let target = add(&mut g, "BG26_146");
@@ -658,21 +658,20 @@ fn numbered_spell_bonuses_reach_setters_deities_and_future_undead() {
             golden: false,
             reborn: false,
         });
+        // Energizing Chamber and Butchering are generated spells, not Tavern spells (only shop
+        // spells are, user 11-24): no bonus.
         give(&mut g, "BG36_371");
         play_last(&mut g);
         let god = g.players[0].deity.as_ref().unwrap();
-        assert_eq!(
-            (god.atk, god.hp),
-            (a.saturating_add(8), h.saturating_add(8))
-        );
+        assert_eq!((god.atk, god.hp), (8, 8));
         let undead = add(&mut g, "BG25_008");
         targeted_play(&mut g, "BG28_604", undead);
         assert_eq!(
             (g.players[0].stats.undead_atk, g.players[0].stats.undead_hp),
-            (a.saturating_add(8), h)
+            (8, 0)
         );
         let future = g.with_recruit(0, |c| c.new_minion(0, cid("BG25_009")));
-        assert_eq!(future.pbonus_hp, h);
+        assert_eq!(future.pbonus_hp, 0);
     }
 }
 
