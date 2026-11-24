@@ -206,21 +206,22 @@ pub fn pool_balance(g: &Game) -> (u64, u64) {
         .iter()
         .map(|c| g.cfg.pool_copies_by_tier[(db().get(*c).tier as usize - 1).min(6)] as u64)
         .sum();
-    let mut held: u64 = g.pool.counts.iter().map(|n| *n as u64).sum();
-    let copies = |i: &Item| i.as_minion().map_or(0, |m| m.pool_copies as u64);
+    // A count below zero (Pool) is copies held beyond the pool: summed signed.
+    let mut held: i64 = g.pool.counts.iter().map(|n| i64::from(*n)).sum();
+    let copies = |i: &Item| i.as_minion().map_or(0, |m| i64::from(m.pool_copies));
     for p in g.players.iter().filter(|p| p.alive) {
-        held += p.board.iter().map(|m| m.pool_copies as u64).sum::<u64>();
-        held += p.hand.iter().map(|h| copies(&h.item)).sum::<u64>();
-        held += p.shop.iter().map(|s| copies(&s.item)).sum::<u64>();
-        held += p.hand_queue.iter().map(copies).sum::<u64>();
+        held += p.board.iter().map(|m| i64::from(m.pool_copies)).sum::<i64>();
+        held += p.hand.iter().map(|h| copies(&h.item)).sum::<i64>();
+        held += p.shop.iter().map(|s| copies(&s.item)).sum::<i64>();
+        held += p.hand_queue.iter().map(copies).sum::<i64>();
     }
-    (held, initial)
+    (held.max(0) as u64, initial)
 }
 
 /// Per-species conservation catches mixed triples returning copies to the wrong pool,
 /// which the total-only check cannot detect. Call between choices, as for pool_balance.
 pub fn pool_species_violations(g: &Game) -> Vec<String> {
-    let mut held: Vec<u64> = g.pool.counts.iter().map(|n| *n as u64).collect();
+    let mut held: Vec<i64> = g.pool.counts.iter().map(|n| i64::from(*n)).collect();
     for p in g.players.iter().filter(|p| p.alive) {
         for m in p
             .board
@@ -229,13 +230,13 @@ pub fn pool_species_violations(g: &Game) -> Vec<String> {
             .chain(p.shop.iter().filter_map(|s| s.item.as_minion()))
             .chain(p.hand_queue.iter().filter_map(Item::as_minion))
         {
-            m.visit_pool_parts(|c, n| held[c.idx()] += n as u64);
+            m.visit_pool_parts(|c, n| held[c.idx()] += i64::from(n));
         }
     }
     g.universe
         .iter()
         .filter_map(|c| {
-            let initial = g.cfg.pool_copies_by_tier[(db().get(*c).tier as usize - 1).min(6)] as u64;
+            let initial = g.cfg.pool_copies_by_tier[(db().get(*c).tier as usize - 1).min(6)] as i64;
             (held[c.idx()] != initial)
                 .then(|| format!("{}: pool {} != {initial}", db().get(*c).id, held[c.idx()]))
         })

@@ -60,7 +60,7 @@ fn robust_evolution_in_combat_leaves_the_pool_alone() {
     g.with_recruit(0, |c| c.cast_spell(0, cid(ROBUST_EVOLUTION), 0, t, 0));
     let m = &g.players[0].board[0];
     assert_eq!(m.pool_copies, 1);
-    assert_eq!(g.pool.get(m.card) + 1, before[m.card.idx()]);
+    assert_eq!(i32::from(g.pool.get(m.card)) + 1, before[m.card.idx()]);
 }
 
 /// fuzz372 twab seeds 5053403 / 5053528 (at 004d7ae, eps 15): a Quest completed by Turn 3 gave

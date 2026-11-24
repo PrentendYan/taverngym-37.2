@@ -1300,9 +1300,14 @@ impl Player {
 }
 
 /// Shared finite minion pool: remaining copies per card (indexed by CardId).
+///
+/// A count can be below zero: the platform's history seats take a stored human's minions
+/// with the pool copies they held in that game, and this game's pool may not have them
+/// (user 11-25: 卡池份数可以通融一下). Below zero only means "none left": `get` reads 0 and
+/// `take` refuses until returned copies bring it back above zero.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Pool {
-    pub counts: Vec<u16>,
+    pub counts: Vec<i32>,
 }
 
 impl Pool {
@@ -1311,8 +1316,9 @@ impl Pool {
             counts: vec![0; db().len()],
         }
     }
+    /// Copies left (0 when the count is below zero).
     pub fn get(&self, c: CardId) -> u16 {
-        self.counts[c.0 as usize]
+        self.counts[c.0 as usize].clamp(0, i32::from(u16::MAX)) as u16
     }
     pub fn take(&mut self, c: CardId) -> bool {
         let n = &mut self.counts[c.0 as usize];
@@ -1324,7 +1330,7 @@ impl Pool {
         }
     }
     pub fn put(&mut self, c: CardId, copies: u16) {
-        self.counts[c.0 as usize] += copies;
+        self.counts[c.0 as usize] += i32::from(copies);
     }
     pub fn return_minion(&mut self, m: &Minion) {
         m.visit_pool_parts(|c, n| self.put(c, n));
