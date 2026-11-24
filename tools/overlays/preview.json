@@ -4839,6 +4839,14 @@
   "BG34_PreMadeChamp_022_G": {
    "text": "At the end of your turn, cast Azerite Empowerment twice.",
    "text_zh": "在你的回合结束时，施放艾泽里特强化，触发两次。"
+  },
+  "BG34_322": {
+   "text": "After you summon a different minion in combat, give it this minion's maximum stats. (3 times per combat.)",
+   "text_zh": "在战斗中，在你召唤一个不同的随从后，使其获得本随从的最大属性值。（每场战斗限3次。）"
+  },
+  "BG34_322_G": {
+   "text": "After you summon a different minion in combat, give it double this minion's maximum stats. (3 times per combat.)",
+   "text_zh": "在战斗中，在你召唤一个不同的随从后，使其获得本随从的双倍最大属性值。（每场战斗限3次。）"
   }
  }
 }

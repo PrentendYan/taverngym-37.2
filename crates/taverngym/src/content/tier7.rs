@@ -200,6 +200,13 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     if !c.combat || *side != me.side || *eid == me.eid {
                         return;
                     }
+                    // "a different minion" (37.0.2 text): not another Stalwart Kodo, normal or
+                    // Golden (report 11-25: a summoned copy of the Kodo got the buff).
+                    if c.minion(*eid)
+                        .is_some_and(|m| db().normal_of(m.card) == db().normal_of(me.card))
+                    {
+                        return;
+                    }
                     let Some((a, h, used)) = c.minion(me.eid).map(|m| (m.atk, m.max_hp, m.counter))
                     else {
                         return;

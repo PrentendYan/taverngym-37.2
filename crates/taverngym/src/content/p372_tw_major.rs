@@ -105,10 +105,12 @@ const STAT_SPELLS: [&str; 39] = [
 // ---------------------------------------------------------------------------- engine hooks
 
 /// Discovers whose picks carry a Dark Gift that is put on with its on-gain effect
-/// (`Ctx::take_discover_pick`): Timewarped Fuel and Timewarped Wallow.
+/// (`Ctx::take_discover_pick`): Timewarped Fuel, Timewarped Wallow, and the Minor Timewarp's
+/// Timewarped Telescope and Timewarped Sr. Scout (a pick without it kept the gift but not its
+/// keywords: Harpy's Talons gave no Divine Shield nor Windfury, report 11-25).
 pub fn gift_source(source: CardId) -> bool {
     let n = db().normal_of(source);
-    n == cid(FUEL) || n == cid(WALLOW)
+    n == cid(FUEL) || n == cid(WALLOW) || n == cid("PREVIEW_134") || n == cid("PREVIEW_133")
 }
 
 /// Timewarped Concierge: "Tavern spells that give stats cost (1) less" (golden: (2)).

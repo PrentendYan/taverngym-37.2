@@ -538,3 +538,76 @@ fn a_natural_trinket_offer_with_a_compass_names_its_type() {
     }
     assert!(seen > 0);
 }
+
+// ---------------------------------------------------------------- Reports 11-25
+
+/// Report 20261125001517c08714: a minion Discovered with a Dark Gift by Timewarped Telescope (or
+/// Timewarped Sr. Scout) carried Harpy's Talons without its Divine Shield and Windfury.
+#[test]
+fn harpys_talons_from_a_timewarped_telescope_gives_divine_shield_and_windfury() {
+    let talons = cid("BG36_MidGameEffect_000t13");
+    for source in ["PREVIEW_134", "PREVIEW_133"] {
+        let mut g = game(1125);
+        g.turn = 7; // a turn with Dark Gifts in their window
+        g.players[0].tier = 4;
+        set_board(&mut g, 0, &["BG36_345"]);
+        if source == "PREVIEW_134" {
+            give(&mut g, 0, source);
+            play_last(&mut g, 0);
+        } else {
+            let scout = minion(&mut g, 0, source);
+            g.players[0].board.push(scout);
+            g.apply(0, Action::Sell(1)).unwrap();
+        }
+        let Some(Pending::Discover { options, .. }) = g.players[0].pending.last_mut() else {
+            panic!("{source}: a Discover, got {:?}", g.players[0].pending)
+        };
+        let Some(Item::Minion(m)) = options.get_mut(0) else {
+            panic!("{source}: a minion option")
+        };
+        m.attached = vec![talons];
+        m.attachment_data.clear();
+        m.kw = Kw::NONE;
+        g.apply(0, Action::Choose(0)).unwrap();
+        let picked = g.players[0]
+            .hand
+            .iter()
+            .filter_map(|h| h.item.as_minion())
+            .find(|m| m.attached.contains(&talons))
+            .expect("the pick in hand");
+        assert!(picked.has(Kw::DIVINE_SHIELD), "{source}");
+        assert!(picked.has(Kw::WINDFURY), "{source}");
+    }
+}
+
+/// Report 2026112506052877ac1a: Stalwart Kodo ("After you summon a different minion in
+/// combat...") buffed a summoned copy of a Stalwart Kodo.
+#[test]
+fn stalwart_kodo_does_not_buff_another_stalwart_kodo() {
+    for kodo in ["BG34_322", "BG34_322_G"] {
+        let mut g = game(1126);
+        set_board(&mut g, 0, &[kodo]);
+        let (a, h) = (g.players[0].board[0].atk, g.players[0].board[0].max_hp);
+        let other = minion(&mut g, 0, "BG34_322");
+        let plain = minion(&mut g, 0, "BG36_345");
+        let (oa, oh) = (other.atk, other.max_hp);
+        let (pa, ph) = (plain.atk, plain.max_hp);
+        let mut c = combat_ctx(&mut g);
+        let o = c.summon(0, 1, other).unwrap();
+        let p = c.summon(0, 2, plain).unwrap();
+        let k = if kodo.ends_with("_G") { 2 } else { 1 };
+        let om = c.minion(o).unwrap();
+        assert_eq!(
+            (om.atk, om.max_hp),
+            (oa, oh),
+            "{kodo}: the other Kodo gets nothing"
+        );
+        let pm = c.minion(p).unwrap();
+        // The plain minion: this Kodo's buff, and the other (normal) Kodo's.
+        assert_eq!(
+            (pm.atk, pm.max_hp),
+            (pa + k * a + oa, ph + k * h + oh),
+            "{kodo}"
+        );
+    }
+}
