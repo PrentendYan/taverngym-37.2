@@ -400,7 +400,9 @@ fn without_log(g: &Game) -> String {
     fn strip(v: &mut serde_json::Value) {
         match v {
             serde_json::Value::Object(m) => {
-                for k in ["log", "turn_events", "frames", "mods", "record_log"] {
+                // `recruit_events`: the views' list of what the last action set off, only
+                // recorded with the log.
+                for k in ["log", "turn_events", "frames", "mods", "record_log", "recruit_events"] {
                     m.remove(k);
                 }
                 m.values_mut().for_each(strip);
