@@ -754,3 +754,59 @@ fn timewarped_phalanx_deathrattle_triggered_alive_can_buff_itself() {
         "the Phalanx is a friendly minion of a type"
     );
 }
+
+// ---------------------------------------------------------------- Chosen Deity
+
+/// User 11-25: the room's host can choose the Deity (`RulesConfig::deity`).
+#[test]
+fn the_host_can_choose_the_deity() {
+    for id in ["BGFYM_000", "BGFYM_011", "PREVIEW_077"] {
+        for seed in 0..10 {
+            let cfg = RulesConfig::from_json(
+                &serde_json::json!({"preset": "37.2", "deity": id, "aberration_forced": true})
+                    .to_string(),
+            )
+            .unwrap();
+            let g = Game::new(seed, cfg);
+            assert!(g.lobby_races.intersects(Races::ABERRATION));
+            assert_eq!(g.deity, Some(cid(id)), "seed {seed}");
+            // Saved and loaded: the choice stays.
+            let s = serde_json::to_string(&g).unwrap();
+            let back: Game = serde_json::from_str(&s).unwrap();
+            assert_eq!(back.cfg.deity.as_deref(), Some(id));
+            assert_eq!(back.deity, Some(cid(id)));
+        }
+    }
+    // Only the three Deities.
+    assert!(RulesConfig::from_json(r#"{"deity": "BG36_345"}"#).is_err());
+    // Unset: random, and the default config does not write the field (old saves read None).
+    let def = serde_json::to_value(RulesConfig::default()).unwrap();
+    assert!(def.get("deity").is_none());
+    let old: RulesConfig = serde_json::from_value(def).unwrap();
+    assert_eq!(old.deity, None);
+    let drawn: std::collections::HashSet<_> = (0..40)
+        .map(|s| {
+            let cfg = RulesConfig {
+                aberration_forced: true,
+                ..RulesConfig::default()
+            };
+            Game::new(s, cfg).deity
+        })
+        .collect();
+    assert!(drawn.len() > 1, "random when unset");
+}
+
+// ---------------------------------------------------------------- Spirit of Air
+
+/// User 11-25: Spirit of Air's Deathrattle triggered while it lives (Monstrous Macaw) may pick
+/// itself.
+#[test]
+fn spirit_of_air_deathrattle_triggered_alive_can_pick_itself() {
+    let mut g = game(1170);
+    set_board(&mut g, 0, &["TB_BaconShop_HERO_76_Buddy"]);
+    let e = g.players[0].board[0].eid;
+    let mut c = combat_ctx(&mut g);
+    c.trigger_deathrattles(0, e);
+    let m = c.minion(e).unwrap();
+    assert!(m.has(Kw::WINDFURY) && m.has(Kw::DIVINE_SHIELD) && m.has(Kw::TAUNT));
+}

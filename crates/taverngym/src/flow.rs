@@ -166,7 +166,11 @@ impl Game {
         }
         let aberrations = lobby.intersects(Races::ABERRATION);
 
-        let deity = d.id(DEITIES[rng.below(DEITIES.len())]);
+        // The host's Deity (`RulesConfig::deity`), else a random one.
+        let deity = match cfg.deity.as_deref().filter(|x| DEITIES.contains(x)) {
+            Some(x) => d.id(x),
+            None => d.id(DEITIES[rng.below(DEITIES.len())]),
+        };
         let yshaarj = d.get(deity).id == "BGFYM_011";
 
         // Dark Paradox: one form per lobby, in every lobby (its base card is not an

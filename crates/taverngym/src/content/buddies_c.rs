@@ -749,12 +749,13 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             },
         ),
         // Spirit of Air: Deathrattle: give 1 (2) random friendly minions Windfury, Divine
-        // Shield and Taunt.
+        // Shield and Taunt. Triggered while it lives (Monstrous Macaw) it may pick itself (user
+        // 11-25); dead, it is off the board.
         (
             "TB_BaconShop_HERO_76_Buddy",
             Script {
                 deathrattle: Some(|c, me| {
-                    let mut f = c.friendly_where(me.side, |m| m.eid != me.eid);
+                    let mut f = c.friendly_where(me.side, |_| true);
                     c.g.rng.shuffle(&mut f);
                     for t in f.into_iter().take(me.g() as usize) {
                         c.give_kw(t, Kw::WINDFURY);

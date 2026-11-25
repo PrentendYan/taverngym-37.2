@@ -223,6 +223,10 @@ pub struct RulesConfig {
     /// (official preview). Off (36.6.3): at the far right of the warband.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub deity_at_last_death: bool,
+    /// The lobby's Deity, chosen by the room's host (one of `flow::DEITIES`); None = drawn at
+    /// random (user 11-25). A saved game without it reads None.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deity: Option<String>,
 
     /// Turn cap (simulator safety, not a game rule; 0 = none): after this turn's combat the
     /// survivors are ranked by Health + Armor. Real games end long before; without it a
@@ -318,6 +322,7 @@ impl Default for RulesConfig {
             triple_copies: 3,
             deity_threshold: 4,
             deity_at_last_death: false,
+            deity: None,
             max_actions_per_turn: max_actions(),
             turn_action_caps: Vec::new(),
             freeze_presses_per_turn: freeze_presses(),
@@ -408,8 +413,9 @@ impl RulesConfig {
 
     /// The fields that are not written while they have their default (the default config
     /// stays the same): `from_json` knows them by name.
-    const UNWRITTEN_AT_DEFAULT: [&'static str; 8] = [
+    const UNWRITTEN_AT_DEFAULT: [&'static str; 9] = [
         "deity_at_last_death",
+        "deity",
         "hero_bans",
         "hero_offer_weights",
         "hero_lobby_37_2",
@@ -435,6 +441,14 @@ impl RulesConfig {
         }
         if !(2..=8).contains(&self.num_players) {
             return Err(format!("num_players {} must be 2..=8", self.num_players));
+        }
+        if let Some(d) = &self.deity
+            && !crate::flow::DEITIES.contains(&d.as_str())
+        {
+            return Err(format!(
+                "deity {d} must be one of {:?}",
+                crate::flow::DEITIES
+            ));
         }
         // A blocking menu must fit the flat action space and the observation's choice slots.
         let choices = crate::actions::N_CHOICE;
