@@ -969,3 +969,34 @@ fn timewarped_ball_of_minions_is_an_amalgam() {
     let m = &g.players[0].board[0];
     assert!(m.is(Races::BEAST) && m.is(Races::MURLOC) && m.is(Races::UNDEAD));
 }
+
+// ---------------------------------------------------------------- Ossifier
+
+/// Report 20261125152834bdb1a6: a spell cast on a Golden Ossifier summoned one Golden Skeleton;
+/// it summons two (plain) 1/1 Skeletons (user 11-25), the normal one one.
+#[test]
+fn golden_ossifier_summons_two_plain_skeletons() {
+    for (ossifier, n) in [("PREVIEW_039", 1), ("PREVIEW_039_G", 2)] {
+        let mut g = game(1220);
+        set_board(&mut g, 0, &[ossifier]);
+        give(&mut g, 0, "BG28_897"); // Banana on it
+        cast_on(&mut g, 0, 0);
+        let skeletons: Vec<_> = g.players[0]
+            .board
+            .iter()
+            .filter(|m| db().normal_of(m.card) == cid("BG_ICC_026t"))
+            .collect();
+        assert_eq!(skeletons.len(), n, "{ossifier}");
+        assert!(
+            skeletons
+                .iter()
+                .all(|m| !m.golden && (m.atk, m.hp) == (1, 1)),
+            "{ossifier}"
+        );
+    }
+    assert!(
+        db().get(cid("PREVIEW_039_G"))
+            .text
+            .contains("two 1/1 Skeletons")
+    );
+}

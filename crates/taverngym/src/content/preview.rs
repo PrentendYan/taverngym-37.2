@@ -870,7 +870,8 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                         return;
                     }
                     m.counter += 1;
-                    summon_n(c, me, SKELETON, 1, me.golden);
+                    // Golden: two plain 1/1 Skeletons (report 11-25), not one Golden one.
+                    summon_n(c, me, SKELETON, me.g() as usize, false);
                 }),
                 listens: ev::SPELL_CAST,
                 start_of_turn: Some(|c, me| {

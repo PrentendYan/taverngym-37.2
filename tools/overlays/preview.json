@@ -919,7 +919,11 @@
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed"
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; golden: two plain Skeletons (user 11-25; golden text written here, not official)",
+   "golden": {
+    "text": "Whenever you cast a spell on this, summon two 1/1 Skeletons. (3 times per turn.)",
+    "text_zh": "每当你对本随从施放法术，召唤两个1/1的骷髅。（每回合限3次。）"
+   }
   },
   {
    "id": "PREVIEW_040",
