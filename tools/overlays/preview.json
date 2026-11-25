@@ -2748,11 +2748,13 @@
    "tw_types": [],
    "tw_weight": 100,
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
-   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
+   "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official); all types, as Ball of Minions BG24_017 (user 11-25)",
    "kind": "minion",
    "atk": 10,
    "hp": 10,
-   "races": [],
+   "races": [
+    "ALL"
+   ],
    "keywords": [
     "TRIGGER_VISUAL"
    ]

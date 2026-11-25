@@ -951,3 +951,21 @@ fn ambitious_recruit_text_and_buff_follow_this_turns_tavern_spells() {
         );
     }
 }
+
+// ---------------------------------------------------------------- Timewarped Ball of Minions
+
+/// User 11-25: Timewarped Ball of Minions is an Amalgam (all types); like the other all-type
+/// Timewarp cards it has no Timewarp type tag (any player can be offered it).
+#[test]
+fn timewarped_ball_of_minions_is_an_amalgam() {
+    for id in ["PREVIEW_202", "PREVIEW_202_G"] {
+        let d = db().get(cid(id));
+        assert_eq!(d.races, Races::ALL, "{id}");
+        assert_eq!(d.tw_types, Races::NONE, "{id}");
+    }
+    // On the board it counts for every type (one-of-each-type effects, "a Beast" checks).
+    let mut g = game(1190);
+    set_board(&mut g, 0, &["PREVIEW_202"]);
+    let m = &g.players[0].board[0];
+    assert!(m.is(Races::BEAST) && m.is(Races::MURLOC) && m.is(Races::UNDEAD));
+}
