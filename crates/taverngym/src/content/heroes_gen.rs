@@ -445,10 +445,10 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 c.offer_discover(me.side, me.card, items);
             }),
         ),
-        // Lord Barov: guess the winner of another combat; correct = 3 Tavern Coins, checked at
-        // the start of the next turn (counter = guessed player + 1; -(p + 1) = the ghost beats
-        // p). Your own combat is offered only when no other exists (two players left); a
-        // player-vs-ghost combat can be picked (odd number alive).
+        // Lord Barov: guess the winner of another combat; correct = 3 Tavern Coins, a tie = 1
+        // (user rule 11-25), checked at the start of the next turn (counter = guessed player
+        // + 1; -(p + 1) = the ghost beats p). Your own combat is offered only when no other
+        // exists (two players left); a player-vs-ghost combat can be picked (odd number alive).
         (
             "TB_BaconShop_HP_081",
             Script {
@@ -497,6 +497,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     };
                     if right {
                         give_n(c, me.side, TAVERN_COIN, 3);
+                    } else if st.is_some_and(|s| s.tied_last) {
+                        give_n(c, me.side, TAVERN_COIN, 1);
                     }
                 }),
                 ..E
