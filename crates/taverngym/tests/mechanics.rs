@@ -10139,6 +10139,27 @@ fn terons_copy_returns_where_the_minion_stood() {
 }
 
 #[test]
+fn terons_copy_of_an_automaton_counts_as_an_automaton_summoned() {
+    // Report 11-25 (dbcnz4): Rapid Reanimation on an Ancestral Automaton, the copy it resummons is
+    // one more Automaton summoned this game, so the one in the warband has +3/+2 after combat.
+    let mut g = game(9994);
+    g.cfg.triple_copies = 99;
+    g.set_hero_power(0, 0, cid("BG25_HERO_103p"));
+    g.players[0].board.clear();
+    give(&mut g, 0, "BG_TTN_401");
+    play_last(&mut g, 0);
+    assert_eq!(g.players[0].stats.automatons_summoned, 1);
+    set_board(&mut g, 1, &["BG36_345"]);
+    g.players[0].gold = 10;
+    g.apply(0, Action::HeroPower(0)).unwrap();
+    let eid = g.players[0].board[0].eid;
+    choose_target(&mut g, 0, eid);
+    g.simulate_combat(0, Some(1), None);
+    assert_eq!(g.players[0].stats.automatons_summoned, 2);
+    assert_eq!(stats(&g, 0), vec![(6, 6)]);
+}
+
+#[test]
 fn cast_a_spell_on_this_means_a_spell_you_aimed_at_it() {
     // Only a spell played from hand and aimed at the minion triggers it. Victorious Geomant's Blood
     // Gems that do not fit are cast on the left-most minion by the effect: 4 casts on the

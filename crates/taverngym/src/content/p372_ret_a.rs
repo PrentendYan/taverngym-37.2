@@ -50,13 +50,13 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         ),
         // Ancestral Automaton: +3/+2 (+6/+4) for each other Automaton you've summoned this game,
         // wherever it is (`PlayerStats::automatons_summoned`, applied in `engine::bonus_of`). Its
-        // own summon is counted once (counter = 1) and is not part of its own bonus.
+        // own summon is counted (counter = 1) and is not part of its own bonus. An exact copy
+        // (Teron's Rapid Reanimation) already has counter = 1 and is one more summon too.
         (
             AUTOMATON,
             Script {
                 on_event: Some(|c, me, e| {
                     if matches!(e, Event::Summoned { side, eid } if *side == me.side && *eid == me.eid)
-                        && c.minion(me.eid).is_some_and(|m| m.counter == 0)
                     {
                         if let Some(m) = c.minion_mut(me.eid) {
                             m.counter = 1;
