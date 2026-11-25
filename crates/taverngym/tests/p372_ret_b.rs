@@ -130,6 +130,18 @@ fn free_travel_winner_rewards_in_a_real_game() {
 }
 
 #[test]
+fn mantid_queen_has_innate_venomous() {
+    // Mantid Queen keeps its original Venomous (normal and golden).
+    for id in [MANTID, "BG22_402_G"] {
+        assert!(db().get(cid(id)).kw.has(Kw::VENOMOUS), "{id} card data");
+        let mut g = game(4);
+        give(&mut g, 0, id);
+        play_last(&mut g, 0);
+        assert!(g.players[0].board[0].has(Kw::VENOMOUS), "{id} played");
+    }
+}
+
+#[test]
 fn mantid_queen_gains_per_minion_type() {
     let mut g = game(4);
     // Undead, Beast, Demon: three types.

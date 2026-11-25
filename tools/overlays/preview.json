@@ -4200,10 +4200,7 @@
   },
   "BG22_402": {
    "text": "Start of Combat: For each of your minion types, gain +5/+5 and a random Bonus Keyword.",
-   "text_zh": "战斗开始时：你每有一个随从类型，获得+5/+5和一个随机额外关键词。",
-   "keywords_remove": [
-    "VENOMOUS"
-   ]
+   "text_zh": "战斗开始时：你每有一个随从类型，获得+5/+5和一个随机额外关键词。"
   },
   "BG26_800_G": {
    "text": "Deathrattle: Summon four 0/1 Cublings with Taunt.",
@@ -4748,9 +4745,6 @@
    "text_zh": ""
   },
   "BG22_402_G": {
-   "keywords_remove": [
-    "VENOMOUS"
-   ],
    "text": "Start of Combat: For each of your minion types, gain +10/+10 and a random Bonus Keyword.",
    "text_zh": "战斗开始时：你每有一个随从类型，获得+10/+10和一个随机额外关键词。"
   },
