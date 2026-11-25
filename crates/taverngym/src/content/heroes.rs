@@ -424,8 +424,14 @@ fn trinket_turn(c: &mut Ctx, me: Me, turn: u32, kind: crate::cards::CardKind) {
         // fork: the offer is flagged as the hero's extra one (`offer_rule`).
         c.board_home(me.side, |c| {
             c.g.players[p].hero_trinket_offer = true;
+            let before = c.g.players[p].pending.len();
             c.g.offer_trinkets(p, kind);
             c.g.players[p].hero_trinket_offer = false;
+            // The pick sits in this power (`power_trinkets`).
+            let depth = c.g.players[p].pending.len();
+            if depth > before {
+                c.g.players[p].power_trinket_offer = Some((me.card, depth));
+            }
         });
     }
 }

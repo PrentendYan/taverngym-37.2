@@ -2767,6 +2767,7 @@ impl<'g> Ctx<'g> {
             && !self.g.players[p].has_power_id(old)
         {
             crate::content::hero_power_removed(self, side, old);
+            crate::content::power_trinkets_lost(self, side, old);
         }
         let name = &db().get(card).name;
         let who = self.who(side);

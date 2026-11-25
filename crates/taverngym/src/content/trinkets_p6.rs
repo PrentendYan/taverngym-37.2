@@ -37,10 +37,89 @@ pub fn replace_trinket(c: &mut Ctx, side: Side, old: CardId, t: CardId) {
         Some(i) => p.trinkets[i] = t,
         None => p.trinkets.push(t),
     }
+    // A trinket that sits in a Hero Power (Marin, Buttons) stays there as what it became.
+    if let Some(e) = p.power_trinkets.iter_mut().find(|e| e.0 == old) {
+        e.0 = t;
+    }
     let (from, to) = (&db().get(old).name, &db().get(t).name);
     let who = c.who(side);
     c.g.log(|| format!("{who}'s {from} becomes {to}"));
     attach(c, side, t);
+}
+
+/// Hero Power `power` was replaced: the trinkets taken from its extra offer (Marin's, Buttons')
+/// go with it (user ruling 11-25).
+pub fn power_trinkets_lost(c: &mut Ctx, side: Side, power: CardId) {
+    let Some(p) = c.player(side) else { return };
+    let lost: Vec<CardId> = p
+        .power_trinkets
+        .iter()
+        .filter(|e| e.1 == power)
+        .map(|e| e.0)
+        .collect();
+    p.power_trinkets.retain(|e| e.1 != power);
+    for t in lost {
+        remove_trinket(c, side, t);
+    }
+}
+
+/// Take trinket `t` (its key) away: its ongoing effects stop. Most of them read the trinket list
+/// and stop by themselves; the auras put in place when it was got are undone here. What it
+/// already did (Gold, cards, "this game" bonuses) stays.
+fn remove_trinket(c: &mut Ctx, side: Side, t: CardId) {
+    let Some(p) = c.player(side) else { return };
+    let Some(i) = p.trinkets.iter().position(|x| *x == t) else {
+        return;
+    };
+    p.trinkets.remove(i);
+    if let Some(j) = p.cube_sources.iter().position(|x| *x == t) {
+        p.cube_sources.remove(j);
+    }
+    let name = &db().get(t).name;
+    let who = c.who(side);
+    c.g.log(|| format!("{who} loses trinket {name} with the Hero Power"));
+    let base = db().get(t.base()).id.as_str();
+    // "Minions in the Tavern have +X/+X": Glowing Gauntlet; Nether Pendant and the Wheel with
+    // their improvements.
+    let tavern = match base {
+        "BG30_MagicItem_841" => 3,
+        "BG30_MagicItem_541" | "BG30_MagicItem_879t" => 2 * (1 + c.card_level(side, t)),
+        _ => 0,
+    };
+    if tavern != 0 {
+        if let Some(p) = c.player(side) {
+            p.stats.tavern_atk = p.stats.tavern_atk.saturating_sub(tavern);
+            p.stats.tavern_hp = p.stats.tavern_hp.saturating_sub(tavern);
+        }
+        c.buff_tavern(side, -tavern, -tavern, Races::NONE);
+    }
+    // Great Boar Sticker: "your Blood Gems give an extra +2/+1 (+3/+3)".
+    match base {
+        "BG30_MagicItem_988" => gem_bonus(c, side, -2, -1),
+        "BG30_MagicItem_988t" => gem_bonus(c, side, -3, -3),
+        _ => {}
+    }
+    // Brann Portrait: "your Branns are Murlocs and Dragons" (unless another one is still there).
+    let brann = cid("BG30_MagicItem_418");
+    if t.base() == brann && c.player_ref(side).is_some_and(|p| !p.has_trinket_id(brann)) {
+        let extra = Races::MURLOC.0 | Races::DRAGON.0;
+        let strip = |m: &mut Minion| {
+            if m.is_card("BG_LOE_077") {
+                let own = db().get(m.card).races.0;
+                m.races = Races(m.races.0 & !(extra & !own));
+            }
+        };
+        if let Some(p) = c.player(side) {
+            p.board.iter_mut().for_each(strip);
+            p.hand
+                .iter_mut()
+                .filter_map(|h| h.item.as_minion_mut())
+                .for_each(strip);
+        }
+        c.boards[side].iter_mut().for_each(strip);
+    }
+    // The bonuses read from the trinket list (Hammer of Twilight, Artisanal Urn...).
+    c.bump_player_stat(side, |_| {});
 }
 
 fn attach(c: &mut Ctx, side: Side, t: CardId) {

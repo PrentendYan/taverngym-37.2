@@ -1023,6 +1023,14 @@ pub struct Player {
     /// Active provenance of Cube-generated lesser trinkets.
     #[serde(default)]
     pub cube_sources: Vec<CardId>,
+    /// Trinkets taken from a Hero Power's extra offer (Marin, Buttons), as (trinket key, power):
+    /// they sit in that power and go when it is replaced (user ruling 11-25). Saves from before
+    /// have none recorded: their trinkets stay.
+    #[serde(default)]
+    pub power_trinkets: Vec<(CardId, CardId)>,
+    /// The open extra trinket offer of a Hero Power: (power, pending-stack depth of the offer).
+    #[serde(default)]
+    pub power_trinket_offer: Option<(CardId, usize)>,
     /// Targets of unresolved transforming Discovers, in pending-menu stack order.
     #[serde(default)]
     pub discover_targets: Vec<(CardId, EntityId)>,
@@ -1177,6 +1185,8 @@ impl Player {
             fodder_queue: Vec::new(),
             counters: Vec::new(),
             cube_sources: Vec::new(),
+            power_trinkets: Vec::new(),
+            power_trinket_offer: None,
             discover_targets: Vec::new(),
             hats: Vec::new(),
             quests: Vec::new(),

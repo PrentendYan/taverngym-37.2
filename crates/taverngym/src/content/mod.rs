@@ -65,7 +65,7 @@ pub use quests::{
 pub use trinkets_p1::trinket_on_create;
 pub use trinkets_p2::{aurum_gold_check, lock_offered_compass_types};
 pub use trinkets_p3::{player_refresh, price_rule_used, sargeras_ready, tapestry_armed};
-pub use trinkets_p6::{cube_turn_start, grant_trinket, replace_trinket};
+pub use trinkets_p6::{cube_turn_start, grant_trinket, power_trinkets_lost, replace_trinket};
 pub use trinkets_p8::writhing_tentacles;
 pub use yogg::wheel_of_yogg;
 pub mod helpful;

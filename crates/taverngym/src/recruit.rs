@@ -2515,7 +2515,22 @@ impl Game {
                 free,
                 replace,
             } => {
+                // The Hero Power's extra offer (`heroes::trinket_turn`) is the one at its depth.
+                let depth = self.players[p].pending.len() + 1;
+                let power = match self.players[p].power_trinket_offer {
+                    Some((hp, d)) if d >= depth => {
+                        self.players[p].power_trinket_offer = None;
+                        (d == depth && !free && replace.is_none()).then_some(hp)
+                    }
+                    _ => None,
+                };
+                let at = self.players[p].trinkets.len();
                 self.take_trinket(p, options[i], free, replace);
+                if let Some(hp) = power
+                    && let Some(&key) = self.players[p].trinkets.get(at)
+                {
+                    self.players[p].power_trinkets.push((key, hp));
+                }
             }
             Pending::Quest { options, types } => {
                 let (q, r) = options[i];
