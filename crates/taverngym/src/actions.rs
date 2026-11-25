@@ -389,6 +389,7 @@ impl Game {
             TargetSpec::AnyNoDivineShield => any(&|m| !m.has(crate::types::Kw::DIVINE_SHIELD)),
             TargetSpec::BuddyNonGolden => any(&|m| other(m) && gildable_buddy(m)),
             TargetSpec::Hand => pl.hand.iter().any(crate::recruit::discardable),
+            TargetSpec::HandMinion => pl.hand.iter().any(|h| h.item.as_minion().is_some()),
             TargetSpec::FriendlyHas(h) => board(&|m| other(m) && minion_has(m, h)),
             TargetSpec::FriendlyRallyTriggerable => {
                 board(&|m| other(m) && minion_has(m, Hook::Rally) && !rally_untriggerable(m.card))

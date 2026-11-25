@@ -75,6 +75,8 @@ pub enum TargetSpec {
     AnyNonGolden,
     /// A card in the owner's hand (discard costs).
     Hand,
+    /// A minion card in the owner's hand (Ambitious Recruit: "Give a minion in your hand ...").
+    HandMinion,
     /// Friendly board minion that has the given hook (Battlecry / Rally / Deathrattle).
     FriendlyHas(Hook),
     /// Friendly or tavern minion of tier <= n (Duplicating Lens).

@@ -810,3 +810,144 @@ fn spirit_of_air_deathrattle_triggered_alive_can_pick_itself() {
     let m = c.minion(e).unwrap();
     assert!(m.has(Kw::WINDFURY) && m.has(Kw::DIVINE_SHIELD) && m.has(Kw::TAUNT));
 }
+
+// ---------------------------------------------------------------- Ambitious Recruit
+
+/// User 11-25: Ambitious Recruit's Battlecry ("Give a minion in your hand +6/+6") lets the
+/// player choose the hand minion; with none in hand it does nothing and the card is played.
+#[test]
+fn ambitious_recruit_lets_the_player_choose_the_hand_minion() {
+    let mut g = game(1180);
+    g.players[0].hand.clear();
+    let a = give(&mut g, 0, "BG36_345");
+    let b = give(&mut g, 0, "BG19_010");
+    give(&mut g, 0, "BG28_897"); // a spell: not a target
+    give(&mut g, 0, "PREVIEW_002");
+    let before: Vec<(u32, i32, i32)> = g.players[0]
+        .hand
+        .iter()
+        .filter(|h| h.item.card() != cid("PREVIEW_002"))
+        .filter_map(|h| h.item.as_minion().map(|m| (h.hid, m.atk, m.hp)))
+        .collect();
+    play_last(&mut g, 0);
+    let Some(Pending::Target { options, .. }) = g.players[0].pending.last().cloned() else {
+        panic!("a target choice, got {:?}", g.players[0].pending)
+    };
+    let mut opts = options.clone();
+    opts.sort_unstable();
+    let mut want = vec![a, b];
+    want.sort_unstable();
+    assert_eq!(opts, want, "only the minions in hand");
+    // Choose the second one: it gets +6/+6, the first nothing.
+    let i = options.iter().position(|x| *x == b).unwrap();
+    g.apply(0, Action::Choose(i)).unwrap();
+    for (hid, atk, hp) in before {
+        let m = g.players[0]
+            .hand
+            .iter()
+            .find(|h| h.hid == hid)
+            .and_then(|h| h.item.as_minion())
+            .unwrap();
+        let k = if hid == b { 6 } else { 0 };
+        assert_eq!((m.atk, m.hp), (atk + k, hp + k));
+    }
+    // No minion in hand: played, nothing asked.
+    let mut g = game(1181);
+    g.players[0].hand.clear();
+    give(&mut g, 0, "PREVIEW_002");
+    play_last(&mut g, 0);
+    assert!(g.players[0].pending.is_empty());
+    assert_eq!(g.players[0].board.len(), 1);
+}
+
+/// Ambitious Recruit's number: +6/+6 for each Tavern spell cast this turn on top of the base,
+/// reset at the next turn; the hand text shows the number the Battlecry gives (golden x2).
+#[test]
+fn ambitious_recruit_text_and_buff_follow_this_turns_tavern_spells() {
+    use taverngym::debug::view;
+    for golden in [false, true] {
+        let mut g = game(1182);
+        g.players[0].gold = 50;
+        g.players[0].hand.clear();
+        set_board(&mut g, 0, &[]);
+        let target = give(&mut g, 0, "BG36_345");
+        let k = if golden { 2 } else { 1 };
+        let text = |g: &Game| -> String {
+            let v = view(g, 0);
+            v["me"]["hand"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|h| {
+                    h["id"]
+                        .as_str()
+                        .is_some_and(|id| id.starts_with("PREVIEW_002"))
+                })
+                .unwrap()["text"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        let recruit = if golden {
+            "PREVIEW_002_G"
+        } else {
+            "PREVIEW_002"
+        };
+        g.with_recruit(0, |c| {
+            let m = c.new_minion(0, cid(recruit));
+            c.add_to_hand(0, Item::Minion(m));
+        });
+        for n in 0..3 {
+            let want = 6 * k * (1 + n);
+            assert!(
+                text(&g).contains(&format!("+{want}/+{want}")),
+                "{golden} {n}: {}",
+                text(&g)
+            );
+            give(&mut g, 0, "BG28_810"); // Tavern Coin
+            play_last(&mut g, 0);
+        }
+        // 3 spells this turn: the Battlecry gives what the text says.
+        let want = 6 * k * 4;
+        assert!(text(&g).contains(&format!("+{want}/+{want}")));
+        let before = {
+            let m = g.players[0].hand.iter().find(|x| x.hid == target).unwrap();
+            let m = m.item.as_minion().unwrap();
+            (m.atk, m.hp)
+        };
+        let i = g.players[0]
+            .hand
+            .iter()
+            .position(|x| x.item.card() == cid(recruit))
+            .unwrap();
+        g.apply(0, Action::Play { hand: i, pos: 0 }).unwrap();
+        let Some(Pending::Target { options, .. }) = g.players[0].pending.last().cloned() else {
+            panic!("a target choice")
+        };
+        let j = options.iter().position(|x| *x == target).unwrap();
+        g.apply(0, Action::Choose(j)).unwrap();
+        let m = g.players[0].hand.iter().find(|x| x.hid == target).unwrap();
+        let m = m.item.as_minion().unwrap();
+        assert_eq!(
+            (m.atk, m.hp),
+            (before.0 + want, before.1 + want),
+            "{golden}"
+        );
+        // The next turn starts over.
+        let mut g2 = game(1183);
+        g2.players[0].hand.clear();
+        g2.with_recruit(0, |c| {
+            let m = c.new_minion(0, cid(recruit));
+            c.add_to_hand(0, Item::Minion(m));
+        });
+        give(&mut g2, 0, "BG28_810");
+        play_last(&mut g2, 0);
+        end_turn_all(&mut g2);
+        let base = 6 * k;
+        assert!(
+            text(&g2).contains(&format!("+{base}/+{base}")),
+            "{}",
+            text(&g2)
+        );
+    }
+}

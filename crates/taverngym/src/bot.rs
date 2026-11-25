@@ -198,6 +198,13 @@ fn pick_option(g: &mut Game, p: PlayerId, top: &Pending) -> usize {
                     pl.board
                         .iter()
                         .find(|m| m.eid == **e)
+                        // A minion card in hand (Ambitious Recruit) by the same measure.
+                        .or_else(|| {
+                            pl.hand
+                                .iter()
+                                .find(|h| h.hid == **e)
+                                .and_then(|h| h.item.as_minion())
+                        })
                         .map(|m| 100 + minion_value(m))
                         .unwrap_or(0)
                 })

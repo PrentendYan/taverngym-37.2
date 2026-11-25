@@ -131,6 +131,17 @@ pub fn dragonstorm_unpack(data: i32) -> (i32, i32) {
     ((d >> 16) as i32, (d & 0xFFFF) as i32)
 }
 
+/// Ambitious Recruit's buff: +6/+6 (golden +12/+12), "improved by Tavern spells you've cast this
+/// turn": the base again for each one (`PlayerStats::tavern_spells_cast_turn`, reset at every
+/// turn start; only shop Tavern spells count). The official step per spell is not published:
+/// +6/+6 each is the engine's reading.
+pub fn recruit_buff(c: &Ctx, side: Side, g: i32) -> i32 {
+    let n = c
+        .player_ref(side)
+        .map_or(0, |p| p.stats.tavern_spells_cast_turn);
+    6i32.saturating_mul(g).saturating_mul(n.saturating_add(1))
+}
+
 fn invocation(c: &mut Ctx, me: Me, t: EntityId, n: i32, kw: Kw) {
     spell_buff(c, me, t, n, n);
     if c.find_any(t).is_some_and(|m| m.is(Races::ELEMENTAL)) {
@@ -215,26 +226,22 @@ fn new_minions() -> Vec<(&'static str, Script)> {
             },
         ),
         // Ambitious Recruit: Battlecry: give a minion in your hand +6/+6, improved by Tavern
-        // spells cast this turn (a random hand minion: a Battlecry can't aim at the hand).
+        // spells cast this turn. The player chooses the hand minion (user 11-25); none in hand:
+        // nothing. A triggered Battlecry takes a random one (`TargetSpec::HandMinion`).
         (
             "PREVIEW_002",
             Script {
-                battlecry: Some(|c, me, _| {
-                    let n = c
-                        .player_ref(me.side)
-                        .map_or(0, |p| p.stats.tavern_spells_cast_turn);
-                    let k = 6 * me.g() * (1 + n);
-                    let hand = hand_minions(c, me.side);
-                    if let Some(&h) = c.g.rng.pick(&hand) {
-                        c.buff(h, k, k);
+                battlecry: Some(|c, me, t| {
+                    let k = recruit_buff(c, me.side, me.g());
+                    if hand_minions(c, me.side).contains(&t) {
+                        c.buff(t, k, k);
                     }
                 }),
-                // "Battlecry: Give a minion in your hand +6/+6."
+                battlecry_target: TargetSpec::HandMinion,
+                // "Battlecry: Give a minion in your hand +6/+6.": the same number the Battlecry
+                // gives.
                 shown: Some(|c, sh| {
-                    let n = c
-                        .player_ref(sh.side)
-                        .map_or(0, |p| p.stats.tavern_spells_cast_turn);
-                    let k = 6 * sh.g() * (1 + n);
+                    let k = recruit_buff(c, sh.side, sh.g());
                     vec![k, k]
                 }),
                 ..E

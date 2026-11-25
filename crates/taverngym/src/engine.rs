@@ -4716,6 +4716,16 @@ impl<'g> Ctx<'g> {
                         .collect()
                 })
                 .unwrap_or_default(),
+            TargetSpec::HandMinion => self
+                .player_ref(side)
+                .map(|p| {
+                    p.hand
+                        .iter()
+                        .filter(|h| h.item.as_minion().is_some())
+                        .map(|h| h.hid)
+                        .collect()
+                })
+                .unwrap_or_default(),
             TargetSpec::FriendlyOrTavern => {
                 let mut v: Vec<EntityId> = b.iter().map(|m| m.eid).collect();
                 v.extend(self.tavern_minions(side));
