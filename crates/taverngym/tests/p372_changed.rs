@@ -483,4 +483,16 @@ fn king_mukla_hands_out_tavern_dish_bananas_each_turn() {
     for p in 1..8 {
         assert_eq!(hand_ids(&g, p), vec!["BG28_897".to_string()], "player {p}");
     }
+    // Only the given Bananas are marked as gifts (for the platform's history seats).
+    assert!(g.players[0].gifted.is_empty());
+    for p in 1..8 {
+        assert_eq!(g.players[p].gifted, vec![g.players[p].hand[0].hid], "player {p}");
+    }
+    // A gift no longer in the hand is dropped from the list on the next gift.
+    g.players[1].hand.clear();
+    g.with_recruit(0, |c| {
+        c.run_player_hook(0, |s| s.start_of_turn, "start of turn")
+    });
+    assert_eq!(g.players[1].gifted, vec![g.players[1].hand[0].hid]);
+    assert_eq!(g.players[2].gifted.len(), 2);
 }

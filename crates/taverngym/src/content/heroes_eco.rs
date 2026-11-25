@@ -375,7 +375,13 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     let Some(p) = c.owner[me.side] else { return };
                     for q in 0..c.g.players.len() {
                         if q != p && c.g.players[q].alive {
-                            c.g.with_recruit(q, |other| give_banana(other, 0));
+                            let hid = c.g.with_recruit(q, |other| {
+                                other.give_card(0, cid(super::preview::BANANA))
+                            });
+                            let p = &mut c.g.players[q];
+                            let hand = &p.hand;
+                            p.gifted.retain(|h| hand.iter().any(|x| x.hid == *h));
+                            p.gifted.extend(hid);
                         }
                     }
                 }),

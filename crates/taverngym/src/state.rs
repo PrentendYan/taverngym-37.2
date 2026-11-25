@@ -985,6 +985,10 @@ pub struct Player {
     /// Extra Chronum for the next Timewarp visit (Timewarped Investment).
     #[serde(default)]
     pub chronum_saved: i32,
+    /// Hand cards (hids) another player's effect gave this player (King Mukla's Bananas), for
+    /// the platform's history seats; ids no longer in the hand are dropped on the next gift.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gifted: Vec<EntityId>,
     /// What happened since this player's last action in the recruit phase (views only).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recruit_events: Vec<RecruitEvent>,
@@ -1185,6 +1189,7 @@ impl Player {
             hand_queue: Vec::new(),
             hand_queue_marks: Vec::new(),
             chronum_saved: 0,
+            gifted: Vec::new(),
             recruit_events: Vec::new(),
             chronum_balance: 0,
             chronum_granted_turn: 0,
