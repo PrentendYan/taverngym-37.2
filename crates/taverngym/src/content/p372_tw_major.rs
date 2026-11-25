@@ -721,7 +721,10 @@ fn minions_b() -> Vec<(&'static str, Script)> {
             Script {
                 deathrattle: Some(|c, me| {
                     let k = 2 * (me.g() + counter_of(c, me));
-                    for (t, _) in one_minion_per_type(c, me.side, |m| m.eid != me.eid) {
+                    // Itself too: an Amalgam is a friendly minion of a type when its Deathrattle
+                    // is triggered while it lives (Monstrous Macaw; user 11-25). Dead, it is not
+                    // on the board any more.
+                    for (t, _) in one_minion_per_type(c, me.side, |_| true) {
                         c.buff_perm(me.side, t, k, k);
                     }
                 }),

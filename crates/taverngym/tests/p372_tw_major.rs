@@ -624,7 +624,9 @@ fn phalanx_buffs_one_of_each_type_and_improves() {
     let after = stats(&g, 0);
     assert_eq!(after[1], (before[1].0 + 4, before[1].1 + 4));
     assert_eq!(after[2], (before[2].0 + 4, before[2].1 + 4));
-    assert_eq!(after[0], before[0]);
+    // The Phalanx itself (an Amalgam, triggered while it lives) takes one of the other types
+    // (user 11-25).
+    assert_eq!(after[0], (before[0].0 + 4, before[0].1 + 4));
 }
 
 #[test]

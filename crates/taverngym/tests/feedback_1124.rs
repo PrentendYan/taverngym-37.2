@@ -728,3 +728,29 @@ fn robust_evolution_and_perfect_vision_are_never_generated_but_are_sold() {
     }
     assert_eq!(sold, [true, true], "both still in Tavern rolls");
 }
+
+// ---------------------------------------------------------------- Timewarped Phalanx
+
+/// User 11-25: Timewarped Phalanx is an Amalgam: its Deathrattle triggered while it lives
+/// (Monstrous Macaw) can give itself the +2/+2 of a type.
+#[test]
+fn timewarped_phalanx_deathrattle_triggered_alive_can_buff_itself() {
+    let mut buffed_self = 0;
+    for seed in 0..20 {
+        let mut g = game(seed);
+        // Alone on the board: the only minion of any type is the Phalanx itself.
+        set_board(&mut g, 0, &["PREVIEW_228"]);
+        let (a, h) = (g.players[0].board[0].atk, g.players[0].board[0].max_hp);
+        let e = g.players[0].board[0].eid;
+        let mut c = combat_ctx(&mut g);
+        c.trigger_deathrattles(0, e);
+        let m = c.minion(e).unwrap();
+        if (m.atk, m.max_hp) == (a + 2, h + 2) {
+            buffed_self += 1;
+        }
+    }
+    assert_eq!(
+        buffed_self, 20,
+        "the Phalanx is a friendly minion of a type"
+    );
+}
