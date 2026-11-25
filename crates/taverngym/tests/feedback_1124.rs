@@ -678,3 +678,53 @@ fn murcules_is_not_in_the_37_2_pool() {
     assert!(taverngym::script::script(murcules).is_some());
     assert_eq!((db().get(murcules).atk, db().get(murcules).hp), (5, 3));
 }
+
+// ---------------------------------------------------------------- Not generated spells
+
+#[test]
+fn robust_evolution_and_perfect_vision_are_never_generated_but_are_sold() {
+    // User 11-25: random Tavern spells never give Robust Evolution (BG30_804) nor Perfect
+    // Vision (BG28_838); the Tavern still sells them.
+    let banned = [cid("BG30_804"), cid("BG28_838")];
+    let mut g = game(1150);
+    g.players[0].tier = 6;
+    assert!(banned.iter().all(|b| g.spell_universe.contains(b)));
+    let mut generated = 0;
+    for _ in 0..1500 {
+        let s = g.with_recruit(0, |c| c.random_spell(|d| d.tier <= 6));
+        let s = s.expect("a random spell");
+        assert!(!banned.contains(&s), "random_spell gave {}", db().get(s).id);
+        generated += 1;
+    }
+    for _ in 0..300 {
+        g.players[0].pending.clear();
+        g.with_recruit(0, |c| {
+            c.discover_spell(0, cid("BG28_168"), 3, |d| d.tier <= 6)
+        });
+        let Some(Pending::Discover { options, .. }) = g.players[0].pending.last() else {
+            panic!("a Discover")
+        };
+        for o in options {
+            assert!(
+                !banned.contains(&o.card()),
+                "Discover offered {}",
+                db().get(o.card()).id
+            );
+            generated += 1;
+        }
+    }
+    assert!(generated >= 1000);
+    // Tavern rolls still draw them.
+    let mut sold = [false, false];
+    for _ in 0..3000 {
+        if let Some(s) = g.with_recruit(0, |c| c.draw_pool_spell(|d| d.tier <= 6)) {
+            for (i, b) in banned.iter().enumerate() {
+                sold[i] |= s == *b;
+            }
+        }
+        if sold == [true, true] {
+            break;
+        }
+    }
+    assert_eq!(sold, [true, true], "both still in Tavern rolls");
+}

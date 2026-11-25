@@ -5574,8 +5574,9 @@ pub fn hand_protected(source: CardId) -> bool {
 }
 
 /// Tavern spells that effects never generate ("get a random Tavern spell", Discover): they
-/// still show up in the Tavern. Invoke the Devourer (user report: random spells never give it).
-const NOT_GENERATED_SPELLS: [&str; 1] = ["EBG_Spell_032"];
+/// still show up in the Tavern. Invoke the Devourer (user report: random spells never give it);
+/// Robust Evolution and Perfect Vision (user 11-25: "随机不出来").
+const NOT_GENERATED_SPELLS: [&str; 3] = ["EBG_Spell_032", "BG30_804", "BG28_838"];
 
 fn generated(d: &CardDef) -> bool {
     !NOT_GENERATED_SPELLS.contains(&d.id.as_str())
