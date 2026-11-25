@@ -1439,17 +1439,28 @@ fn new_spells() -> Vec<(&'static str, Script)> {
             },
         ),
         // Echoing Roar (returning, 37.2: 2 Gold, +3/+3): give a friendly minion "At the end of
-        // your turn, gain +3/+3" (the spell is attached as that enchantment).
+        // your turn, gain +3/+3" (the spell is attached as that enchantment). The Tavern spell
+        // bonus at cast is added and kept (user 11-25: "吃打出的时候的法强"): packed in the
+        // attachment data, attack in the low 16 bits, health in the high 15.
         (
             ECHOING_ROAR,
             Script {
                 spell: Some(|c, me, t| {
+                    let (a, h) = if is_tavern_spell_instance(me.card, me.data) {
+                        c.spell_extra(me.side)
+                    } else {
+                        (0, 0)
+                    };
+                    let data = a.clamp(0, 0xFFFF) | (h.clamp(0, 0x7FFF) << 16);
                     if let Some(m) = c.minion_mut(t) {
-                        m.attach(me.card, 0);
+                        m.attach(me.card, data);
                     }
                 }),
                 spell_target: TargetSpec::Friendly,
-                end_of_turn: Some(|c, me| c.buff(me.eid, 3, 3)),
+                end_of_turn: Some(|c, me| {
+                    let (a, h) = (me.data & 0xFFFF, me.data >> 16);
+                    c.buff(me.eid, 3 + a, 3 + h)
+                }),
                 ..E
             },
         ),

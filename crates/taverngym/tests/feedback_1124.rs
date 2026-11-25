@@ -1000,3 +1000,57 @@ fn golden_ossifier_summons_two_plain_skeletons() {
             .contains("two 1/1 Skeletons")
     );
 }
+
+// ---------------------------------------------------------------- 11-25 rulings
+
+#[test]
+fn unmasked_identity_is_never_generated() {
+    // User 11-25: "随机法术不能出现发现技能": random Tavern spells (Discover, get / cast a
+    // random spell) never give Unmasked Identity (EBG_Spell_037); the Tavern still sells it.
+    let banned = cid("EBG_Spell_037");
+    let mut g = game(1150);
+    g.players[0].tier = 6;
+    for _ in 0..1500 {
+        let s = g.with_recruit(0, |c| c.random_spell(|d| d.tier <= 6));
+        let s = s.expect("a random spell");
+        assert_ne!(s, banned, "random_spell gave Unmasked Identity");
+    }
+    for _ in 0..300 {
+        g.players[0].pending.clear();
+        g.with_recruit(0, |c| c.discover_spell(0, cid("BG28_168"), 3, |d| d.tier <= 6));
+        let Some(Pending::Discover { options, .. }) = g.players[0].pending.last() else {
+            panic!("a Discover")
+        };
+        assert!(options.iter().all(|o| o.card() != banned), "Discover offered it");
+    }
+    if g.spell_universe.contains(&banned) {
+        let sold = (0..3000).any(|_| {
+            g.with_recruit(0, |c| c.draw_pool_spell(|d| d.tier <= 6)) == Some(banned)
+        });
+        assert!(sold, "still in Tavern rolls");
+    }
+}
+
+#[test]
+fn echoing_roar_keeps_the_spell_power_it_was_cast_with() {
+    // User 11-25: "回响咆哮吃法强 吃打出的时候的法强": the end of turn +3/+3 adds the Tavern
+    // spell bonus as it was when Echoing Roar was cast; later changes don't move it.
+    let mut g = game(61025);
+    set_board(&mut g, 0, &["BG_CFM_315"]);
+    let eid = g.players[0].board[0].eid;
+    let (a0, h0) = (g.players[0].board[0].atk, g.players[0].board[0].max_hp);
+    g.players[0].stats.spell_atk = 2;
+    g.players[0].stats.spell_hp = 1;
+    g.with_recruit(0, |c| c.cast_spell(0, cid("BG28_814"), 0, eid, 0));
+    let eot = |g: &mut Game| {
+        g.with_recruit(0, |c| c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn"))
+    };
+    eot(&mut g);
+    let m = &g.players[0].board[0];
+    assert_eq!((m.atk, m.max_hp), (a0 + 5, h0 + 4), "+3/+3 plus +2/+1 at cast");
+    g.players[0].stats.spell_atk = 10;
+    g.players[0].stats.spell_hp = 10;
+    eot(&mut g);
+    let m = &g.players[0].board[0];
+    assert_eq!((m.atk, m.max_hp), (a0 + 10, h0 + 8), "snapshot, not live");
+}
