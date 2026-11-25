@@ -66,6 +66,7 @@ pub use trinkets_p1::trinket_on_create;
 pub use trinkets_p2::{aurum_gold_check, lock_offered_compass_types};
 pub use trinkets_p3::{player_refresh, price_rule_used, sargeras_ready, tapestry_armed};
 pub use trinkets_p6::{cube_turn_start, grant_trinket, power_trinkets_lost, replace_trinket};
+pub use quests::power_quests_lost;
 pub use trinkets_p8::writhing_tentacles;
 pub use yogg::wheel_of_yogg;
 pub mod helpful;
@@ -1155,6 +1156,17 @@ pub fn after_discover(
                 }
             }
             p.rewards.push(card);
+            // Held by the Evidence: in a Hero Power with it (Sire Denathrius's), and the one
+            // it replaces leaves that power.
+            if let Some(hp) = p.power_quests.iter().find(|e| e.0 == source).map(|e| e.1) {
+                if prev > 0 {
+                    let old = CardId((prev - 1) as u16);
+                    if let Some(i) = p.power_quests.iter().position(|e| e.0 == old && e.1 == hp) {
+                        p.power_quests.remove(i);
+                    }
+                }
+                p.power_quests.push((card, hp));
+            }
             c.set_card_data(side, card, data);
             c.set_card_data(side, source, card.0 as i32 + 1);
             if let Some(f) = script(card).and_then(|s| s.on_attach) {

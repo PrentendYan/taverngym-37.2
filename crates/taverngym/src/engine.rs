@@ -2768,6 +2768,7 @@ impl<'g> Ctx<'g> {
         {
             crate::content::hero_power_removed(self, side, old);
             crate::content::power_trinkets_lost(self, side, old);
+            crate::content::power_quests_lost(self, side, old);
         }
         let name = &db().get(card).name;
         let who = self.who(side);
@@ -2958,6 +2959,15 @@ impl<'g> Ctx<'g> {
         };
         if !(endless && pl.rewards.contains(&q.reward)) {
             pl.rewards.push(q.reward);
+        }
+        // A Quest that sits in a Hero Power (Sire Denathrius's) leaves its Reward there.
+        if let Some(hp) = pl.power_quests.iter().find(|e| e.0 == q.card).map(|e| e.1) {
+            if !endless {
+                pl.power_quests.retain(|e| e.0 != q.card);
+            }
+            if !pl.power_quests.contains(&(q.reward, hp)) {
+                pl.power_quests.push((q.reward, hp));
+            }
         }
         let who = self.who(side);
         let rn = &db().get(q.reward).name;

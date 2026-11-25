@@ -489,13 +489,14 @@ mod tests {
         // Patch-preview cards (tools/preview_cards.py) are not in the bundle.
         let d: Vec<_> = d.iter().filter(|c| !c.id.starts_with("PREVIEW_")).collect();
         // After 37.0.3 and the 37.2 rotation (245 - 112 + 41 minions: 37.0.3's Murcules stays out,
-        // 70 - 9 + 4 spells, 236 - 20 + 1 - 4 trinkets).
+        // 70 - 9 + 4 spells, 236 - 20 + 1 - 4 - 3 trinkets: Orb of the Unknown (both) and
+        // Mysterious Orb are out of 37.2, user 11-25).
         assert_eq!(d.iter().filter(|c| c.pools.minion).count(), 174);
         assert_eq!(d.iter().filter(|c| c.pools.hero).count(), 116);
         assert_eq!(d.iter().filter(|c| c.pools.spell).count(), 65);
         // 37.0.2 / 37.0.3 removed 5 trinkets (tools/overlays/37.0.3.json; Spell-powered Wrench
         // also leaves with 37.2).
-        assert_eq!(d.iter().filter(|c| c.pools.trinket).count(), 213);
+        assert_eq!(d.iter().filter(|c| c.pools.trinket).count(), 210);
     }
 
     #[test]

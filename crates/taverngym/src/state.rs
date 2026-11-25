@@ -1031,6 +1031,14 @@ pub struct Player {
     /// The open extra trinket offer of a Hero Power: (power, pending-stack depth of the offer).
     #[serde(default)]
     pub power_trinket_offer: Option<(CardId, usize)>,
+    /// Quests taken from a Hero Power's offer (Sire Denathrius) and the Rewards they gave, as
+    /// (card, power): they sit in that power and go when it is replaced (user ruling 11-25).
+    /// Saves from before have none recorded: their Quests and Rewards stay.
+    #[serde(default)]
+    pub power_quests: Vec<(CardId, CardId)>,
+    /// The open Quest offer of a Hero Power: (power, pending-stack depth of the offer).
+    #[serde(default)]
+    pub power_quest_offer: Option<(CardId, usize)>,
     /// Targets of unresolved transforming Discovers, in pending-menu stack order.
     #[serde(default)]
     pub discover_targets: Vec<(CardId, EntityId)>,
@@ -1187,6 +1195,8 @@ impl Player {
             cube_sources: Vec::new(),
             power_trinkets: Vec::new(),
             power_trinket_offer: None,
+            power_quests: Vec::new(),
+            power_quest_offer: None,
             discover_targets: Vec::new(),
             hats: Vec::new(),
             quests: Vec::new(),

@@ -195,7 +195,10 @@ fn the_36_6_3_defaults_still_offer_trinkets_and_dark_gifts() {
         gifts |= g.can_dark_gift(0);
         next_turn(&mut g);
     }
-    assert_eq!(trinkets, vec![6, 9]);
+    // The offers of Turns 6 and 9 (the trinket picked on Turn 6 may bring more, as Ornate Clock or
+    // Trip Vouchers do).
+    assert_eq!(trinkets.first(), Some(&6));
+    assert!(trinkets.contains(&9), "{trinkets:?}");
     assert!(gifts);
 }
 

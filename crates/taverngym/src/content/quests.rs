@@ -370,13 +370,80 @@ fn make_golden_eid(c: &mut Ctx, t: EntityId) {
     }
 }
 
+/// Rewards that only do something when they are earned: they are not kept in a Hero Power.
+const ONE_SHOT_REWARDS: [&str; 4] = [
+    "BG24_Reward_310", // Partner in Crime: get your Golden Buddy
+    "BG24_Reward_311", // Another Hidden Body: Discover a minion of your Tier
+    "BG33_Reward_012", // Untold Riches: a Coin Pouch, +5 maximum Gold
+    "BG33_Reward_017", // Cosmic Reward: Discover a second Hero Power
+];
+
+/// Hero Power `power` was replaced: the Quests taken from its offer (Sire Denathrius's), still in
+/// progress, and the Rewards they gave that are not one-shot go with it (user ruling 11-25).
+/// Their ongoing effects stop (most read the Quest / Reward lists; the auras put in place when
+/// earned are undone here); what they already did stays.
+pub fn power_quests_lost(c: &mut Ctx, side: Side, power: CardId) {
+    let Some(p) = c.player(side) else { return };
+    let lost: Vec<CardId> = p
+        .power_quests
+        .iter()
+        .filter(|e| e.1 == power)
+        .map(|e| e.0)
+        .collect();
+    p.power_quests.retain(|e| e.1 != power);
+    for card in lost {
+        let Some(p) = c.player(side) else { return };
+        if let Some(i) = p.quests.iter().position(|q| q.card == card) {
+            p.quests.remove(i);
+        } else if !ONE_SHOT_REWARDS.contains(&db().get(card).id.as_str())
+            && let Some(i) = p.rewards.iter().position(|r| *r == card)
+        {
+            p.rewards.remove(i);
+            match db().get(card).id.as_str() {
+                // Endless Blood Moon: "your Blood Gems have +1/+1".
+                "BG27_Reward_815" => gem_bonus(c, side, -1, -1),
+                // Perpetual Incantation: "your Tavern spells give an extra +2/+1", per time earned.
+                "BG33_Reward_020" => {
+                    let n = c.card_data(side, card).max(1);
+                    if let Some(p) = c.player(side) {
+                        p.stats.spell_atk = p.stats.spell_atk.saturating_sub(2 * n);
+                        p.stats.spell_hp = p.stats.spell_hp.saturating_sub(n);
+                    }
+                    c.set_card_data(side, card, 0);
+                }
+                _ => {}
+            }
+        } else {
+            continue;
+        }
+        let name = &db().get(card).name;
+        let who = c.who(side);
+        c.g.log(|| format!("{who} loses {name} with the Hero Power"));
+    }
+}
+
 pub fn scripts() -> Vec<(&'static str, Script)> {
     vec![
         // Sire Denathrius: at the start of the game, choose one of two Quests.
         (
             "BG24_HERO_100p",
             Script {
-                on_attach: Some(|c, me| c.offer_quests(me.side, 2)),
+                on_attach: Some(|c, me| {
+                    let Some(p) = c.owner[me.side] else { return };
+                    let (pending, quests) =
+                        (c.g.players[p].pending.len(), c.g.players[p].quests.len());
+                    c.offer_quests(me.side, 2);
+                    // The Quest sits in this power (`power_quests`): the offer, or the Quest
+                    // taken at once in combat.
+                    let pl = &mut c.g.players[p];
+                    if pl.pending.len() > pending {
+                        pl.power_quest_offer = Some((me.card, pl.pending.len()));
+                    } else if pl.quests.len() > quests
+                        && let Some(q) = pl.quests.last()
+                    {
+                        pl.power_quests.push((q.card, me.card));
+                    }
+                }),
                 flags: flag::PASSIVE,
                 ..E
             },

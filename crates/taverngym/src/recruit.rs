@@ -2544,7 +2544,21 @@ impl Game {
             Pending::Quest { options, types } => {
                 let (q, r) = options[i];
                 let t = types.get(i).copied().unwrap_or((0, 0));
+                // A Hero Power's Quest offer (Sire Denathrius) is the one at its depth.
+                let depth = self.players[p].pending.len() + 1;
+                let power = match self.players[p].power_quest_offer {
+                    Some((hp, d)) if d >= depth => {
+                        self.players[p].power_quest_offer = None;
+                        (d == depth).then_some(hp)
+                    }
+                    _ => None,
+                };
                 self.with_recruit(p, |ctx| ctx.start_quest_typed(0, q, r, t));
+                if let Some(hp) = power
+                    && self.players[p].quests.iter().any(|x| x.card == q)
+                {
+                    self.players[p].power_quests.push((q, hp));
+                }
             }
             Pending::Timewarp {
                 mut options,
