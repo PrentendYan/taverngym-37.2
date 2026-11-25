@@ -861,3 +861,32 @@ fn amalgam_never_discovers_itself() {
         }
     }
 }
+
+/// Timewarped Rot is an Aberration (official card art; user, 11-25): it is offered only in a
+/// lobby with Aberrations, never in an Undead lobby without them.
+#[test]
+fn timewarped_rot_is_an_aberration_and_needs_aberrations_in_the_lobby() {
+    use taverngym::content::timewarp;
+    use taverngym::types::Races;
+    let rot = cid(ROT);
+    assert_eq!(db().get(rot).races, Races::ABERRATION);
+    assert_eq!(db().get(rot).tw_types, Races::ABERRATION);
+    let found = |lobby: Races, board: &[&str]| -> bool {
+        let mut g = game(1);
+        g.lobby_races = lobby;
+        set_board(&mut g, 0, board);
+        g.with_recruit(0, |c| timewarp::discover_cards(c, 0, false, 2, 100, true))
+            .contains(&rot)
+    };
+    let base = Races::BEAST.union(Races::ELEMENTAL).union(Races::MECH);
+    let undead = ["BG25_010", "BG25_010", "BG25_010"];
+    let aberrations = ["BG36_308", "BG36_308", "BG36_308"];
+    assert!(
+        !found(base.union(Races::UNDEAD), &undead),
+        "offered in an Undead lobby without Aberrations"
+    );
+    assert!(
+        found(base.union(Races::ABERRATION), &aberrations),
+        "not offered in an Aberration lobby"
+    );
+}
