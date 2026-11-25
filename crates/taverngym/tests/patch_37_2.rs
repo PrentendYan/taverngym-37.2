@@ -103,13 +103,14 @@ fn game_37_2(seed: u64) -> Game {
     g
 }
 
-/// Everyone leaves a Timewarp visit, answers other choices with option 0 and ends the turn.
+/// Everyone spends a Timewarp visit (there is no leaving), answers other choices with option 0
+/// and ends the turn.
 fn next_turn(g: &mut Game) {
     for p in 0..8 {
         g.players[p].health = 200;
         while let Some(pd) = g.players[p].pending.last() {
             let i = if matches!(pd, Pending::Timewarp { .. }) {
-                pd.len() - 1
+                (0..pd.len()).find(|i| g.option_legal(p, *i)).unwrap()
             } else {
                 0
             };

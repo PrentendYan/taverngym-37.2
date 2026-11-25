@@ -93,16 +93,14 @@ fn dawn_of_the_infinite_skips_turn_one_for_the_major_timewarp_and_locks_its_card
         panic!("expected the Timewarp")
     };
     assert!(major, "the Major Timewarp");
-    // Buy a minion from it, then leave.
+    // Buy a minion from it, then spend the rest (there is no leaving).
     let i = options
         .iter()
         .position(|(item, cost)| item.as_minion().is_some() && *cost <= chronum)
         .expect("an affordable minion");
     let bought = options[i].0.card();
     g.apply(0, Action::Choose(i)).unwrap();
-    if let Some(Pending::Timewarp { options, .. }) = g.players[0].pending.last().cloned() {
-        g.apply(0, Action::Choose(options.len())).unwrap();
-    }
+    finish_timewarp(&mut g, 0);
     assert!(g.players[0].pending.is_empty());
     let hid = g.players[0]
         .hand
@@ -132,10 +130,8 @@ fn dawn_of_the_infinite_does_not_lock_cards_from_elsewhere() {
     g.players[0].set_hero_power(0, cid("PREVIEW_301p"));
     let before = give(&mut g, 0, "BG28_897");
     start_of_turn(&mut g, 0);
-    // Leave without buying; a card arrives from elsewhere during the turn.
-    if let Some(Pending::Timewarp { options, .. }) = g.players[0].pending.last().cloned() {
-        g.apply(0, Action::Choose(options.len())).unwrap();
-    }
+    // Finish the visit; a card arrives from elsewhere during the turn.
+    finish_timewarp(&mut g, 0);
     let later = give(&mut g, 0, "BG36_345");
     g.apply(0, Action::EndTurn).unwrap();
     for hid in [before, later] {

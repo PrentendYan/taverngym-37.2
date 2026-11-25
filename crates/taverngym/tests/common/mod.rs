@@ -104,3 +104,21 @@ pub fn combat_ctx(g: &mut Game) -> Ctx<'_> {
 pub fn fight(g: &mut Game) -> taverngym::combat::CombatOutcome {
     g.simulate_combat(0, Some(1), None)
 }
+
+/// Finish player `p`'s Timewarp visit the only way there is (no leaving, user 11-25): buy the
+/// first affordable card until nothing is affordable, answering with the first legal option
+/// whatever a purchase opens on top. Choices under the visit stay pending.
+pub fn finish_timewarp(g: &mut Game, p: PlayerId) {
+    let mut guard = 0;
+    while g.players[p]
+        .pending
+        .iter()
+        .any(|x| matches!(x, Pending::Timewarp { .. }))
+    {
+        let top = g.players[p].pending.last().unwrap();
+        let i = (0..top.len()).find(|i| g.option_legal(p, *i)).unwrap();
+        g.apply(p, Action::Choose(i)).unwrap();
+        guard += 1;
+        assert!(guard < 64, "the visit does not close");
+    }
+}

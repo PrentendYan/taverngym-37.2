@@ -792,8 +792,9 @@ fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
             "kind": "timewarp",
             "major": major,
             "chronum": chronum,
-            // Choosing index `leave` exits the Timewarped Tavern.
-            "leave": options.len(),
+            // No leaving the Timewarped Tavern (user, 11-25): `leave` is null, except on a visit
+            // saved with nothing affordable, where that index closes it.
+            "leave": (!options.iter().any(|o| o.1 <= *chronum)).then_some(options.len()),
             "options": options.iter().map(|(it, cost)| {
                 let mut v = item_json(it);
                 v["chronum_cost"] = json!(cost);

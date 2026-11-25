@@ -2491,10 +2491,19 @@ impl Game {
             // fork: every trinket option can be bought: one you can't afford costs the Gold you
             // have (upstream: price <= Gold, or free).
             Some(Pending::Trinket { options, .. }) => i < options.len(),
-            // The last index leaves the Timewarped Tavern; a card needs its Chronum.
+            // A card needs its Chronum. There is no leaving the Timewarped Tavern (user, 11-25:
+            // "现在不再提供退出时空扭曲这个操作 不能退出"): the visit ends once nothing is
+            // affordable. The last index only closes a visit saved with nothing affordable
+            // (never opened now), so such a state is not a dead end.
             Some(Pending::Timewarp {
                 options, chronum, ..
-            }) => i == options.len() || options.get(i).is_some_and(|o| o.1 <= *chronum),
+            }) => {
+                let affordable = |o: &(Item, i32)| o.1 <= *chronum;
+                match options.get(i) {
+                    Some(o) => affordable(o),
+                    None => i == options.len() && !options.iter().any(affordable),
+                }
+            }
             Some(top) => i < top.len(),
         }
     }

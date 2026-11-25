@@ -172,7 +172,8 @@ fn pick_option(g: &mut Game, p: PlayerId, top: &Pending) -> usize {
             .unwrap_or(0),
         Pending::HeroSelect { options } => bot_draw(g, p, options.len()),
         Pending::Quest { options, .. } => bot_draw(g, p, options.len()),
-        // The dearest affordable card; leave when nothing is affordable.
+        // The dearest affordable card (the last index only closes a visit saved with nothing
+        // affordable).
         Pending::Timewarp {
             options, chronum, ..
         } => options

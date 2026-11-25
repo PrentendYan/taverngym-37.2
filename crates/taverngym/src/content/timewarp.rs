@@ -372,6 +372,11 @@ pub fn open(c: &mut Ctx, side: Side, major: bool) {
         c.g.cfg.timewarp_chronum + saved
     };
     let kind = if major { "Major" } else { "Minor" };
+    // No leaving the visit (user, 11-25): one that can buy nothing ends at once.
+    if !options.iter().any(|o| o.1 <= chronum) {
+        c.g.log(|| format!("p{p} can afford nothing in the {kind} Timewarp ({chronum} Chronum)"));
+        return;
+    }
     c.g.log(|| format!("p{p} visits the {kind} Timewarp with {chronum} Chronum"));
     c.g.players[p].pending.push(Pending::Timewarp {
         options,

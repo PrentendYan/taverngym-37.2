@@ -204,9 +204,7 @@ fn eternus_records_what_holds_the_cards() {
         .expect("an affordable minion");
     let bought = options[i].0.card();
     g.apply(0, Action::Choose(i)).unwrap();
-    if let Some(Pending::Timewarp { options, .. }) = g.players[0].pending.last().cloned() {
-        g.apply(0, Action::Choose(options.len())).unwrap();
-    }
+    finish_timewarp(&mut g, 0);
     g.apply(0, Action::EndTurn).unwrap();
     let v = me(&g);
     let card = v["hand"]

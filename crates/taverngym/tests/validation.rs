@@ -427,14 +427,14 @@ fn timewarp_visit_spends_chronum_and_keeps_the_rest() {
     g.with_recruit(0, |c| taverngym::content::timewarp::open(c, 0, true));
     let (options, chronum, major) = timewarp(&g, 0).expect("a visit");
     assert!(major && chronum == 2 && options.len() == 5);
-    // Only Choose is legal: the five cards that are affordable, and "leave".
+    // Only Choose is legal: the five cards that are affordable; no "leave" (user 11-25).
     let legal = g.legal_actions(0);
     assert!(
         legal
             .iter()
             .all(|a| matches!(Action::decode(*a), Some(Action::Choose(_))))
     );
-    assert!(legal.contains(&Action::Choose(5).encode()), "leave");
+    assert!(!legal.contains(&Action::Choose(5).encode()), "no leave");
     // Buy a 1-Chronum card: it is in hand (no Gold spent), the visit goes on with 1 Chronum.
     let gold = g.players[0].gold;
     let first = options[0].0.card();
@@ -446,8 +446,10 @@ fn timewarp_visit_spends_chronum_and_keeps_the_rest() {
     // The 2-Chronum cards are no longer affordable.
     let dear = rest.iter().position(|o| o.1 >= 2).unwrap();
     assert!(g.apply(0, Action::Choose(dear)).is_err());
-    // Leave with 1 Chronum: it is lost; the next visit has 2 again.
-    g.apply(0, Action::Choose(rest.len())).unwrap();
+    // No leaving with 1 Chronum (user 11-25): spend it, the visit ends; the next has 2 again.
+    assert!(g.apply(0, Action::Choose(rest.len())).is_err(), "no leave");
+    let cheap = rest.iter().position(|o| o.1 == 1).unwrap();
+    g.apply(0, Action::Choose(cheap)).unwrap();
     assert!(timewarp(&g, 0).is_none());
     assert_eq!(g.players[0].chronum_saved, 0);
     g.with_recruit(0, |c| taverngym::content::timewarp::open(c, 0, true));
@@ -494,15 +496,15 @@ fn timewarp_system_is_off_but_morchie_and_murozond_visit() {
         for turn in 2..=9 {
             while g.turn < turn {
                 g.players[0].gold = 20;
-                // Answer every offer; leave a Timewarp visit at once (after recording it).
+                // Answer every offer; spend a Timewarp visit (after recording it).
                 for p in 0..8 {
                     while let Some(top) = g.players[p].pending.last() {
                         let i = match top {
-                            Pending::Timewarp { options, major, .. } => {
-                                if p == 0 {
+                            Pending::Timewarp { major, .. } => {
+                                if p == 0 && seen.last() != Some(&(g.turn, *major)) {
                                     seen.push((g.turn, *major));
                                 }
-                                options.len()
+                                (0..top.len()).find(|i| g.option_legal(p, *i)).unwrap()
                             }
                             _ => 0,
                         };

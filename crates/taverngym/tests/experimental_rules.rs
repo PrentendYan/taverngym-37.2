@@ -176,21 +176,22 @@ fn final_combat_settles_both_seats_and_ghost_but_simulation_does_not() {
 }
 
 #[test]
-fn timewarp_balance_survives_exit_and_investment_pays_next_visit() {
+fn timewarp_balance_carries_between_visits_and_investment_pays_next_visit() {
+    // No leaving a visit (user 11-25): what a visit could not spend carries to the next one
+    // this turn, with no second grant.
     let mut g = experiment(PATCH);
     g.with_recruit(0, |c| taverngym::content::timewarp::open(c, 0, false));
-    let n = g.players[0].pending.last().unwrap().len() - 1;
-    g.apply(0, Action::Choose(n)).unwrap();
-    assert_eq!(g.players[0].chronum_balance, 2);
+    finish_timewarp(&mut g, 0);
+    let left = g.players[0].chronum_balance;
+    assert!((0..2).contains(&left));
     g.players[0].chronum_saved = 1;
     g.with_recruit(0, |c| taverngym::content::timewarp::open(c, 0, true));
     let Pending::Timewarp { chronum, .. } = g.players[0].pending.last().unwrap() else {
         panic!()
     };
-    assert_eq!(*chronum, 3);
+    assert_eq!(*chronum, left + 1);
     assert_eq!(g.players[0].chronum_saved, 0);
-    let n = g.players[0].pending.last().unwrap().len() - 1;
-    g.apply(0, Action::Choose(n)).unwrap();
+    finish_timewarp(&mut g, 0);
     g.apply(0, Action::EndTurn).unwrap();
     assert_eq!(g.players[0].chronum_balance, 0);
 }
@@ -243,8 +244,7 @@ fn tavern_visits_block_actions_and_suspend_ordinary_stat_watchers() {
     }
     g.with_recruit(0, |c| c.buff(e, 1, 0));
     assert_eq!(g.players[0].board[1].hp, old);
-    let n = g.players[0].pending.last().unwrap().len() - 1;
-    g.apply(0, Action::Choose(n)).unwrap();
+    finish_timewarp(&mut g, 0);
     g.with_recruit(0, |c| c.buff(e, 1, 0));
     assert_eq!(g.players[0].board[1].hp, old + 3);
 }
@@ -264,8 +264,7 @@ fn timewarp_takes_precedence_over_retained_turn_six_trinket() {
             .iter()
             .any(|x| matches!(x, Pending::Trinket { .. }))
     );
-    let n = g.players[0].pending.last().unwrap().len() - 1;
-    g.apply(0, Action::Choose(n)).unwrap();
+    finish_timewarp(&mut g, 0);
     assert!(matches!(
         g.players[0].pending.last(),
         Some(Pending::Trinket { .. })
