@@ -661,3 +661,20 @@ fn timewarped_prophet_of_the_boar_is_only_offered_with_quilboar() {
     }
     assert!(without > 0 && with > 0, "with {with} without {without}");
 }
+
+// ---------------------------------------------------------------- Murcules
+
+#[test]
+fn murcules_is_not_in_the_37_2_pool() {
+    // User 11-25: "注意被移除的随从不会又回来". 37.0.3 put Murcules back; 37.2 does not have it.
+    let murcules = cid("BG27_023");
+    assert!(!db().get(murcules).pools.minion);
+    assert!(!db().get(db().golden_of(murcules)).pools.minion);
+    for seed in 0..30 {
+        let g = Game::new(seed, RulesConfig::patch_37_2());
+        assert!(!g.universe.contains(&murcules), "seed {seed}");
+    }
+    // Its 37.0.3 script and stats stay, for any other way it is generated.
+    assert!(taverngym::script::script(murcules).is_some());
+    assert_eq!((db().get(murcules).atk, db().get(murcules).hp), (5, 3));
+}

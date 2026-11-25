@@ -15,8 +15,8 @@ fn cost(id: &str) -> i32 {
 #[test]
 fn patch_37_pool_changes() {
     let d = db();
-    // 37.0.2: Murcules returns, Expert Aviator leaves.
-    assert!(d.get(cid("BG27_023")).pools.minion, "Murcules in the pool");
+    // 37.0.2: Murcules returns, Expert Aviator leaves; 37.2 keeps Murcules out (user 11-25).
+    assert!(!d.get(cid("BG27_023")).pools.minion, "Murcules not in the 37.2 pool");
     assert!(
         !d.get(cid("BG34_140")).pools.minion,
         "Expert Aviator out of the pool"

@@ -672,8 +672,8 @@ fn pool_tag_rule_excludes_rot_hide_gnoll_by_default() {
         .filter(|c| c.pools.minion && c.pool_tag <= 1 && !c.id.starts_with("PREVIEW_"))
         .count();
     assert_eq!(
-        eligible, 174,
-        "175 candidates (37.0.3 Murcules, 37.2 rotation) minus Rot Hide Gnoll"
+        eligible, 173,
+        "174 candidates (37.2 rotation) minus Rot Hide Gnoll"
     );
     let excl = RulesConfig {
         excluded_cards: vec!["BG25_001".into()],

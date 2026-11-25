@@ -269,7 +269,8 @@ fn murcules_gives_a_hand_minion_3_3() {
         },
     );
     assert_eq!(hand_minion_stats(&g, 0), (6, 6), "+3/+3 (was +2/+2)");
-    assert!(db().get(cid("BG27_023")).pools.minion);
+    // Out of the 37.2 pool (user 11-25); the script stays for other ways to get it.
+    assert!(!db().get(cid("BG27_023")).pools.minion);
 }
 
 #[test]
