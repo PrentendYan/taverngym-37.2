@@ -2248,7 +2248,11 @@ fn malchezaar_refreshes_cost_health_and_soul_rewinder_rewinds() {
     assert!(g.legal_mask(0)[Action::Refresh.encode()]);
     g.apply(0, Action::Refresh).unwrap();
     assert_eq!(g.players[0].health + g.players[0].armor, hp + armor - 1);
-    assert_eq!(stats(&g, 0)[1], (6, 10), "Tichondrius (37.2, 4/8): Demons +2/+2");
+    assert_eq!(
+        stats(&g, 0)[1],
+        (6, 10),
+        "Tichondrius (37.2, 4/8): Demons +2/+2"
+    );
     // With Soul Rewinder the damage is rewound (once, however many rewinders).
     set_board(&mut g, 0, &["BG26_524", "BG26_174", "BG26_174"]);
     let (hp, armor) = (g.players[0].health, g.players[0].armor);
@@ -6159,7 +6163,12 @@ fn discover_hero_power_waits_for_unlock_turns() {
         g.with_recruit(0, |c| c.offer_hero_powers(0, 500, 0, &[]))
     };
     // "(Unlocks on Turn 3.)" and Shudderwock (Turn 3); Drek'Thar and Vanndar: Turn 7.
-    let t3 = ["BG31_HERO_006p", "BG23_HERO_306p", "TB_BaconShop_HP_022", "TB_BaconShop_HP_039t"];
+    let t3 = [
+        "BG31_HERO_006p",
+        "BG23_HERO_306p",
+        "TB_BaconShop_HP_022",
+        "TB_BaconShop_HP_039t",
+    ];
     let t7 = ["BG22_HERO_002p", "BG22_HERO_003p"];
     let o = offer(2);
     for id in t3.iter().chain(&t7) {
@@ -6184,9 +6193,16 @@ fn generated_hero_powers_never_include_banned_ones() {
     // Plain Discovers and Power of the Storm: every generation ban applies (Sir Finley and
     // King of Duality are covered in tests/hero_power_bans.rs).
     use taverngym::content::{HpSource, hero_power_generation_bans};
-    let mut banned: Vec<CardId> = hero_power_generation_bans(HpSource::Other).map(cid).collect();
+    let mut banned: Vec<CardId> = hero_power_generation_bans(HpSource::Other)
+        .map(cid)
+        .collect();
     banned.extend(
-        ["TB_BaconShop_HP_001", "BG21_HERO_000p", "TB_BaconShop_HP_056"].map(cid),
+        [
+            "TB_BaconShop_HP_001",
+            "BG21_HERO_000p",
+            "TB_BaconShop_HP_056",
+        ]
+        .map(cid),
     );
     let mut seen = std::collections::HashSet::new();
     for seed in 0..200 {
@@ -6200,7 +6216,11 @@ fn generated_hero_powers_never_include_banned_ones() {
             for c in &o {
                 assert!(!banned.contains(c), "seed {seed}: {}", db().get(*c).id);
                 let unlock = taverngym::content::hero_power_unlock_turn(*c);
-                assert!(unlock <= turn, "seed {seed}: {} locked on turn {turn}", db().get(*c).id);
+                assert!(
+                    unlock <= turn,
+                    "seed {seed}: {} locked on turn {turn}",
+                    db().get(*c).id
+                );
             }
             seen.extend(o);
         }
@@ -6216,7 +6236,11 @@ fn generated_hero_powers_never_include_banned_ones() {
             panic!("seed {seed}: no Nguyen Hero Power choice")
         };
         for c in options {
-            assert!(!banned.contains(c), "seed {seed} Nguyen: {}", db().get(*c).id);
+            assert!(
+                !banned.contains(c),
+                "seed {seed} Nguyen: {}",
+                db().get(*c).id
+            );
         }
     }
     // Ordinary powers still come out, a Turn 3 one once it is unlocked.
@@ -8864,6 +8888,11 @@ fn master_nguyen_is_not_offered_locked_or_quest_powers() {
     ] {
         assert!(out(12, id), "{id}");
     }
+    // Piggy Bank (Skycap'n Kragg): never offered to Master Nguyen (user 11-26: 阮大师不能出现小猪存钱罐技能
+    // 换技能也不能换出来 只有那个扭曲可以 - only the Timewarped Piggy Bank card gives it).
+    for turn in [1, 2, 5, 12] {
+        assert!(out(turn, "TB_BaconShop_HP_076"), "Piggy Bank on turn {turn}");
+    }
     // An ordinary power is not excluded.
     assert!(!out(2, "TB_BaconShop_HP_001"));
     // Nguyen's own offer on Turn 2 holds none of them.
@@ -10404,7 +10433,8 @@ fn power_of_the_storm_discovered_mid_turn_chooses_at_once() {
         });
         g.apply(0, Action::Choose(0)).unwrap();
         assert_eq!(g.players[0].powers[slot as usize].card, storm);
-        let Some(Pending::HeroPowerChoice { options, slot: s }) = g.players[0].pending.last().cloned()
+        let Some(Pending::HeroPowerChoice { options, slot: s }) =
+            g.players[0].pending.last().cloned()
         else {
             panic!("slot {slot}: the Storm offers at once")
         };
@@ -14316,7 +14346,6 @@ fn etc_only_offers_buddies_outside_the_buddy_generation_ban_pool() {
     }
 }
 
-
 #[test]
 fn silas_tickets_in_view() {
     // The client shows Silas Darkmoon's tickets: each Tavern card's `ticket` flag and the
@@ -14337,7 +14366,13 @@ fn silas_tickets_in_view() {
     g.cfg.silas_ticket_pct = 0;
     g.players[0].powers[0].values.clear();
     let v = taverngym::debug::view(&g, 0);
-    assert!(v["me"]["shop"].as_array().unwrap().iter().all(|s| s["ticket"] == false));
+    assert!(
+        v["me"]["shop"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|s| s["ticket"] == false)
+    );
 }
 
 /// Attacks the Tavish-fired minion makes at Start of Combat (consecutive attack lines right

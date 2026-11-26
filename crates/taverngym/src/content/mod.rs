@@ -482,8 +482,9 @@ pub fn hand_start_of_turn(c: &mut Ctx, side: Side) {
 /// The in-hand "each turn, transform" effect a hand card carries: its own (a Tavern spell with
 /// flag TURN_IN_HAND) or the one of the card it came from (`HandCard::shifting`).
 fn shifting_source(h: &crate::state::HandCard) -> Option<(EntityId, CardId)> {
-    let in_hand =
-        |card: CardId| script(card).is_some_and(|s| s.has_flag(flag::TURN_IN_HAND) && s.start_of_turn.is_some());
+    let in_hand = |card: CardId| {
+        script(card).is_some_and(|s| s.has_flag(flag::TURN_IN_HAND) && s.start_of_turn.is_some())
+    };
     if let Some(src) = h.shifting.filter(|s| in_hand(*s)) {
         return Some((h.hid, src));
     }
@@ -680,7 +681,11 @@ pub fn hero_power_generation_bans(src: HpSource) -> impl Iterator<Item = &'stati
 /// for none.
 pub fn hero_power_unlock_turn(hp: CardId) -> u32 {
     let l = hp_limits(hp);
-    if l.special == 1 { l.turn.max(3) } else { l.turn }
+    if l.special == 1 {
+        l.turn.max(3)
+    } else {
+        l.turn
+    }
 }
 
 /// Hero Power usage limits parsed from its text: "(Unlocks at Tier N)", "(Unlocks on Turn
@@ -1365,14 +1370,23 @@ const QUEST_POWERS: [&str; 9] = [
     "TB_BaconShop_HP_106", // Tickatus: every 4 turns
 ];
 
-/// Hero Powers Master Nguyen is not offered on `turn`: the quest-like ones and those still locked
-/// on that turn ("Unlocks on Turn N": no Turn 3 power on Turn 2).
+/// Hero Powers Master Nguyen is never offered (user 11-26: 阮大师不能出现小猪存钱罐技能 换技能也不能换出来
+/// 只有那个扭曲可以): Piggy Bank comes only from the Timewarped Piggy Bank card.
+const NGUYEN_NEVER: [&str; 1] = [
+    "TB_BaconShop_HP_076", // Skycap'n Kragg: Piggy Bank
+];
+
+/// Hero Powers Master Nguyen is not offered on `turn`: the quest-like ones, NGUYEN_NEVER and
+/// those still locked on that turn ("Unlocks on Turn N": no Turn 3 power on Turn 2).
 pub fn nguyen_excluded(turn: u32) -> Vec<CardId> {
     db().iter()
         .filter(|c| c.kind == crate::cards::CardKind::HeroPower)
         .filter(|c| {
             let l = hp_limits(c.cid);
-            l.turn > turn || (l.special == 1 && turn < 3) || QUEST_POWERS.contains(&c.id.as_str())
+            l.turn > turn
+                || (l.special == 1 && turn < 3)
+                || QUEST_POWERS.contains(&c.id.as_str())
+                || NGUYEN_NEVER.contains(&c.id.as_str())
         })
         .map(|c| c.cid)
         .collect()
@@ -1817,16 +1831,16 @@ pub fn types_not_controlled(c: &Ctx, side: Side, keep: impl Fn(&Minion) -> bool)
     } else {
         c.g.lobby_races
     };
-    let (typed, all_type) = c.boards[side]
-        .iter()
-        .filter(|m| m.alive() && keep(m))
-        .fold((Races::NONE, 0u32), |(t, n), m| {
+    let (typed, all_type) = c.boards[side].iter().filter(|m| m.alive() && keep(m)).fold(
+        (Races::NONE, 0u32),
+        |(t, n), m| {
             if m.races == Races::ALL {
                 (t, n + 1)
             } else {
                 (t.union(m.races), n)
             }
-        });
+        },
+    );
     let free = Races(lobby.0 & !typed.0);
     if free.0.count_ones() <= all_type {
         Races::NONE
