@@ -909,12 +909,12 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Tickatus: Activate (2): Discover a Tier 3 Darkmoon Prize (golden: two
-        // Discovers).
+        // Timewarped Tickatus: Activate (3): Discover a Tier 3 Darkmoon Prize (golden: two
+        // Discovers). 37.2 errata (user 11-26): was Activate (2).
         (
             TICKATUS,
             Script {
-                activate: Some((2, TargetSpec::None, |c, me, _| {
+                activate: Some((3, TargetSpec::None, |c, me, _| {
                     for _ in 0..me.g() {
                         super::darkmoon::discover_prize(c, me.side, me.card, 3);
                     }

@@ -298,16 +298,16 @@
    "keywords": [
     "TRIGGER_VISUAL"
    ],
-   "text": "Whenever a friendly Elemental gains a Bonus Keyword, give your minions +6/+6.",
-   "text_zh": "每当一个友方元素获得一个额外关键词，使你的随从获得+6/+6。",
+   "text": "Whenever a friendly minion gains a Bonus Keyword, give your minions +6/+6.",
+   "text_zh": "每当一个友方随从获得一个额外关键词，使你的随从获得+6/+6。",
    "pools": [
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
    "golden": {
-    "text": "Whenever a friendly Elemental gains a Bonus Keyword, give your minions +12/+12.",
-    "text_zh": "每当一个友方元素获得一个额外关键词，使你的随从获得+12/+12。"
+    "text": "Whenever a friendly minion gains a Bonus Keyword, give your minions +12/+12.",
+    "text_zh": "每当一个友方随从获得一个额外关键词，使你的随从获得+12/+12。"
    }
   },
   {
@@ -324,16 +324,16 @@
    "keywords": [
     "TRIGGER_VISUAL"
    ],
-   "text": "Whenever a friendly Elemental gains a Bonus Keyword, gain +3/+4.",
-   "text_zh": "每当一个友方元素获得一个额外关键词，获得+3/+4。",
+   "text": "Whenever a friendly minion gains a Bonus Keyword, gain +3/+4.",
+   "text_zh": "每当一个友方随从获得一个额外关键词，获得+3/+4。",
    "pools": [
     "minion"
    ],
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed",
    "golden": {
-    "text": "Whenever a friendly Elemental gains a Bonus Keyword, gain +6/+8.",
-    "text_zh": "每当一个友方元素获得一个额外关键词，获得+6/+8。"
+    "text": "Whenever a friendly minion gains a Bonus Keyword, gain +6/+8.",
+    "text_zh": "每当一个友方随从获得一个额外关键词，获得+6/+8。"
    }
   },
   {
@@ -3376,8 +3376,8 @@
    "source": "https://hearthstone.blizzard.com/en-us/news/24316976",
    "status": "37.2 early look (2026-11-23), en https://hearthstone.blizzard.com/en-us/news/24316976 + zh-CN https://hs.blizzard.cn/news/24316976/index.html; golden text unconfirmed; minion type = user-reviewed table (not official)",
    "kind": "minion",
-   "atk": 7,
-   "hp": 9,
+   "atk": 8,
+   "hp": 8,
    "races": [
     "DRAGON"
    ],
@@ -3764,8 +3764,8 @@
    "name_zh": "时空扭曲提克特斯",
    "tier": 5,
    "cost": 1,
-   "text": "Activate (2): Discover a Tier 3 Darkmoon Prize.",
-   "text_zh": "发动（2）：发现一个等级3的暗月奖品。",
+   "text": "Activate (3): Discover a Tier 3 Darkmoon Prize.",
+   "text_zh": "发动（3）：发现一个等级3的暗月奖品。",
    "pools": [
     "timewarp"
    ],
@@ -4180,10 +4180,10 @@
    ]
   },
   "tier7": {
-   "add": [],
-   "remove": [
+   "add": [
     "BG34_320"
-   ]
+   ],
+   "remove": []
   }
  },
  "changes": {

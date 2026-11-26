@@ -76,13 +76,6 @@ pub fn gained_keyword(me: Me, e: &Event) -> bool {
     matches!(e, Event::KeywordGained { side, .. } if *side == me.side)
 }
 
-/// "Whenever a friendly Elemental gains a Bonus Keyword" (the official zh-CN text of Desert
-/// Duelist and Driftaway Djinni; the en article says "a friendly minion").
-pub fn elemental_gained_keyword(c: &Ctx, me: Me, e: &Event) -> bool {
-    matches!(e, Event::KeywordGained { side, eid, .. }
-        if *side == me.side && c.minion(*eid).is_some_and(|m| m.is(Races::ELEMENTAL)))
-}
-
 pub fn attacked(me: Me, e: &Event) -> bool {
     matches!(e, Event::Attacks { defender, .. } if *defender == me.eid)
 }
@@ -427,13 +420,13 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Desert Duelist: whenever a friendly Elemental gains a Bonus Keyword, give your minions
-        // +6/+6.
+        // Desert Duelist: whenever a friendly minion gains a Bonus Keyword, give your minions
+        // +6/+6. (37.2 errata, user 11-26: any friendly minion, not only Elementals.)
         (
             "PREVIEW_013",
             Script {
                 on_event: Some(|c, me, e| {
-                    if elemental_gained_keyword(c, me, e) {
+                    if gained_keyword(me, e) {
                         for t in c.friendly(me.side) {
                             c.buff(t, 6 * me.g(), 6 * me.g());
                         }
@@ -443,12 +436,13 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Driftaway Djinni: whenever a friendly Elemental gains a Bonus Keyword, gain +3/+4.
+        // Driftaway Djinni: whenever a friendly minion gains a Bonus Keyword, gain +3/+4.
+        // (37.2 errata, user 11-26: any friendly minion, not only Elementals.)
         (
             "PREVIEW_014",
             Script {
                 on_event: Some(|c, me, e| {
-                    if elemental_gained_keyword(c, me, e) {
+                    if gained_keyword(me, e) {
                         c.buff(me.eid, 3 * me.g(), 4 * me.g());
                     }
                 }),
