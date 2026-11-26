@@ -3272,15 +3272,29 @@ impl<'g> Ctx<'g> {
                                 self.g.players[p].owed.retain(|x| x.1.eid != eid);
                             }
                             if fire {
-                                let foes: Vec<EntityId> = self.boards[1 - s]
-                                    .iter()
-                                    .filter(|m| m.alive())
-                                    .map(|m| m.eid)
-                                    .collect();
-                                if let Some(&t) = self.g.rng.pick(&foes) {
+                                // Fired like a normal attack: Windfury 2, Mega-Windfury 4 (user
+                                // 11-26), each at a random enemy minion; its kills resolve right
+                                // away. It stops when it dies or the enemy has no minions left.
+                                let mut n = self.minion(e).map_or(0, crate::combat::attack_count);
+                                let mut k = 0;
+                                while k < n {
+                                    k += 1;
+                                    if !self.minion(e).is_some_and(|m| m.alive() && m.atk > 0) {
+                                        break;
+                                    }
+                                    let foes: Vec<EntityId> = self.boards[1 - s]
+                                        .iter()
+                                        .filter(|m| m.alive())
+                                        .map(|m| m.eid)
+                                        .collect();
+                                    let Some(&t) = self.g.rng.pick(&foes) else {
+                                        break;
+                                    };
                                     crate::combat::do_attack(self, s, e, t);
-                                    // Like `attack_now`: its kills resolve right away.
                                     self.resolve_deaths();
+                                    if let Some(m) = self.minion(e) {
+                                        n = n.max(crate::combat::attack_count(m));
+                                    }
                                 }
                             }
                         }

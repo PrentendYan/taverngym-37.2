@@ -594,7 +594,7 @@ pub fn pick_target(ctx: &mut Ctx, side: Side) -> Option<EntityId> {
         .map(|m| m.eid)
 }
 
-fn attack_count(m: &Minion) -> u32 {
+pub(crate) fn attack_count(m: &Minion) -> u32 {
     if m.has(Kw::MEGA_WINDFURY) {
         4
     } else if m.has(Kw::WINDFURY) {

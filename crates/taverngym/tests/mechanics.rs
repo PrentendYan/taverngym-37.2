@@ -14339,3 +14339,44 @@ fn silas_tickets_in_view() {
     let v = taverngym::debug::view(&g, 0);
     assert!(v["me"]["shop"].as_array().unwrap().iter().all(|s| s["ticket"] == false));
 }
+
+/// Attacks the Tavish-fired minion makes at Start of Combat (consecutive attack lines right
+/// after Lock and Load summons it; the enemy has more minions, so it opens the rotation).
+fn tavish_fired_attacks(seed: u64, shooter: &str, mega: bool) -> usize {
+    let mut g = game(seed);
+    g.cfg.record_log = true;
+    let power = cid("BG22_HERO_000p_Alt");
+    g.set_hero_power(0, 0, power);
+    let mut m = minion(&mut g, 0, shooter);
+    if mega {
+        m.give(taverngym::types::Kw::MEGA_WINDFURY);
+    }
+    let name = m.name().to_string();
+    g.players[0].owed.push((power, m, true));
+    set_board(&mut g, 0, &[]);
+    set_board(&mut g, 1, &["BG36_345"; 7]);
+    for e in g.players[1].board.iter_mut() {
+        e.atk = 1;
+        e.hp = 100;
+    }
+    g.log.clear();
+    fight(&mut g);
+    let start = g
+        .log
+        .iter()
+        .position(|l| l.contains("Start of Combat: Lock and Load"))
+        .map(|i| i + 1)
+        .expect("Lock and Load fired");
+    let mine = format!("'s {name} attacks");
+    g.log[start + 1..]
+        .iter()
+        .take_while(|l| l.contains(&mine))
+        .count()
+}
+
+#[test]
+fn tavish_fired_minion_uses_windfury_like_a_normal_attack() {
+    assert_eq!(tavish_fired_attacks(349, "BG25_016", false), 2);
+    assert_eq!(tavish_fired_attacks(350, "BG25_016_G", false), 2);
+    assert_eq!(tavish_fired_attacks(351, "BG25_016", true), 4);
+}
