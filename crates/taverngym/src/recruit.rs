@@ -1641,8 +1641,13 @@ impl Game {
                 Some((price, health || crate::content::sargeras_ready(pl), None))
             }
             Item::Spell { .. } => {
-                let price =
-                    (s.price.unwrap_or_else(|| self.spell_price(p, card)) - s.discount).max(0);
+                // A cost override ("Bounties that cost (1)") replaces the printed cost; the
+                // spell cost reductions still apply to it.
+                let price = match s.price {
+                    Some(fixed) => fixed - (db().get(card).cost - self.spell_price(p, card)),
+                    None => self.spell_price(p, card),
+                };
+                let price = (price - s.discount).max(0);
                 // Bazaar Sticker: one Tavern spell each turn costs Health.
                 let bazaar = crate::cardid!("BG32_MagicItem_822");
                 if crate::content::is_tavern_spell(card)

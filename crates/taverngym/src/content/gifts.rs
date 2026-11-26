@@ -688,9 +688,15 @@ pub fn gift_fits(
         // Invulnerability: not on Heroic Broodmother (37.0.1: combats ran to the attack limit).
         "BG36_MidGameEffect_000t60" => !taunt && typed && def.id != "BG36_849",
         "BG36_MidGameEffect_000t62" => def.spellcraft.is_some(),
-        // Polarization: Mechs, and not offered below Tavern Tier 3.
+        // Polarization: Mechs, and not offered below Tavern Tier 3, nor in a lobby without a
+        // Magnetic Mech to Magnetize (player report 11-26: offered on an all-type minion).
         "BG36_MidGameEffect_000t65" => {
-            def.races.intersects(Races::MECH) && (c.gift_start || c.tier(side) >= 3)
+            def.races.intersects(Races::MECH)
+                && (c.gift_start || c.tier(side) >= 3)
+                && c.g.universe.iter().any(|x| {
+                    let d = db().get(*x);
+                    d.races.intersects(Races::MECH) && d.mech.has(Mech::MAGNETIC)
+                })
         }
         "BG36_MidGameEffect_000t66" => def.races.intersects(Races::DEMON),
         "BG36_MidGameEffect_000t69" => {
