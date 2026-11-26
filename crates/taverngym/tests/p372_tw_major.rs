@@ -739,6 +739,33 @@ fn rite_of_atrocity_copies_and_gifts() {
 }
 
 #[test]
+fn rite_of_atrocity_gift_survives_a_triple_from_the_copy() {
+    // Feedback 20261126105748339ca4: the plain copy completed a triple before the Dark Gift
+    // was chosen, so the gift (Golemancy) vanished. The gift must end up on the golden.
+    let abom = "BG30_124";
+    let mut g = game(30);
+    g.cfg.triple_copies = 3;
+    g.turn = 9;
+    set_board(&mut g, 0, &[abom, abom]);
+    give(&mut g, 0, RITE);
+    cast_on(&mut g, 0, 0);
+    let opts = discover_options(&g, 0);
+    assert!(!opts.is_empty(), "the gift menu is offered");
+    let gift = opts[0].card();
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert!(g.players[0].pending.is_empty());
+    let golden = g.players[0]
+        .hand
+        .iter()
+        .filter_map(|h| h.item.as_minion())
+        .find(|m| m.golden)
+        .expect("the copy tripled into a golden");
+    assert_eq!(golden.card, db().golden_of(cid(abom)));
+    assert!(golden.attached.contains(&gift));
+    assert!(g.players[0].board.iter().all(|m| m.card != cid(abom)));
+}
+
+#[test]
 fn sabercat_grows_tavern_spells_on_deathrattle_deaths() {
     let mut g = game(31);
     set_board(&mut g, 0, &[SABERCAT, AMALGADON, SKELETON]);

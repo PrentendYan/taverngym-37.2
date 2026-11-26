@@ -1034,7 +1034,12 @@ fn spells() -> Vec<(&'static str, Script)> {
                     let Some(card) = c.find_any(t).map(|m| db().normal_of(m.card)) else {
                         return;
                     };
-                    let Some(hid) = c.give_card(me.side, card) else {
+                    // The copy triples only once its Dark Gift is on (or no gift fits): a copy
+                    // completing a triple would merge away before the pick and lose the gift.
+                    let prev_no_triples = std::mem::replace(&mut c.no_triples, true);
+                    let hid = c.give_card(me.side, card);
+                    c.no_triples = prev_no_triples;
+                    let Some(hid) = hid else {
                         return;
                     };
                     let def = db().get(card);
@@ -1045,6 +1050,7 @@ fn spells() -> Vec<(&'static str, Script)> {
                         .collect();
                     let gifts = c.weighted_distinct(fit, 3);
                     if gifts.is_empty() {
+                        c.check_triples(me.side);
                         return;
                     }
                     if let Some(p) = c.player(me.side) {
