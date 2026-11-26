@@ -265,6 +265,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         ),
         // Tomb Turning: Discover an Undead; it dies if you play it this turn (`after_discover`).
         // Never Wintergrasp Ghoul, normal or Golden, the card that gives Tomb Turning (user 11-24).
+        // Never a Magnetic minion (user 11-26).
         (
             "BG34_888",
             plain(|c, me, _| {
@@ -273,6 +274,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     d.races.intersects(Races::UNDEAD)
                         && d.tier <= t
                         && db().normal_of(d.cid) != ghoul
+                        && !d.kw.has(Kw::MAGNETIC)
+                        && !d.mech.has(Mech::MAGNETIC)
                 })
             }),
         ),
