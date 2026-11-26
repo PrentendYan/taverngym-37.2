@@ -158,11 +158,11 @@ pub fn shield_prevented(c: &mut Ctx, side: Side, amount: i32) {
     }
 }
 
-/// Timewarped Wisdomball: "Your Refreshes this turn will occasionally be helpful": each Refresh
-/// button press this turn is helpful with 50% (as Wondrous Wisdomball after its first one).
-/// Called by `helpful::take_source`.
+/// Timewarped Wisdomball: "Your Refreshes this turn will occasionally be helpful": every Refresh
+/// button press this turn is helpful (user 11-26), until the turn ends. Called by
+/// `helpful::take_source`.
 pub fn wisdomball_helpful(c: &mut Ctx, side: Side) -> bool {
-    c.turn_data(side, cid(WISDOMBALL)) > 0 && c.g.rng.below(2) == 0
+    c.turn_data(side, cid(WISDOMBALL)) > 0
 }
 
 // ---------------------------------------------------------------------------- helpers

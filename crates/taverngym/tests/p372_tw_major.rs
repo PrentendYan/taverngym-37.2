@@ -940,23 +940,28 @@ fn wallow_discovers_a_gifted_minion_of_the_main_type() {
 }
 
 #[test]
-fn wisdomball_makes_this_turns_refreshes_sometimes_helpful() {
-    use taverngym::content::p372_tw_major::wisdomball_helpful;
-    let mut g = game(44);
-    let before: Vec<bool> = (0..20)
-        .map(|_| g.with_recruit(0, |c| wisdomball_helpful(c, 0)))
-        .collect();
-    assert!(before.iter().all(|x| !x));
-    give(&mut g, 0, WISDOMBALL);
-    play_last(&mut g, 0);
-    let after: Vec<bool> = (0..40)
-        .map(|_| g.with_recruit(0, |c| wisdomball_helpful(c, 0)))
-        .collect();
-    assert!(after.iter().any(|x| *x) && after.iter().any(|x| !x));
-    // Refreshing with it in effect works.
-    g.players[0].gold = 20;
-    for _ in 0..5 {
+fn wisdomball_makes_every_refresh_this_turn_helpful() {
+    // User 11-26: every Refresh this turn is helpful, not only the first; it stops next turn.
+    let helpful = |g: &Game| g.log.iter().filter(|l| l.contains("helpful Refresh")).count();
+    for seed in 0..20 {
+        let mut g = game(44 + seed);
+        g.cfg.record_log = true;
+        g.players[0].gold = 20;
         g.apply(0, Action::Refresh).unwrap();
+        assert_eq!(helpful(&g), 0, "seed {seed}");
+        give(&mut g, 0, WISDOMBALL);
+        play_last(&mut g, 0);
+        for n in 1..=4 {
+            g.apply(0, Action::Refresh).unwrap();
+            assert_eq!(helpful(&g), n, "seed {seed}");
+        }
+        end_turn_all(&mut g);
+        g.players[0].gold = 20;
+        g.log.clear();
+        for _ in 0..3 {
+            g.apply(0, Action::Refresh).unwrap();
+        }
+        assert_eq!(helpful(&g), 0, "seed {seed}");
     }
 }
 
