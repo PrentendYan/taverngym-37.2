@@ -402,7 +402,16 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                     let Event::GemPlayed { side, target } = e else {
                         return;
                     };
-                    if *side != me.side || c.find_any(*target).is_none() {
+                    // Only the Blood Gem card played from your hand (as Ruby Tusk): gems that
+                    // minions, Hero Powers or other spells play do not count. A minion that
+                    // already has this Resilient takes no charge.
+                    if *side != me.side
+                        || !c.cast_from_hand
+                        || c.cast_card != Some(cid("BG20_GEM"))
+                        || c
+                            .find_any(*target)
+                            .is_none_or(|t| t.temp_kw.has(Kw::RESILIENT))
+                    {
                         return;
                     }
                     let Some(m) = c.minion_mut(me.eid) else {

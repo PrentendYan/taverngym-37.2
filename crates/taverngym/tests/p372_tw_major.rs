@@ -293,20 +293,90 @@ fn deliverer_discovers_a_golden_tier_4_minion() {
 
 #[test]
 fn endurer_gives_resilient_to_gemmed_minions_three_times() {
+    // (a) + (d): Blood Gems from hand, 3 per turn across different minions.
     let mut g = game(10);
     set_board(&mut g, 0, &[ENDURER, SKELETON, SKELETON, SKELETON, SKELETON]);
-    let ts: Vec<u32> = (1..5).map(|i| eid(&g, 0, i)).collect();
-    g.with_recruit(0, |c| {
-        for t in &ts {
-            c.play_gem(0, *t);
-        }
-    });
+    g.players[0].gold = 10;
+    for i in 1..5 {
+        give(&mut g, 0, "BG20_GEM");
+        cast_on(&mut g, 0, i);
+    }
     let resilient: Vec<bool> = g.players[0].board[1..]
         .iter()
         .map(|m| m.has(Kw::RESILIENT))
         .collect();
     assert_eq!(resilient, vec![true, true, true, false]);
     assert!(g.players[0].board[1].temp_kw.has(Kw::RESILIENT));
+    assert_eq!(g.players[0].board[0].counter, 3);
+}
+
+#[test]
+fn endurer_first_hand_gem_uses_one_charge() {
+    // (a)
+    let mut g = game(10);
+    set_board(&mut g, 0, &[ENDURER, SKELETON]);
+    g.players[0].gold = 10;
+    give(&mut g, 0, "BG20_GEM");
+    cast_on(&mut g, 0, 1);
+    assert!(g.players[0].board[1].temp_kw.has(Kw::RESILIENT));
+    assert_eq!(g.players[0].board[0].counter, 1);
+}
+
+#[test]
+fn endurer_ignores_gems_not_played_from_hand() {
+    // (b): gems an effect plays (minion / Hero Power style, and a non-gem hand spell).
+    let mut g = game(10);
+    set_board(&mut g, 0, &[ENDURER, SKELETON, SKELETON]);
+    g.players[0].gold = 10;
+    let t = eid(&g, 0, 1);
+    g.with_recruit(0, |c| c.play_gem(0, t));
+    assert_eq!(g.players[0].board[1].gems, 1);
+    give(&mut g, 0, "BG28_698"); // Gem Confiscation: plays 3 Blood Gems
+    cast_on(&mut g, 0, 2);
+    assert!(g.players[0].board[2].gems >= 3);
+    assert!(!g.players[0].board[1].has(Kw::RESILIENT));
+    assert!(!g.players[0].board[2].has(Kw::RESILIENT));
+    assert_eq!(g.players[0].board[0].counter, 0);
+}
+
+#[test]
+fn endurer_second_hand_gem_on_same_minion_is_free() {
+    // (c)
+    let mut g = game(10);
+    set_board(&mut g, 0, &[ENDURER, SKELETON, SKELETON, SKELETON]);
+    g.players[0].gold = 10;
+    for _ in 0..3 {
+        give(&mut g, 0, "BG20_GEM");
+        cast_on(&mut g, 0, 1);
+    }
+    assert_eq!(g.players[0].board[0].counter, 1);
+    for i in [2, 3] {
+        give(&mut g, 0, "BG20_GEM");
+        cast_on(&mut g, 0, i);
+    }
+    assert!(g.players[0].board[2].has(Kw::RESILIENT));
+    assert!(g.players[0].board[3].has(Kw::RESILIENT));
+    assert_eq!(g.players[0].board[0].counter, 3);
+}
+
+#[test]
+fn golden_endurer_follows_the_same_rules() {
+    let mut g = game(10);
+    set_board(&mut g, 0, &[ENDURER, SKELETON, SKELETON]);
+    let golden = db().get(cid(ENDURER)).golden.unwrap();
+    g.players[0].board[0].card = golden;
+    g.players[0].board[0].golden = true;
+    g.players[0].gold = 10;
+    let t = eid(&g, 0, 2);
+    g.with_recruit(0, |c| c.play_gem(0, t));
+    assert_eq!(g.players[0].board[0].counter, 0);
+    for _ in 0..2 {
+        give(&mut g, 0, "BG20_GEM");
+        cast_on(&mut g, 0, 1);
+    }
+    assert!(g.players[0].board[1].has(Kw::RESILIENT));
+    assert!(!g.players[0].board[2].has(Kw::RESILIENT));
+    assert_eq!(g.players[0].board[0].counter, 1);
 }
 
 #[test]
