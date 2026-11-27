@@ -335,15 +335,20 @@ impl Minion {
         }
     }
 
-    /// Record a stat change (merging consecutive adds from the same source).
+    /// Record a stat change. An add joins the add from the same source made since the last
+    /// Set / Merge / Tavern entry (report 11-27: two cards buffing in turn left thousands of
+    /// entries, megabytes in every view and combat frame).
     pub fn record(&mut self, src: Option<CardId>, kind: ModKind, atk: i32, hp: i32) {
         if kind == ModKind::Add
-            && let Some(last) = self.mods.last_mut()
-            && last.kind == ModKind::Add
-            && last.src == src
+            && let Some(same) = self
+                .mods
+                .iter_mut()
+                .rev()
+                .take_while(|m| m.kind == ModKind::Add)
+                .find(|m| m.src == src)
         {
-            last.atk = last.atk.saturating_add(atk);
-            last.hp = last.hp.saturating_add(hp);
+            same.atk = same.atk.saturating_add(atk);
+            same.hp = same.hp.saturating_add(hp);
             return;
         }
         self.mods.push(StatMod { src, kind, atk, hp });
