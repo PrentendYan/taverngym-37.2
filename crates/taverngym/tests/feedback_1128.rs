@@ -1,0 +1,42 @@
+//! Player reports of 11-28: Young Murk-Eye triggering Timewarped Slinger ("Battlecry: Make
+//! another Murloc Golden") made few or no Murlocs Golden. The triggered Battlecry picked its
+//! target among all other Murlocs, Golden ones too, so most picks did nothing. Its target is a
+//! Murloc that can become Golden.
+
+mod common;
+use common::*;
+use taverngym::cards::CardKind;
+use taverngym::types::{Mech, Races};
+
+const SLINGER: &str = "PREVIEW_234";
+const GOLDEN_MURK_EYE: &str = "BG22_403_G";
+
+fn plain_murlocs() -> Vec<&'static str> {
+    db().iter()
+        .filter(|d| {
+            d.kind == CardKind::Minion
+                && d.pools.minion
+                && d.normal.is_none()
+                && d.golden.is_some()
+                && d.races == Races::MURLOC
+                && !d.mech.has(Mech::BATTLECRY)
+                && taverngym::script::script(d.cid).is_none_or(|s| s.end_of_turn.is_none())
+        })
+        .map(|d| d.id.as_str())
+        .collect()
+}
+
+#[test]
+fn a_triggered_slinger_gilds_a_murloc_that_is_not_golden() {
+    let ms = plain_murlocs();
+    let golden = db().get(db().get(cid(ms[0])).golden.unwrap()).id.as_str();
+    let normal = ms[1];
+    for seed in 0..12 {
+        let mut g = game(seed);
+        g.cfg.triple_copies = 99;
+        set_board(&mut g, 0, &[GOLDEN_MURK_EYE, SLINGER, golden, normal]);
+        g.players[0].shop.clear();
+        g.apply(0, Action::EndTurn).unwrap();
+        assert!(g.players[0].board[3].golden, "seed {seed}: the only non-Golden Murloc");
+    }
+}

@@ -86,6 +86,9 @@ pub enum TargetSpec {
     /// Friendly or tavern minion with a type (and not the source).
     AnyRace(Races),
     AnyRaceOther(Races),
+    /// Friendly or tavern minion with a type, not the source, not Golden and with a Golden form
+    /// (Timewarped Slinger: "Make another Murloc Golden").
+    AnyGildableRaceOther(Races),
     /// Friendly or tavern minion that has a type (Lost Staff of Hamuul).
     AnyTyped,
     /// Friendly or tavern minion without Divine Shield (Boon of Light: the client offers none that

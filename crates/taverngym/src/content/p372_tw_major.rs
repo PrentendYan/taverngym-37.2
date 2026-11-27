@@ -862,7 +862,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                         make_golden(m);
                     }
                 }),
-                battlecry_target: TargetSpec::FriendlyRaceOther(Races::MURLOC),
+                battlecry_target: TargetSpec::AnyGildableRaceOther(Races::MURLOC),
                 ..E
             },
         ),
@@ -997,9 +997,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                         let r = c.most_common_race(me.side).unwrap_or(Races::NONE);
                         let cap = tier_cap(c, me.side);
                         let cands = pool_where(c, |d| {
-                            d.tier >= 4
-                                && d.tier <= cap
-                                && (r.is_none() || goes_with_type(d, r))
+                            d.tier >= 4 && d.tier <= cap && (r.is_none() || goes_with_type(d, r))
                         });
                         discover_gifted(c, me.side, me.card, cands);
                     }

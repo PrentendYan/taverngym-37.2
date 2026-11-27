@@ -396,6 +396,7 @@ impl Game {
             TargetSpec::AnyOther => any(&other),
             TargetSpec::AnyRace(r) => any(&|m| m.is(r)),
             TargetSpec::AnyRaceOther(r) => any(&|m| m.is(r) && other(m)),
+            TargetSpec::AnyGildableRaceOther(r) => any(&|m| m.is(r) && other(m) && gildable(m)),
             TargetSpec::AnyTyped => any(&|m| !m.races.is_none()),
             TargetSpec::AnyNoDivineShield => any(&|m| !m.has(crate::types::Kw::DIVINE_SHIELD)),
             TargetSpec::BuddyNonGolden => any(&|m| other(m) && gildable_buddy(m)),

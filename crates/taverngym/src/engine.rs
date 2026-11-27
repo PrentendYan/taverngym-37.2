@@ -4794,6 +4794,9 @@ impl<'g> Ctx<'g> {
             TargetSpec::AnyOther => self.any_where(side, |m| m.eid != source),
             TargetSpec::AnyRace(r) => self.any_where(side, |m| m.is(r)),
             TargetSpec::AnyRaceOther(r) => self.any_where(side, |m| m.is(r) && m.eid != source),
+            TargetSpec::AnyGildableRaceOther(r) => self.any_where(side, |m| {
+                m.is(r) && m.eid != source && !m.golden && db().get(m.card).golden.is_some()
+            }),
             TargetSpec::AnyTyped => self.any_where(side, |m| !m.races.is_none()),
             TargetSpec::AnyNoDivineShield => self.any_where(side, |m| !m.has(Kw::DIVINE_SHIELD)),
             TargetSpec::BuddyNonGolden => self.any_where(side, |m| {
