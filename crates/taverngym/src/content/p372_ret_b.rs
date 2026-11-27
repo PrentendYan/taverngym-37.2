@@ -164,16 +164,18 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Dream Inquisitor: whenever you cast a Tavern spell, deal 1 (2) damage to your hero and
-        // give your Demons +1/+1 (+2/+2).
+        // Dream Inquisitor: whenever you cast a Tavern spell, deal 1 damage to your hero and
+        // give your Demons +1/+1 (golden: trigger twice, two separate hits).
         (
             "BG32_892",
             Script {
                 on_event: Some(|c, me, e| {
                     if matches!(e, Event::SpellCast { side, tavern: true, .. } if *side == me.side)
                     {
-                        c.hero_damage(me.side, me.g());
-                        buff_race(c, me.side, Races::DEMON, me.g(), me.g());
+                        for _ in 0..me.g() {
+                            c.hero_damage(me.side, 1);
+                            buff_race(c, me.side, Races::DEMON, 1, 1);
+                        }
                     }
                 }),
                 listens: ev::SPELL_CAST,
@@ -368,8 +370,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     }
                     Event::ExcessSummon { side }
                         if *side == me.side
-                            && c
-                                .excess_card
+                            && c.excess_card
                                 .is_some_and(|k| db().get(k).races.intersects(Races::UNDEAD)) =>
                     {
                         c.buff_perm(me.side, me.eid, 6 * me.g(), 6 * me.g());
