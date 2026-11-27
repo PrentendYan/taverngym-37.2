@@ -224,13 +224,17 @@ fn scaling_cards_show_their_current_numbers() {
     let mut g = game(4107);
     set_board(&mut g, 0, &["PREVIEW_032", "PREVIEW_133"]);
     g.players[0].stats.elementals_played = 2;
-    g.players[0].board[1].counter = 2; // two turns on the board
+    g.players[0].board[1].counter = 1; // one turn on the board: +2 Tiers (user 11-27)
     give(&mut g, 0, "PREVIEW_002");
     g.players[0].stats.tavern_spells_cast_turn = 1;
     let v = me(&g);
     let up = &v["board"][0];
     assert_eq!(up["live_text"], true);
-    assert!(up["text"].as_str().unwrap().contains("+6/+6"), "{}", up["text"]);
+    assert!(
+        up["text"].as_str().unwrap().contains("+6/+6"),
+        "{}",
+        up["text"]
+    );
     assert!(up["text_zh"].as_str().unwrap().contains("+6/+6"));
     let scout = &v["board"][1];
     assert!(

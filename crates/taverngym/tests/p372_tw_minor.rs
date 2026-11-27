@@ -678,8 +678,17 @@ fn sr_scout_sold_discovers_a_gifted_minion_of_its_tier() {
     assert!(!opts.is_empty());
     for o in &opts {
         let m = o.as_minion().unwrap();
-        assert_eq!(m.tier, 3, "{}", m.name());
+        assert_eq!(m.tier, 4, "{}", m.name());
         assert!(!m.attached.is_empty());
+    }
+    // user 11-27: it goes up 2 Tiers a turn, Tier 6 at most.
+    let mut g = game(30);
+    g.turn = 8;
+    set_board(&mut g, 0, &[SCOUT]);
+    g.players[0].board[0].counter = 3;
+    g.apply(0, Action::Sell(0)).unwrap();
+    for o in &discover_options(&g, 0) {
+        assert_eq!(o.as_minion().unwrap().tier, 6);
     }
     // It improves at the start of each turn on the board.
     let mut g = game(30);
@@ -798,7 +807,9 @@ fn golden_necromancer_gives_the_two_left_most_aberrations_reborn() {
     };
     let i = options.iter().position(|e| *e == h).unwrap();
     g.apply(0, Action::Choose(i)).unwrap();
-    let rb: Vec<bool> = (0..3).map(|i| g.players[0].board[i].kw.has(Kw::REBORN)).collect();
+    let rb: Vec<bool> = (0..3)
+        .map(|i| g.players[0].board[i].kw.has(Kw::REBORN))
+        .collect();
     assert_eq!(rb, vec![true, true, false]);
 }
 

@@ -227,23 +227,27 @@ fn minions_a() -> Vec<(&'static str, Script)> {
         (
             "PREVIEW_108",
             Script {
-                activate: Some((0, TargetSpec::FriendlyRaceOther(Races::ELEMENTAL), |c, me, t| {
-                    let Some((s, i)) = c.locate(t) else { return };
-                    if s != me.side {
-                        return;
-                    }
-                    let (a, h, kw) = {
-                        let m = &c.boards[s][i];
-                        (m.atk, m.max_hp, m.kw)
-                    };
-                    c.sell_minion(s, i);
-                    c.buff(
-                        me.eid,
-                        a.max(0).saturating_mul(me.g()),
-                        h.max(0).saturating_mul(me.g()),
-                    );
-                    gain_keywords(c, me.eid, kw);
-                })),
+                activate: Some((
+                    0,
+                    TargetSpec::FriendlyRaceOther(Races::ELEMENTAL),
+                    |c, me, t| {
+                        let Some((s, i)) = c.locate(t) else { return };
+                        if s != me.side {
+                            return;
+                        }
+                        let (a, h, kw) = {
+                            let m = &c.boards[s][i];
+                            (m.atk, m.max_hp, m.kw)
+                        };
+                        c.sell_minion(s, i);
+                        c.buff(
+                            me.eid,
+                            a.max(0).saturating_mul(me.g()),
+                            h.max(0).saturating_mul(me.g()),
+                        );
+                        gain_keywords(c, me.eid, kw);
+                    },
+                )),
                 ..E
             },
         ),
@@ -748,7 +752,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
         // (`soldier_stat_gain`).
         ("PREVIEW_132", E),
         // Timewarped Sr. Scout: when you sell this, Discover a Tier 2 minion with a Dark Gift; the
-        // Tier goes up each turn on the board (up to 6, as Patient Scout; golden: two Discovers).
+        // Tier goes up 2 each turn on the board (user 11-27; up to 6; golden: two Discovers).
         (
             "PREVIEW_133",
             Script {
@@ -758,7 +762,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                     }
                 }),
                 on_sell: Some(|c, me| {
-                    let t = me.data.saturating_add(2).clamp(2, 6) as u8;
+                    let t = me.data.saturating_mul(2).saturating_add(2).clamp(2, 6) as u8;
                     for _ in 0..me.g() {
                         let cands = pool_where(c, |d| d.tier == t);
                         discover_gifted(c, me.side, me.card, cands);
@@ -769,7 +773,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                 }),
                 // "When you sell this, Discover a Tier 2 minion with a Dark Gift. (Improves each
                 // turn!)"
-                shown: Some(|_, sh| vec![sh.counter().saturating_add(2).clamp(2, 6)]),
+                shown: Some(|_, sh| vec![sh.counter().saturating_mul(2).saturating_add(2).clamp(2, 6)]),
                 ..E
             },
         ),
