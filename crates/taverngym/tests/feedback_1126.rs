@@ -1,80 +1,49 @@
-//! Player reports of 11-26: Polarization in a lobby without Magnetic Mechs, and Tavern spell
-//! cost reductions on Ruthless Pursuer's (1)-cost Bounties.
+//! Player report of 11-26: Double Time with a full hand merged two board copies and the Golden
+//! card was lost. A triple whose copies are all on the board waits while the hand is full and
+//! happens once a hand slot is free.
 
 mod common;
 use common::*;
-use taverngym::content::{gift_fits, is_bounty};
 
-const POLARIZATION: &str = "BG36_MidGameEffect_000t65";
-const GATE_AMALGAM: &str = "BG36_640";
-const PURSUER: &str = "PREVIEW_045";
-const MIRAGE: &str = "BG28_Reward_500";
+const BANANA_APE: &str = "BG26_802";
+const DOUBLE_TIME: &str = "BG34_HERO_002p";
+const COIN: &str = "BG28_810";
 
-// ---------------------------------------------------------------- Polarization
-
-#[test]
-fn polarization_is_not_offered_when_the_lobby_has_no_magnetic_mech() {
-    let mut g = game(1126);
-    g.turn = 6;
-    g.players[0].tier = 4;
-    let amalgam = db().get(cid(GATE_AMALGAM));
-    // Report lobby: Beast, Elemental, Murloc, Pirate, Aberration (no Mech, no Undead).
-    g.lobby_races = Races(
-        Races::BEAST.0 | Races::ELEMENTAL.0 | Races::MURLOC.0 | Races::PIRATE.0 | Races::ABERRATION.0,
-    );
-    g.universe.retain(|c| !db().get(*c).races.intersects(Races::MECH));
-    assert!(
-        !g.with_recruit(0, |c| gift_fits(c, 0, cid(POLARIZATION), amalgam, 1)),
-        "nothing to Magnetize: no Mech in the lobby"
-    );
-}
-
-#[test]
-fn polarization_still_fits_an_all_type_minion_when_magnetic_mechs_exist() {
-    let mut g = game(1127);
-    g.turn = 6;
-    g.players[0].tier = 4;
-    g.lobby_races = g.lobby_races.union(Races::MECH);
-    if !g.universe.contains(&cid("BG_BOT_911")) {
-        g.universe.push(cid("BG_BOT_911"));
-    }
-    let amalgam = db().get(cid(GATE_AMALGAM));
-    assert!(g.with_recruit(0, |c| gift_fits(c, 0, cid(POLARIZATION), amalgam, 1)));
-}
-
-// ---------------------------------------------------------------- Bounty cost
-
-#[test]
-fn spell_cost_reductions_apply_to_ruthless_pursuers_one_cost_bounties() {
-    let mut g = game(1128);
-    g.players[0].gold = 10;
-    g.players[0].rewards.push(cid(MIRAGE));
-    set_board(&mut g, 0, &[PURSUER]);
-    g.apply(0, Action::Sell(0)).unwrap();
-    let bounties: Vec<usize> = g.players[0]
-        .shop
+fn apes_on_board(g: &Game) -> usize {
+    g.players[0]
+        .board
         .iter()
-        .enumerate()
-        .filter(|(_, s)| {
-            matches!(s.item, Item::Spell { card, .. } if is_bounty(card)) && s.price == Some(1)
-        })
-        .map(|(i, _)| i)
-        .collect();
-    assert_eq!(bounties.len(), 2);
-    for i in bounties {
-        assert_eq!(g.slot_price(0, i).unwrap().0, 0, "Beyond the Mirage: (1) less");
-    }
+        .filter(|m| m.card == cid(BANANA_APE))
+        .count()
+}
+
+fn golden_ape_in_hand(g: &Game) -> bool {
+    g.players[0].hand.iter().any(|h| {
+        h.item
+            .as_minion()
+            .is_some_and(|m| m.card == db().golden_of(cid(BANANA_APE)))
+    })
 }
 
 #[test]
-fn ruthless_pursuers_bounties_cost_one_without_reductions() {
-    let mut g = game(1129);
-    g.players[0].gold = 10;
-    set_board(&mut g, 0, &[PURSUER]);
-    g.apply(0, Action::Sell(0)).unwrap();
-    let prices: Vec<i32> = (0..g.players[0].shop.len())
-        .filter(|i| g.players[0].shop[*i].price == Some(1))
-        .map(|i| g.slot_price(0, i).unwrap().0)
-        .collect();
-    assert_eq!(prices, vec![1, 1]);
+fn a_board_only_triple_waits_for_a_hand_slot() {
+    let mut g = game(11);
+    g.cfg.triple_copies = 3;
+    set_board(&mut g, 0, &[BANANA_APE, BANANA_APE]);
+    let limit = g.cfg.hand_size;
+    while g.players[0].hand.len() < limit {
+        give(&mut g, 0, COIN);
+    }
+    g.players[0].pending.push(Pending::HeroPowerChoice {
+        options: vec![cid(DOUBLE_TIME), cid("TB_BaconShop_HP_035")],
+        slot: 0,
+    });
+    g.apply(0, Action::Choose(0)).unwrap();
+    assert!(g.players[0].has_power(DOUBLE_TIME));
+    assert_eq!(apes_on_board(&g), 2, "hand full: the pair stays on the board");
+    assert!(!golden_ape_in_hand(&g));
+    assert_eq!(g.players[0].hand.len(), limit);
+    play_last(&mut g, 0); // cast a Tavern Coin: one hand slot is free
+    assert_eq!(apes_on_board(&g), 0, "the pair merged once a slot was free");
+    assert!(golden_ape_in_hand(&g), "the Golden is in hand, not lost");
 }

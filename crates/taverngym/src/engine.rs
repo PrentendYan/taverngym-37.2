@@ -2584,7 +2584,9 @@ impl<'g> Ctx<'g> {
         if !self.g.cfg.deity_at_last_death {
             return len;
         }
-        self.cs[side].last_aberration_pos.map_or(len, |p| p.min(len))
+        self.cs[side]
+            .last_aberration_pos
+            .map_or(len, |p| p.min(len))
     }
 
     fn check_deity(&mut self, side: Side) {
@@ -3837,6 +3839,9 @@ impl<'g> Ctx<'g> {
         {
             return;
         }
+        // A triple made of board copies only waits while the hand is full (the Golden would be
+        // lost); it happens once a slot is free (player report 11-26, Double Time).
+        let mut blocked: Vec<CardId> = vec![];
         loop {
             let mut counts: Vec<(CardId, usize)> = vec![];
             let mut bump = |c: CardId| {
@@ -3884,10 +3889,14 @@ impl<'g> Ctx<'g> {
             let wild = normal_wild + golden_wild;
             let pick = counts
                 .iter()
-                .find(|(c, n)| *c != surprise && *n >= self.triple_need(side, *c))
+                .find(|(c, n)| {
+                    *c != surprise && !blocked.contains(c) && *n >= self.triple_need(side, *c)
+                })
                 .map(|x| x.0)
                 .or_else(|| {
-                    (normal_wild > 0 && wild >= self.triple_need(side, surprise))
+                    (normal_wild > 0
+                        && !blocked.contains(&surprise)
+                        && wild >= self.triple_need(side, surprise))
                         .then_some(surprise)
                 })
                 .or_else(|| {
@@ -3895,6 +3904,7 @@ impl<'g> Ctx<'g> {
                         .iter()
                         .find(|(c, n)| {
                             *c != surprise
+                                && !blocked.contains(c)
                                 && db().get(*c).races.intersects(Races::ELEMENTAL)
                                 && n + wild >= self.triple_need(side, *c)
                         })
@@ -3904,7 +3914,7 @@ impl<'g> Ctx<'g> {
                 return;
             };
             let need = self.triple_need(side, card);
-            let mut parts: Vec<Minion> = vec![];
+            let mut chosen: Vec<EntityId> = vec![];
             for want in [card, surprise, gsurprise] {
                 // The copies owned longest merge first, on the board or in hand: with one on the
                 // board, one in hand and two more arriving together (a Discover and Sinstone's
@@ -3924,17 +3934,34 @@ impl<'g> Ctx<'g> {
                             .map(|m| m.eid),
                     )
                     .collect();
+                have.retain(|e| !chosen.contains(e));
                 have.sort_unstable();
-                have.truncate(need - parts.len());
-                for eid in have {
-                    let hand = &mut self.g.players[p].hand;
-                    if let Some(i) = hand.iter().position(|h| h.hid == eid) {
-                        if let Item::Minion(m) = hand.remove(i).item {
-                            parts.push(m);
-                        }
-                    } else if let Some(i) = self.boards[side].iter().position(|m| m.eid == eid) {
-                        parts.push(self.boards[side].remove(i));
+                have.truncate(need - chosen.len());
+                chosen.extend(have);
+            }
+            let hand_limit = if self.g.cfg.experimental_mode {
+                self.g
+                    .cfg
+                    .hand_size
+                    .max(self.g.players[p].timewarp_hand_limit)
+            } else {
+                self.g.cfg.hand_size
+            };
+            let hand = &self.g.players[p].hand;
+            if hand.len() >= hand_limit && !chosen.iter().any(|e| hand.iter().any(|h| h.hid == *e))
+            {
+                blocked.push(card);
+                continue;
+            }
+            let mut parts: Vec<Minion> = vec![];
+            for eid in chosen {
+                let hand = &mut self.g.players[p].hand;
+                if let Some(i) = hand.iter().position(|h| h.hid == eid) {
+                    if let Item::Minion(m) = hand.remove(i).item {
+                        parts.push(m);
                     }
+                } else if let Some(i) = self.boards[side].iter().position(|m| m.eid == eid) {
+                    parts.push(self.boards[side].remove(i));
                 }
             }
             let golden = self.merge_golden(side, card, &parts);
@@ -3965,7 +3992,6 @@ impl<'g> Ctx<'g> {
             }
             let name = golden.name();
             self.g.log(|| format!("p{p} triples into golden {name}"));
-            // No hand-size protection: with a full hand the golden card is lost.
             self.add_to_hand(side, Item::Minion(golden));
         }
     }
@@ -4173,7 +4199,12 @@ impl<'g> Ctx<'g> {
             && self.src == self.cast_card
             && let Some(p) = self.player_ref(side)
         {
-            for x in p.stats.spell_card_extra.iter().filter(|x| x.0 == self.cast_hid) {
+            for x in p
+                .stats
+                .spell_card_extra
+                .iter()
+                .filter(|x| x.0 == self.cast_hid)
+            {
                 a = a.saturating_add(x.1);
                 h = h.saturating_add(x.2);
             }

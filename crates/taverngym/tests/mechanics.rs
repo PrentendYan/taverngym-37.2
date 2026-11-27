@@ -4742,7 +4742,7 @@ fn n16_n17_n19_n20_n21_triples() {
     g.players[0].tier = 7;
     let item = g.with_recruit(0, |c| taverngym::content::triple_reward_item(c, 0, 6));
     assert!(matches!(item, Item::Spell { data: 7, .. }));
-    // With a full hand the golden card is lost.
+    // With a full hand, board copies wait on the board (user 11-26: the golden is not lost).
     let mut g = game(809);
     g.players[0].hand.clear();
     for _ in 0..10 {
@@ -4751,7 +4751,7 @@ fn n16_n17_n19_n20_n21_triples() {
     set_board(&mut g, 0, &["BG36_345", "BG36_345", "BG36_345"]);
     g.with_recruit(0, |c| c.check_triples(0));
     assert_eq!(g.players[0].hand.len(), 10);
-    assert!(g.players[0].board.is_empty());
+    assert_eq!(g.players[0].board.len(), 3);
 }
 
 #[test]

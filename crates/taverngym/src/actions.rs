@@ -133,6 +133,7 @@ impl Game {
             return Err("game over");
         }
         self.players[p].actions_this_turn += 1;
+        let hand_was_full = self.players[p].hand.len() >= self.cfg.hand_size;
         // The views' recruit events are those of the last accepted action.
         let before = std::mem::take(&mut self.players[p].recruit_events);
         let r = self.apply_inner(p, a);
@@ -149,6 +150,16 @@ impl Game {
         }
         if self.players[p].alive && !self.players[p].hand_queue.is_empty() {
             self.flush_hand_queue(p);
+        }
+        // A triple of board copies held back by a full hand (`Ctx::check_triples`) happens as
+        // soon as an action leaves a hand slot free.
+        if r.is_ok()
+            && hand_was_full
+            && self.players[p].hand.len() < self.cfg.hand_size
+            && self.phase == Phase::Recruit
+            && self.players[p].alive
+        {
+            self.with_recruit(p, |c| c.check_triples(0));
         }
         r
     }
