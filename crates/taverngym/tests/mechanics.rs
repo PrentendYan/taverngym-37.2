@@ -5187,10 +5187,9 @@ fn cast_without_this_is_your_cast() {
         give(&mut g, 0, "BG36_341");
         g.apply(0, Action::Play { hand: 0, pos: 1 }).unwrap();
         g.apply(0, Action::Choose(opt)).unwrap();
-        // Blood Gem Barrage is a generated spell, not a Tavern spell (only shop spells are, user
-        // 11-24): it counts as a spell cast only.
+        // Blood Gem Barrage counts as a Tavern spell though generated (user 11-28).
         let st = &g.players[0].stats;
-        assert_eq!((st.spells_cast, st.tavern_spells_cast), (casts, 0));
+        assert_eq!((st.spells_cast, st.tavern_spells_cast), (casts, casts));
         // Three Barrages are not enough for the Felboar any more (4 spells since 37.0.3).
         let ate = shop - g.players[0].shop.len();
         assert_eq!(ate, 0, "option {opt}");

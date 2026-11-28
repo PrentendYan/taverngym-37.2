@@ -121,8 +121,13 @@ pub const BLOOD_GEM: &str = "BG20_GEM";
 /// Banana from a Darkmoon Prize is a Tavern spell).
 pub fn is_tavern_spell(card: CardId) -> bool {
     let def = db().get(card);
-    def.kind == crate::cards::CardKind::TavernSpell && def.pools.spell
+    def.kind == crate::cards::CardKind::TavernSpell
+        && (def.pools.spell || TAVERN_SPELLS_OUTSIDE_SHOP.contains(&def.id.as_str()))
 }
+
+/// Generated spells that still count as Tavern spells (user 11-28: Blood Gem Barrage, which
+/// only Razorfen Flapper gives).
+const TAVERN_SPELLS_OUTSIDE_SHOP: &[&str] = &["BG34_689"];
 
 /// Bloodbinder's special Blood Gems explicitly also count as Tavern spells.
 pub fn is_tavern_spell_instance(card: CardId, data: i32) -> bool {

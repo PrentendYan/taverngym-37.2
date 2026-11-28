@@ -56,3 +56,16 @@ fn with_brann_the_second_slinger_run_gilds_another_murloc() {
         assert!(b[1].golden && b[3].golden, "seed {seed}: both Murlocs Golden");
     }
 }
+
+/// User ruling 11-28: Blood Gem Barrage counts as a Tavern spell (its card type), though it
+/// only comes from Razorfen Flapper: Timecap'n Hooktail triggers on it.
+#[test]
+fn blood_gem_barrage_is_a_tavern_spell() {
+    let mut g = game(10);
+    set_board(&mut g, 0, &["BG27_005", "BG34_682"]);
+    g.players[0].gold = 10;
+    g.players[0].hand.clear();
+    give(&mut g, 0, "BG34_689");
+    play_last(&mut g, 0);
+    assert_eq!(stats(&g, 0), vec![(2, 4), (6, 3)], "Hooktail: +1 Attack");
+}

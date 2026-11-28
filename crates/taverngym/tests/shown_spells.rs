@@ -186,12 +186,12 @@ fn blood_gem_barrage_shows_one_gem_with_both_bonuses() {
     g.players[0].stats.gem_atk = 1;
     g.players[0].stats.spell_atk = 1;
     g.players[0].stats.spell_hp = 1;
-    // One Blood Gem: the card's +2/+2 and +1/+0 from the gem bonus. Blood Gem Barrage is a
-    // generated spell, not a Tavern spell (only shop spells are, user 11-24): no Tavern-spell bonus.
+    // One Blood Gem: the card's +2/+2, +1/+0 from the gem bonus and +1/+1 from the Tavern-spell
+    // bonus (Blood Gem Barrage counts as a Tavern spell, user 11-28).
     assert_eq!(
         text(&mut g, "BG34_689", 0).as_deref(),
         Some(
-            "After the Tavern is Refreshed this game, give its minions +3/+2 worth of Blood \
+            "After the Tavern is Refreshed this game, give its minions +4/+3 worth of Blood \
              Gems."
         )
     );
@@ -209,7 +209,7 @@ fn blood_gem_barrage_shows_one_gem_with_both_bonuses() {
         let d = db().get(m.card);
         assert_eq!(
             (m.gems, m.atk - d.atk, m.hp - d.hp),
-            (1, 3, 2),
+            (1, 4, 3),
             "{}",
             d.name
         );
