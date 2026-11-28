@@ -554,6 +554,8 @@ pub struct Ctx<'g> {
     pub cast_from_hand: bool,
     /// Physical hand card behind this cast, shared by its extra casts.
     pub cast_hid: EntityId,
+    /// Target of the card cast from hand (0: none), shared by its extra casts.
+    pub cast_target: EntityId,
     /// Includes the final Timewarp purchase, after its menu has already closed.
     pub timewarp_purchase: [bool; 2],
     physical_spell_uses: Vec<(EntityId, EntityId, bool)>,
@@ -682,6 +684,7 @@ impl<'g> Ctx<'g> {
             cast_card: None,
             cast_from_hand: false,
             cast_hid: 0,
+            cast_target: 0,
             timewarp_purchase: [false; 2],
             physical_spell_uses: Vec::new(),
             in_cast: false,

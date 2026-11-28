@@ -403,10 +403,12 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                         return;
                     };
                     // Only the Blood Gem card played from your hand (as Ruby Tusk): gems that
-                    // minions, Hero Powers or other spells play do not count. A minion that
-                    // already has this Resilient takes no charge.
+                    // minions, Hero Powers or other spells play do not count, also those cast
+                    // while the hand gem resolves (Voidtouched Geopriestess, report 11-28). A
+                    // minion that already has this Resilient takes no charge.
                     if *side != me.side
                         || !c.cast_from_hand
+                        || *target != c.cast_target
                         || c.cast_card != Some(cid("BG20_GEM"))
                         || c
                             .find_any(*target)

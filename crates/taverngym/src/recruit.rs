@@ -1105,9 +1105,11 @@ impl Ctx<'_> {
             self.cast_from_hand,
             self.cast_card,
             self.cast_hid,
+            self.cast_target,
         );
         self.cast_src = h.src;
         self.cast_hid = hid;
+        self.cast_target = target;
         self.cast_from_hand = true;
         self.cast_card = Some(card);
         // Cast times are fixed when the card is played (before this play counts).
@@ -1119,6 +1121,7 @@ impl Ctx<'_> {
             self.cast_from_hand,
             self.cast_card,
             self.cast_hid,
+            self.cast_target,
         ) = prev;
     }
 

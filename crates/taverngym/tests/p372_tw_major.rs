@@ -727,9 +727,10 @@ fn rite_of_atrocity_copies_and_gifts() {
     assert_eq!(g.players[0].hand.len(), 1);
     let opts = discover_options(&g, 0);
     assert!(!opts.is_empty());
-    assert!(opts
-        .iter()
-        .all(|o| db().get(o.card()).kind == CardKind::DarkGift));
+    assert!(
+        opts.iter()
+            .all(|o| db().get(o.card()).kind == CardKind::DarkGift)
+    );
     let gift = opts[0].card();
     g.apply(0, Action::Choose(0)).unwrap();
     assert_eq!(g.players[0].hand.len(), 1);
@@ -988,4 +989,26 @@ fn murozond_never_discovers_itself() {
             }
         }
     }
+}
+
+#[test]
+fn endurer_ignores_gems_cast_while_a_hand_gem_resolves() {
+    // Report 11-28: the hand gem's Resilient makes Voidtouched Geopriestess cast Blood Gems on
+    // every minion; those do not take Endurer's charges. Two hand gems: two charges, on their
+    // targets.
+    let mut g = game(10);
+    set_board(
+        &mut g,
+        0,
+        &["BG33_885", "PREVIEW_064", "BG34_Giant_597", "PREVIEW_005_G", "PREVIEW_064", ENDURER, "BG30_123"],
+    );
+    g.players[0].gold = 10;
+    for i in [4usize, 1] {
+        give(&mut g, 0, "BG20_GEM");
+        cast_on(&mut g, 0, i);
+    }
+    let b = &g.players[0].board;
+    let resilient: Vec<bool> = b.iter().map(|m| m.temp_kw.has(Kw::RESILIENT)).collect();
+    assert_eq!(resilient, vec![false, true, false, false, true, false, false]);
+    assert_eq!(b[5].counter, 2);
 }
