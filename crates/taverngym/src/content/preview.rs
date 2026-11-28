@@ -61,7 +61,9 @@ pub fn random_bonus_keyword_temp(c: &mut Ctx, eid: EntityId) {
 /// one (the death record); the printed tag when there is no record.
 pub fn died_with_deathrattle(c: &Ctx, side: Side, eid: EntityId, card: CardId) -> bool {
     c.dead_record(side, eid)
-        .map_or(db().get(card).mech.has(Mech::DEATHRATTLE), |d| d.had_deathrattle)
+        .map_or(db().get(card).mech.has(Mech::DEATHRATTLE), |d| {
+            d.had_deathrattle
+        })
 }
 
 pub fn random_invocations(c: &mut Ctx, side: Side, n: i32) {
@@ -249,15 +251,25 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                     let spell = c.player_ref(me.side).and_then(|p| {
                         p.hand.iter().find_map(|h| match h.item {
                             Item::Spell { card, data } if is_tavern_spell_instance(card, data) => {
-                                Some((card, data))
+                                Some((card, data, h.hid))
                             }
                             _ => None,
                         })
                     });
-                    let Some((card, data)) = spell else { return };
+                    let Some((card, data, hid)) = spell else { return };
+                    // The copy keeps Squirky's extra on that card (report 11-28).
+                    let (ea, eh) = c.player_ref(me.side).map_or((0, 0), |p| {
+                        p.stats
+                            .spell_card_extra
+                            .iter()
+                            .filter(|x| x.0 == hid)
+                            .fold((0, 0), |(a, h), x| (a + x.1, h + x.2))
+                    });
+                    let prev = c.copied_spell_extra.replace((card, ea, eh));
                     for _ in 0..me.g() {
                         cast_preferring(c, me.side, card, data, me.eid);
                     }
+                    c.copied_spell_extra = prev;
                 }),
                 ..E
             },
@@ -730,7 +742,9 @@ fn new_minions() -> Vec<(&'static str, Script)> {
             "PREVIEW_032",
             Script {
                 deathrattle: Some(|c, me| {
-                    let n = c.player_ref(me.side).map_or(0, |p| p.stats.elementals_played);
+                    let n = c
+                        .player_ref(me.side)
+                        .map_or(0, |p| p.stats.elementals_played);
                     let k = 2 * me.g() * (1 + n);
                     for t in friendly_of(c, me.side, Races::ELEMENTAL) {
                         c.buff(t, k, k);
@@ -738,7 +752,9 @@ fn new_minions() -> Vec<(&'static str, Script)> {
                 }),
                 // "Deathrattle: Give your Elementals +2/+2."
                 shown: Some(|c, sh| {
-                    let n = c.player_ref(sh.side).map_or(0, |p| p.stats.elementals_played);
+                    let n = c
+                        .player_ref(sh.side)
+                        .map_or(0, |p| p.stats.elementals_played);
                     let k = 2 * sh.g() * (1 + n);
                     vec![k, k]
                 }),
@@ -912,9 +928,7 @@ fn new_minions() -> Vec<(&'static str, Script)> {
             "PREVIEW_043",
             Script {
                 start_of_combat: Some(|c, me| {
-                    let kws = c
-                        .minion(me.eid)
-                        .map_or(Kw::NONE, |m| bonus_keywords(m.kw));
+                    let kws = c.minion(me.eid).map_or(Kw::NONE, |m| bonus_keywords(m.kw));
                     for _ in 0..me.g() {
                         let mut m = c.new_minion(me.side, cid(AUTOMATON));
                         m.give(kws);

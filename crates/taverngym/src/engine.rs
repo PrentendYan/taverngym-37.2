@@ -562,6 +562,9 @@ pub struct Ctx<'g> {
     /// The effect of a spell cast from hand is resolving (not an effect cast nested in it):
     /// Squirky's per-card extra (`PlayerStats::spell_card_extra`) counts in `spell_extra`.
     pub hand_spell_fx: bool,
+    /// A copy of a hand card is being cast (Bloodfin Scholar): that card's Squirky extra, given
+    /// by the copy's own effect (report 11-28).
+    pub copied_spell_extra: Option<(CardId, i32, i32)>,
     /// Which half of a cast / of playing a minion is being announced: 1 = "whenever you cast /
     /// play" (before the spell's effect / the Battlecry), 2 = "after you..."; 0 = no split (every
     /// listener hears the event). See `content::acts_whenever`.
@@ -683,6 +686,7 @@ impl<'g> Ctx<'g> {
             physical_spell_uses: Vec::new(),
             in_cast: false,
             hand_spell_fx: false,
+            copied_spell_extra: None,
             spell_phase: 0,
             play_phase: 0,
             cast_by_you: false,
@@ -4208,6 +4212,12 @@ impl<'g> Ctx<'g> {
                 a = a.saturating_add(x.1);
                 h = h.saturating_add(x.2);
             }
+        }
+        if let Some((card, ea, eh)) = self.copied_spell_extra
+            && self.src == Some(card)
+        {
+            a = a.saturating_add(ea);
+            h = h.saturating_add(eh);
         }
         (a, h)
     }
