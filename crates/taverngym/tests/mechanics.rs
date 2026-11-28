@@ -13726,9 +13726,9 @@ fn spark_snapper_and_batteries_give_the_clients_satellite() {
 }
 
 #[test]
-fn brann_repeats_a_golden_making_battlecry_on_its_target_only() {
-    // Elite Navigator with Brann, and Captain Sanders with a Golden Brann, make only their target
-    // Golden - the repeat finds it Golden and chooses no other minion.
+fn brann_repeat_of_a_golden_making_battlecry_finds_another_minion() {
+    // Elite Navigator with Brann, and Captain Sanders with a Golden Brann: the repeat finds the
+    // target Golden and makes another eligible minion Golden (user ruling 11-28).
     for (card, brann) in [("BG32_231", "BG_LOE_077"), ("BG25_034", "TB_BaconUps_045")] {
         let mut g = game(9993);
         g.cfg.triple_copies = 99;
@@ -13746,7 +13746,7 @@ fn brann_repeats_a_golden_making_battlecry_on_its_target_only() {
                 .golden
         };
         assert!(golden(target), "{card}: the target");
-        assert!(!golden(other), "{card}: no second minion");
+        assert!(golden(other), "{card}: the repeat's minion");
     }
     // A Golden Navigator still makes two Pirates Golden: the target and one more.
     let mut g = game(9994);

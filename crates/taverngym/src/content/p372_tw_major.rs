@@ -850,11 +850,19 @@ fn minions_b() -> Vec<(&'static str, Script)> {
             },
         ),
         // Timewarped Slinger: Battlecry: make another Murloc Golden ("another Murloc": Tavern
-        // Murlocs too; same for the golden).
+        // Murlocs too; same for the golden). A repeat whose target is already Golden (Brann)
+        // makes another Murloc Golden (user ruling 11-28).
         (
             SLINGER,
             Script {
-                battlecry: Some(|c, _, t| {
+                battlecry: Some(|c, me, t| {
+                    let spec = TargetSpec::AnyGildableRaceOther(Races::MURLOC);
+                    let t = if c.find_any(t).is_some_and(|m| !m.golden) {
+                        t
+                    } else {
+                        let opts = c.legal_targets(me.side, spec, me.eid);
+                        c.g.rng.pick(&opts).copied().unwrap_or(0)
+                    };
                     if let Some(m) = c.find_any_mut(t)
                         && m.is(Races::MURLOC)
                         && !m.golden

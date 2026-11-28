@@ -40,3 +40,19 @@ fn a_triggered_slinger_gilds_a_murloc_that_is_not_golden() {
         assert!(g.players[0].board[3].golden, "seed {seed}: the only non-Golden Murloc");
     }
 }
+
+/// With Brann the Battlecry runs twice on its target; the second run, its target already
+/// Golden, makes another Murloc Golden.
+#[test]
+fn with_brann_the_second_slinger_run_gilds_another_murloc() {
+    let normal = plain_murlocs()[1];
+    for seed in 0..12 {
+        let mut g = game(seed);
+        g.cfg.triple_copies = 99;
+        set_board(&mut g, 0, &["BG_LOE_077", "BG22_403", SLINGER, normal]);
+        g.players[0].shop.clear();
+        g.apply(0, Action::EndTurn).unwrap();
+        let b = &g.players[0].board;
+        assert!(b[1].golden && b[3].golden, "seed {seed}: both Murlocs Golden");
+    }
+}

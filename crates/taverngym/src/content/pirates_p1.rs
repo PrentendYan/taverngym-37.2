@@ -68,17 +68,17 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                             && m.tier <= 4
                             && db().get(m.card).golden.is_some()
                     };
-                    // The chosen target takes its place also when it is no longer eligible: Brann's
-                    // repeat of the Battlecry finds it Golden already and makes no other minion
-                    // Golden (Elite Navigator and Captain Sanders with Brann); only the Golden
-                    // card's second minion is random.
+                    // A target no longer eligible (Brann's repeat finds it Golden already) gives its
+                    // place to a random eligible minion (user ruling 11-28, Elite Navigator and
+                    // Captain Sanders); the Golden card's second minion is random too.
                     let mut picks = vec![];
-                    if t != 0 && c.minion(t).is_some_and(eligible) {
+                    let has_t = t != 0 && c.minion(t).is_some_and(eligible);
+                    if has_t {
                         picks.push(t);
                     }
                     let mut rest = c.friendly_where(me.side, |m| eligible(m) && m.eid != t);
                     c.g.rng.shuffle(&mut rest);
-                    let n = (me.g() as usize).saturating_sub(usize::from(t != 0));
+                    let n = (me.g() as usize).saturating_sub(usize::from(has_t));
                     picks.extend(rest.into_iter().take(n));
                     for t in picks {
                         if let Some(m) = c.minion_mut(t) {
