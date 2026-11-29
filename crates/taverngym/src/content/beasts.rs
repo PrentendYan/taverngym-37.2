@@ -211,10 +211,11 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         ),
         // Patient Scout: when sold, Discover a minion of Tier 1 + turns on the board (golden: two).
         // It doesn't improve in the hand: a card only acts there when its text says "in your hand".
+        // It improves at the end of your turn (Drakkari / Efficient Engineer reach it, user 11-29).
         (
             "BG24_715",
             Script {
-                start_of_turn: Some(|c, me| {
+                end_of_turn: Some(|c, me| {
                     if let Some(m) = c.find_any_mut(me.eid) {
                         m.counter = m.counter.saturating_add(1);
                     }

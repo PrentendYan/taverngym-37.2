@@ -42,11 +42,15 @@ const BONUS: [Kw; 6] = [
 ];
 
 fn eot(g: &mut Game) {
-    g.with_recruit(0, |c| c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn"));
+    g.with_recruit(0, |c| {
+        c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn")
+    });
 }
 
 fn sot(g: &mut Game) {
-    g.with_recruit(0, |c| c.run_board_hook(0, |s| s.start_of_turn, 1, "start of turn"));
+    g.with_recruit(0, |c| {
+        c.run_board_hook(0, |s| s.start_of_turn, 1, "start of turn")
+    });
 }
 
 fn in_hand(g: &Game, id: &str) -> usize {
@@ -79,7 +83,10 @@ fn bag(g: &mut Game) {
 fn choose_board(g: &mut Game, idx: usize) {
     let eid = g.players[0].board[idx].eid;
     if let Some(Pending::Target { options, .. }) = g.players[0].pending.last() {
-        assert!(!options.contains(&g.players[0].board[0].eid), "another minion");
+        assert!(
+            !options.contains(&g.players[0].board[0].eid),
+            "another minion"
+        );
         let i = options.iter().position(|e| *e == eid).unwrap();
         g.apply(0, Action::Choose(i)).unwrap();
     }
@@ -418,7 +425,15 @@ fn thundering_abomination_grows_on_undead_summons() {
     set_board(
         &mut g,
         0,
-        &[ABOMINATION, SKELETON, SKELETON, SKELETON, SKELETON, SKELETON, SKELETON],
+        &[
+            ABOMINATION,
+            SKELETON,
+            SKELETON,
+            SKELETON,
+            SKELETON,
+            SKELETON,
+            SKELETON,
+        ],
     );
     g.with_recruit(0, |c| {
         c.summon_card(0, 7, cid(SKELETON), 1);
@@ -441,7 +456,9 @@ fn catacomb_crasher_buffs_permanently_on_excess_summons() {
     set_board(
         &mut g,
         0,
-        &[CRASHER, SKELETON, SKELETON, SKELETON, SKELETON, SKELETON, SKELETON],
+        &[
+            CRASHER, SKELETON, SKELETON, SKELETON, SKELETON, SKELETON, SKELETON,
+        ],
     );
     g.with_recruit(0, |c| {
         c.summon_card(0, 7, cid(CUBLING), 2);
@@ -469,7 +486,11 @@ fn efficient_engineer_triggers_akali_on_its_copy_turn() {
     g.players[0].gold = 10;
     g.apply(0, Action::Activate(0)).unwrap();
     choose_board(&mut g, 1);
-    assert_eq!(in_hand(&g, STAFF), 2, "Engineer triggers Akali on its copy turn");
+    assert_eq!(
+        in_hand(&g, STAFF),
+        2,
+        "Engineer triggers Akali on its copy turn"
+    );
     // Its own end of turn still copies that turn.
     end_turn_all(&mut g);
     assert_eq!(in_hand(&g, STAFF), 3);
@@ -484,4 +505,25 @@ fn efficient_engineer_triggers_akali_on_its_copy_turn() {
     g.apply(0, Action::Activate(0)).unwrap();
     choose_board(&mut g, 1);
     assert_eq!(in_hand(&g, STAFF), 4);
+}
+
+#[test]
+fn scouts_improve_at_the_end_of_turn_so_engineer_and_drakkari_reach_them() {
+    // User 11-29: Patient Scout's "Improves each turn" is an end of turn effect (Drakkari
+    // Enchanter doubles it in the game), so Efficient Engineer also improves it once.
+    for scout in ["BG24_715", "PREVIEW_133"] {
+        let mut g = game(30);
+        set_board(&mut g, 0, &[ENGINEER, scout]);
+        g.players[0].gold = 10;
+        g.apply(0, Action::Activate(0)).unwrap();
+        choose_board(&mut g, 1);
+        assert_eq!(g.players[0].board[1].counter, 1, "{scout}: Engineer improves it");
+        let mut g = game(31);
+        set_board(&mut g, 0, &["BG26_ICC_901", scout]);
+        g.with_recruit(0, |c| {
+            let mult = c.end_of_turn_mult(0);
+            c.run_board_hook(0, |s| s.end_of_turn, mult, "end of turn")
+        });
+        assert_eq!(g.players[0].board[1].counter, 2, "{scout}: Drakkari doubles it");
+    }
 }

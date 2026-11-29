@@ -752,11 +752,12 @@ fn minions_b() -> Vec<(&'static str, Script)> {
         // (`soldier_stat_gain`).
         ("PREVIEW_132", E),
         // Timewarped Sr. Scout: when you sell this, Discover a Tier 2 minion with a Dark Gift; the
-        // Tier goes up 2 each turn on the board (user 11-27; up to 6; golden: two Discovers).
+        // Tier goes up 2 each turn on the board (user 11-27; up to 6; golden: two Discovers);
+        // at the end of your turn, like Patient Scout (user 11-29).
         (
             "PREVIEW_133",
             Script {
-                start_of_turn: Some(|c, me| {
+                end_of_turn: Some(|c, me| {
                     if let Some(m) = c.find_any_mut(me.eid) {
                         m.counter = m.counter.saturating_add(1);
                     }
