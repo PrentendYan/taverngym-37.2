@@ -31,7 +31,8 @@ pub(super) fn minor_timewarp(c: &Ctx, f: impl Fn(&CardDef) -> bool) -> Vec<CardI
     let lobby = c.g.lobby_races;
     db().iter()
         .filter(|d| d.pools.timewarp && d.normal.is_none() && d.tier == 3)
-        .filter(|d| !d.id.starts_with("BG34_HeroPowerSpell_"))
+        // No second Hero Power card, whatever its id (37.2 ones are PREVIEW_; report 11-30).
+        .filter(|d| !super::timewarp::is_power(d))
         .filter(|d| d.tw_types.is_none() || d.tw_types.intersects(lobby))
         .filter(|d| super::timewarp::type_in_lobby(d, lobby))
         .filter(|d| all || script(d.cid).is_some())

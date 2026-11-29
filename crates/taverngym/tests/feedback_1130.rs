@@ -53,3 +53,29 @@ fn timewarped_scroll_never_becomes_a_second_hero_power() {
     }
     assert!(seen > 200, "the Scroll transformed only {seen} times");
 }
+
+/// Player report 11-30: Timewarped Traveler's Avenge gave a 1-Chronum "Power of X" (a second
+/// Hero Power, PREVIEW_102 / 104). It never gives a second Hero Power card.
+#[test]
+fn timewarped_traveler_never_gives_a_second_hero_power() {
+    let mut got = 0;
+    for seed in 0..200 {
+        let mut g = game(11400 + seed);
+        g.players[0].hand.clear();
+        set_board(&mut g, 0, &["BG34_Giant_605", "BG34_Giant_306", "BG34_Giant_306", "BG34_Giant_306", "BG34_Giant_306"]);
+        let others: Vec<u32> = (1..5).map(|i| g.players[0].board[i].eid).collect();
+        {
+            let mut c = combat_ctx(&mut g);
+            for e in others {
+                c.destroy(e);
+                c.resolve_deaths();
+            }
+        }
+        for h in &g.players[0].hand {
+            let d = db().get(h.item.card());
+            got += 1;
+            assert!(!d.text.contains("your second Hero Power"), "seed {seed}: Traveler gave {}", d.name);
+        }
+    }
+    assert!(got >= 200, "only {got} cards");
+}
