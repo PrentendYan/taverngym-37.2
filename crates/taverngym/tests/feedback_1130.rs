@@ -31,3 +31,25 @@ fn opponents_view_lists_current_hero_powers() {
     let ids: Vec<&str> = o["powers"].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap()).collect();
     assert_eq!(ids, vec!["BG24_HERO_100p"]);
 }
+
+/// Player report 11-30: a Timewarped Scroll became a 2-Chronum "Power of X" (a second Hero Power,
+/// PREVIEW_101 / 103 / 105) after the player had bought one. The Scroll never becomes a second
+/// Hero Power card, whatever its id.
+#[test]
+fn timewarped_scroll_never_becomes_a_second_hero_power() {
+    let mut seen = 0;
+    for seed in 0..300 {
+        let mut g = game(11300 + seed);
+        g.players[0].hand.clear();
+        give(&mut g, 0, "BG34_Treasure_610");
+        g.with_recruit(0, |c| taverngym::content::hand_start_of_turn(c, 0));
+        for h in &g.players[0].hand {
+            let d = db().get(h.item.card());
+            if d.id != "BG34_Treasure_610" {
+                seen += 1;
+            }
+            assert!(!d.text.contains("your second Hero Power"), "seed {seed}: Scroll became {}", d.name);
+        }
+    }
+    assert!(seen > 200, "the Scroll transformed only {seen} times");
+}

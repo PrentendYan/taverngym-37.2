@@ -121,7 +121,10 @@ fn big_winner(c: &mut Ctx, me: Me) {
 /// while it is in your hand (`content::hand_start_of_turn`, flag TURN_IN_HAND): the card it became
 /// carries the effect (`HandCard::shifting`) until it leaves the hand. `me.eid` is the hand id.
 fn scroll_turn(c: &mut Ctx, me: Me) {
-    let cands = super::tw_quilboar_neutral::minor_timewarp(c, |d| d.cost == 2);
+    // Never a second Hero Power card, whatever its id (37.2 ones are PREVIEW_; report 11-30).
+    let cands = super::tw_quilboar_neutral::minor_timewarp(c, |d| {
+        d.cost == 2 && !super::timewarp::is_power(d)
+    });
     let Some(&card) = c.g.rng.pick(&cands) else {
         return;
     };

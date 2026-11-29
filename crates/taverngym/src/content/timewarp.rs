@@ -22,7 +22,7 @@ use crate::state::Pending;
 const INVESTMENT: &str = "BG34_Treasure_300";
 
 /// Timewarp "Power of X" spells (a second Hero Power; Minor Timewarp only).
-fn is_power(d: &CardDef) -> bool {
+pub(super) fn is_power(d: &CardDef) -> bool {
     d.id.starts_with("BG34_HeroPowerSpell_")
         || (d.kind == CardKind::TavernSpell && d.text.contains("your second Hero Power"))
 }
