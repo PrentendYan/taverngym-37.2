@@ -273,13 +273,15 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             },
         ),
         // Reef Explorer: Battlecry: Discover 1 (2) minions of a type you don't control (a minion
-        // with at least one type missing from your warband; an Amalgam takes one type only:
-        // `types_not_controlled`; Tavern Tier or below).
+        // with at least one type missing from your warband; Amalgams (all types) are ignored,
+        // user ruling 11-29; Tavern Tier or below).
         (
             "BG23_016",
             Script {
                 battlecry: Some(|c, me, _| {
-                    let free = types_not_controlled(c, me.side, |m| m.eid != me.eid);
+                    let free = types_not_controlled(c, me.side, |m| {
+                        m.eid != me.eid && m.races != Races::ALL
+                    });
                     let tier = c.tier(me.side);
                     for _ in 0..me.g() {
                         c.discover_minion(me.side, me.card, 3, |d| {

@@ -35,7 +35,9 @@ const ECHOING_ROAR: &str = "BG28_814";
 
 /// Run the warband's end of turn effects (player 0).
 fn eot(g: &mut Game) {
-    g.with_recruit(0, |c| c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn"));
+    g.with_recruit(0, |c| {
+        c.run_board_hook(0, |s| s.end_of_turn, 1, "end of turn")
+    });
 }
 
 fn in_hand(g: &Game, id: &str) -> usize {
@@ -181,8 +183,15 @@ fn batty_terrorguard_feeds_another_demon_after_a_tavern_spell() {
     cast_on(&mut g, 0, 0);
     assert_eq!(shop_minions(&g), before - 1);
     let pup = &g.players[0].board[1];
-    assert!(pup.atk > 7 && pup.hp > 7, "the other Demon ate a Tavern minion");
-    assert_eq!(stats(&g, 0)[0], (6 + 4, 2), "Batty itself only got the Arrow");
+    assert!(
+        pup.atk > 7 && pup.hp > 7,
+        "the other Demon ate a Tavern minion"
+    );
+    assert_eq!(
+        stats(&g, 0)[0],
+        (6 + 4, 2),
+        "Batty itself only got the Arrow"
+    );
 }
 
 #[test]
@@ -219,7 +228,10 @@ fn clunker_junker_magnetizes_a_discovered_mech() {
     let pick = options[0].card();
     let (a, h) = (db().get(pick).atk, db().get(pick).hp);
     g.apply(0, Action::Choose(0)).unwrap();
-    assert!(g.players[0].hand.is_empty(), "the pick is Magnetized, not kept");
+    assert!(
+        g.players[0].hand.is_empty(),
+        "the pick is Magnetized, not kept"
+    );
     let m = &g.players[0].board[0];
     assert!(m.attached.contains(&pick));
     assert_eq!((m.atk, m.hp), (3 + a, 2 + h));
@@ -304,7 +316,10 @@ fn hog_watcher_gets_a_divine_shield_blood_gem() {
     assert_eq!(in_hand(&g, "BG20_GEM_DivineShield"), 1);
     set_board(&mut g, 0, &[JAZZER, ALLEYCAT]);
     cast_on(&mut g, 0, 1);
-    assert!(!g.players[0].board[1].has(Kw::DIVINE_SHIELD), "not a Quilboar");
+    assert!(
+        !g.players[0].board[1].has(Kw::DIVINE_SHIELD),
+        "not a Quilboar"
+    );
     give(&mut g, 0, "BG20_GEM_DivineShield");
     cast_on(&mut g, 0, 0);
     assert!(g.players[0].board[0].has(Kw::DIVINE_SHIELD));
@@ -419,9 +434,16 @@ fn types_not_controlled_counts_an_amalgam_as_one_type() {
     assert_eq!(free(&[]), lobby);
     assert_eq!(free(&[AMALGAM]), lobby, "which type it takes is open");
     assert_eq!(free(&[AMALGAM, AMALGAM]), lobby);
-    assert_eq!(free(&[AMALGAM, AMALGAM, AMALGAM]), Races::NONE, "3 Amalgams take all 3");
+    assert_eq!(
+        free(&[AMALGAM, AMALGAM, AMALGAM]),
+        Races::NONE,
+        "3 Amalgams take all 3"
+    );
     assert_eq!(free(&[ALLEYCAT]), Races::MURLOC.union(Races::DEMON));
-    assert_eq!(free(&[ALLEYCAT, AMALGAM]), Races::MURLOC.union(Races::DEMON));
+    assert_eq!(
+        free(&[ALLEYCAT, AMALGAM]),
+        Races::MURLOC.union(Races::DEMON)
+    );
     assert_eq!(free(&[ALLEYCAT, AMALGAM, AMALGAM]), Races::NONE);
     assert_eq!(free(&[ALLEYCAT, CHIEFTAIN]), Races::DEMON);
     assert_eq!(free(&[ALLEYCAT, CHIEFTAIN, AMALGAM]), Races::NONE);
@@ -483,7 +505,9 @@ fn void_pup_trainer_buffs_low_tier_tavern_minions_this_game() {
     let high = minion(&mut g, 0, KANGOR); // Tier 5
     g.players[0].shop.clear();
     for m in [low, high] {
-        g.players[0].shop.push(ShopSlot::new(m.eid, Item::Minion(m)));
+        g.players[0]
+            .shop
+            .push(ShopSlot::new(m.eid, Item::Minion(m)));
     }
     give(&mut g, 0, VOID_PUP);
     play_last(&mut g, 0);
@@ -529,4 +553,18 @@ fn pointy_arrow_gives_four_attack() {
     give(&mut g, 0, ARROW);
     cast_on(&mut g, 0, 0);
     assert_eq!(stats(&g, 0), vec![(5, 1)]);
+}
+
+#[test]
+fn reef_explorer_ignores_an_amalgams_types() {
+    // User ruling 11-29: with an Amalgam on board Reef Explorer must still Discover; the
+    // Amalgam's types are ignored (Beast + Murloc + Amalgam in a Beast/Murloc/Demon lobby:
+    // Demons).
+    let mut g = game(16);
+    g.lobby_races = Races::BEAST.union(Races::MURLOC).union(Races::DEMON);
+    let opts = reef_options(&mut g, &[ALLEYCAT, CHIEFTAIN, AMALGAM]).expect("a Discover");
+    assert!(!opts.is_empty());
+    for r in opts {
+        assert!(r.intersects(Races::DEMON), "{r:?}");
+    }
 }
