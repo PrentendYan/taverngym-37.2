@@ -52,7 +52,8 @@ fn eternus_visit(c: &mut Ctx, me: Me) {
         .collect();
     let mut memory: Vec<CardId> = vec![];
     let depth = c.g.players[p].pending.len();
-    super::timewarp::open(c, me.side, true);
+    // Cards of any type of the lobby, though the warband is empty (user ruling 11-29).
+    super::timewarp::open_with(c, me.side, true, true);
     if c.g.players[p].pending.len() > depth
         && let Some(Pending::Timewarp { options, .. }) = c.g.players[p].pending.last()
     {

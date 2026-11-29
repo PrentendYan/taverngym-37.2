@@ -91,7 +91,12 @@ fn card_ok(c: &Ctx, side: Side, d: &CardDef) -> bool {
 
 /// The cards a visit could offer this player, and the player's most common minion type
 /// (warband and hand; ties random; `Races::NONE` without typed minions).
-fn eligible(c: &mut Ctx, side: Side, major: bool) -> (Vec<&'static CardDef>, Races) {
+fn eligible(
+    c: &mut Ctx,
+    side: Side,
+    major: bool,
+    any_type: bool,
+) -> (Vec<&'static CardDef>, Races) {
     let Some(p) = c.owner[side] else {
         return (vec![], Races::NONE);
     };
@@ -116,6 +121,10 @@ fn eligible(c: &mut Ctx, side: Side, major: bool) -> (Vec<&'static CardDef>, Rac
     // Heroes tied to a type can always be offered its cards.
     if let Some(h) = c.g.players[p].hero {
         in_types = in_types.union(db().get(h).assoc);
+    }
+    // `any_type`: every type of the lobby (Eternus's turn-1 visit, user ruling 11-29).
+    if any_type {
+        in_types = in_types.union(lobby);
     }
     // The most common type in the warband and hand (ties random), whatever its count: two of the
     // three minions are tied to it.
@@ -193,7 +202,7 @@ pub fn discover_cards(
     n: usize,
     minions_only: bool,
 ) -> Vec<CardId> {
-    let (cands, most) = eligible(c, side, major);
+    let (cands, most) = eligible(c, side, major, false);
     // A Discover never offers the card doing the discovering (Timewarped Morchie, Murozond).
     let own = c.generating_minion();
     let cands: Vec<&CardDef> = cands
@@ -238,10 +247,15 @@ pub fn discover_cards(
 
 /// Build the offer: (card, Chronum cost), arranged by cost.
 pub fn offer(c: &mut Ctx, side: Side, major: bool) -> Vec<(Item, i32)> {
+    offer_with(c, side, major, false)
+}
+
+/// `offer`; `any_type`: cards of every type of the lobby may be offered.
+pub fn offer_with(c: &mut Ctx, side: Side, major: bool, any_type: bool) -> Vec<(Item, i32)> {
     if c.owner[side].is_none() {
         return vec![];
     }
-    let (cands, most) = eligible(c, side, major);
+    let (cands, most) = eligible(c, side, major, any_type);
     let experimental = c.g.cfg.experimental_mode;
 
     // Buckets: (minion?, costs 1?).
@@ -354,8 +368,13 @@ pub fn offer(c: &mut Ctx, side: Side, major: bool) -> Vec<(Item, i32)> {
 
 /// Visit the Timewarped Tavern: the choice opens on top of the player's pending stack.
 pub fn open(c: &mut Ctx, side: Side, major: bool) {
+    open_with(c, side, major, false);
+}
+
+/// `open`; `any_type`: cards of every type of the lobby may be offered.
+pub fn open_with(c: &mut Ctx, side: Side, major: bool, any_type: bool) {
     let Some(p) = c.owner[side] else { return };
-    let options = offer(c, side, major);
+    let options = offer_with(c, side, major, any_type);
     if options.is_empty() {
         return;
     }
