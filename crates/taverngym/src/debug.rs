@@ -850,6 +850,8 @@ fn view_for(g: &Game, p: PlayerId, public: bool, combats: bool) -> Value {
                 "board": if public { Vec::new() } else { o.board.iter().map(minion_json).collect::<Vec<_>>() },
                 "hand_size": o.hand.len(),
                 "trinkets": o.trinkets.iter().map(|t| card_json(*t)).collect::<Vec<_>>(),
+                // Its current Hero Powers (public, as in the opponent list of the client).
+                "powers": o.power_cards().map(card_json).collect::<Vec<_>>(),
                 "quests": o.quests.iter().map(|q| json!({ "quest": card_json(q.card), "reward": card_json(q.reward), "progress": q.progress, "goal": q.goal })).collect::<Vec<_>>(),
                 "rewards": o.rewards.iter().map(|r| card_json(*r)).collect::<Vec<_>>(),
                 "buddy_claims": o.buddy_button.as_ref().map(|b| b.claims),
