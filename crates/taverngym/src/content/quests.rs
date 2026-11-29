@@ -432,7 +432,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     let Some(p) = c.owner[me.side] else { return };
                     let (pending, quests) =
                         (c.g.players[p].pending.len(), c.g.players[p].quests.len());
-                    c.offer_quests(me.side, 2);
+                    // Never Secret Culprit (Moira Bronzebeard), user ruling 11-29.
+                    c.offer_quests_without(me.side, 2, &["BG28_Reward_510"]);
                     // The Quest sits in this power (`power_quests`): the offer, or the Quest
                     // taken at once in combat.
                     let pl = &mut c.g.players[p];

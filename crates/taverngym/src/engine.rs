@@ -2801,6 +2801,11 @@ impl<'g> Ctx<'g> {
     /// Offer a choice of `n` distinct Quests, each paired with a random Reward (by offer
     /// weight). The pair fixes the Quest's goal (`content::quest_goal`).
     pub fn offer_quests(&mut self, side: Side, n: usize) {
+        self.offer_quests_without(side, n, &[]);
+    }
+
+    /// `offer_quests` without the Quests / Rewards in `exclude` (by card id).
+    pub fn offer_quests_without(&mut self, side: Side, n: usize, exclude: &[&str]) {
         let Some(p) = self.owner[side] else { return };
         let all = self.g.cfg.content == crate::config::ContentMode::AllVanilla;
         let lobby = self.g.lobby_races;
@@ -2808,6 +2813,7 @@ impl<'g> Ctx<'g> {
             db().iter()
                 .filter(|c| c.kind == kind && c.normal.is_none())
                 .filter(|c| crate::content::quest_offerable(lobby, &c.id))
+                .filter(|c| !exclude.contains(&c.id.as_str()))
                 .filter(|c| all || script(c.cid).is_some())
                 .map(|c| c.cid)
                 .collect()

@@ -103,3 +103,25 @@ fn saves_without_the_record_keep_their_rewards() {
     swap_power(&mut g);
     assert_eq!(rewards(&g), vec![BLOOD_MOON]);
 }
+
+/// User 11-29: Sire Denathrius's Quest offer never pairs a Quest with Secret Culprit (Moira
+/// Bronzebeard); other Quest offers keep it.
+#[test]
+fn denathrius_never_offers_secret_culprit() {
+    let culprit = cid("BG28_Reward_510");
+    let mut offers = 0;
+    for seed in 0..400 {
+        let mut g = game(seed);
+        g.players[0].powers.clear();
+        g.players[0].pending.clear();
+        g.set_hero_power(0, 0, cid(DENATHRIUS));
+        if let Some(Pending::Quest { options, .. }) = g.players[0].pending.last() {
+            offers += 1;
+            assert!(
+                options.iter().all(|o| o.1 != culprit),
+                "seed {seed}: Secret Culprit offered"
+            );
+        }
+    }
+    assert!(offers > 300, "only {offers} offers");
+}
