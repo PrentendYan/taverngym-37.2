@@ -698,7 +698,11 @@ pub fn gift_fits(
                     d.races.intersects(Races::MECH) && d.mech.has(Mech::MAGNETIC)
                 })
         }
-        "BG36_MidGameEffect_000t66" => def.races.intersects(Races::DEMON),
+        // Demonology: Demons, and only in a lobby with Demons (user ruling 11-30: a Demon /
+        // Elemental came with it in a lobby without Demons).
+        "BG36_MidGameEffect_000t66" => {
+            def.races.intersects(Races::DEMON) && lobby.intersects(Races::DEMON)
+        }
         "BG36_MidGameEffect_000t69" => {
             def.races.intersects(Races::MURLOC)
                 && !def.kw.has(Kw::VENOMOUS)
