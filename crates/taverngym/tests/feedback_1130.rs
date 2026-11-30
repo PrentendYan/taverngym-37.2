@@ -79,3 +79,17 @@ fn timewarped_traveler_never_gives_a_second_hero_power() {
     }
     assert!(got >= 200, "only {got} cards");
 }
+
+/// User ruling 11-30: Street Magician (Akazamzarak's Buddy) is never offered by generic Buddy
+/// sources (E.T.C.'s Sign a New Artist): it only changes Akazamzarak's own Hero Power.
+#[test]
+fn street_magician_not_in_generic_buddy_pool() {
+    let magician = cid("TB_BaconShop_HERO_21_Buddy");
+    for seed in 0..30 {
+        let g = game(2100 + seed);
+        assert!(
+            !taverngym::content::buddy_pool(&g).contains(&magician),
+            "seed {seed}"
+        );
+    }
+}

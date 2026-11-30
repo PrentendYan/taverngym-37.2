@@ -1905,7 +1905,7 @@ fn golden_forge(c: &mut Ctx, side: Side) {
 /// generated; hearthstone.wiki.gg ban pool as of 27.0.3, 25.6.3 patch notes): generic Buddy
 /// sources (E.T.C.'s Sign a New Artist, Open Auditions...) never offer them. Getting a hero's own
 /// Buddy, or a named one (Finley, Tess...), is not limited.
-const BUDDY_GENERATION_BANS: [&str; 28] = [
+const BUDDY_GENERATION_BANS: [&str; 29] = [
     "TB_BaconShop_HERO_38_Buddy", // Crazy Monkey (King Mukla)
     "BG20_HERO_283_Buddy",        // Flight Trainer (Galewing)
     "BG20_HERO_301_Buddy",        // Nightmare Ectoplasm (Mutanus)
@@ -1934,6 +1934,7 @@ const BUDDY_GENERATION_BANS: [&str; 28] = [
     "TB_BaconShop_HERO_68_Buddy", // Sharkbait (Skycap'n Kragg)
     "BG23_HERO_201_Buddy",        // Tamuzo (Ozumat)
     "TB_BaconShop_HERO_67_Buddy", // Raging Contender (Captain Hooktusk)
+    "TB_BaconShop_HERO_21_Buddy", // Street Magician (Akazamzarak): user ruling 11-30
 ];
 
 /// The Buddies of the lobby's heroes (`Game::lobby_heroes`) that have a script, minus temporarily

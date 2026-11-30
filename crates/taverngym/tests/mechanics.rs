@@ -14307,12 +14307,12 @@ fn etc_only_offers_buddies_outside_the_buddy_generation_ban_pool() {
         "BG23_HERO_201_Buddy",        // Tamuzo
         "TB_BaconShop_HERO_67_Buddy", // Raging Contender
         "BG20_HERO_283_Buddy",        // Flight Trainer
+        "TB_BaconShop_HERO_21_Buddy", // Street Magician (user ruling 11-30)
     ];
     // Allowed, whenever their hero can be in the lobby.
     let allowed = [
         "TB_BaconShop_HERO_41_Buddy", // Sr. Tomb Diver
         "TB_BaconShop_HERO_53_Buddy", // Valithria Dreamwalker
-        "TB_BaconShop_HERO_21_Buddy", // Street Magician (not in the ban pool)
         "BG25_HERO_105_Buddy",        // Talent Scout (E.T.C.'s own)
     ];
     for seed in 0..12 {
