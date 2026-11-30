@@ -511,7 +511,8 @@ fn efficient_engineer_triggers_akali_on_its_copy_turn() {
 fn scouts_improve_at_the_end_of_turn_so_engineer_and_drakkari_reach_them() {
     // User 11-29: Patient Scout's "Improves each turn" is an end of turn effect (Drakkari
     // Enchanter doubles it in the game), so Efficient Engineer also improves it once.
-    for scout in ["BG24_715", "PREVIEW_133"] {
+    // Timewarped Scout too (feedback 11-30).
+    for scout in ["BG24_715", "PREVIEW_133", "BG34_Giant_333"] {
         let mut g = game(30);
         set_board(&mut g, 0, &[ENGINEER, scout]);
         g.players[0].gold = 10;
@@ -525,5 +526,10 @@ fn scouts_improve_at_the_end_of_turn_so_engineer_and_drakkari_reach_them() {
             c.run_board_hook(0, |s| s.end_of_turn, mult, "end of turn")
         });
         assert_eq!(g.players[0].board[1].counter, 2, "{scout}: Drakkari doubles it");
-    }
+    }    // Timewarped Engineer triggers all friendly end of turn effects: Timewarped Scout improves.
+    let mut g = game(32);
+    set_board(&mut g, 0, &["PREVIEW_211", "BG34_Giant_333"]);
+    g.players[0].gold = 10;
+    g.apply(0, Action::Activate(0)).unwrap();
+    assert_eq!(g.players[0].board[1].counter, 1, "Timewarped Engineer improves it");
 }

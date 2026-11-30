@@ -598,11 +598,12 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
         ("BG34_Giant_064", E),
         // Timewarped Scout: when you sell this, get 1 (2) random Tier 7 minions; improves
         // each turn on the board (base x (1 + turns), like every "improve"; not in the hand,
-        // like Patient Scout).
+        // like Patient Scout). It improves at the end of your turn, like Patient Scout (user
+        // 11-29): Drakkari Enchanter and both Engineers reach it.
         (
             "BG34_Giant_333",
             Script {
-                start_of_turn: Some(|c, me| {
+                end_of_turn: Some(|c, me| {
                     if let Some(m) = c.find_any_mut(me.eid) {
                         m.counter = m.counter.saturating_add(me.g());
                     }
