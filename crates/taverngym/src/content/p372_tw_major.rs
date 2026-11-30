@@ -942,7 +942,8 @@ fn minions_b() -> Vec<(&'static str, Script)> {
             },
         ),
         // Timewarped Tour Group: whenever you play a card, give friendly minions of its Tier or
-        // higher +2/+2 (golden: +4/+4). A card without a Tier (0) reaches every minion.
+        // higher +2/+2 (golden: +4/+4). A card without a Tier (Blood Gem, tier 0) does not
+        // trigger it (user 11-30).
         (
             TOUR_GROUP,
             Script {
@@ -955,6 +956,9 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                         return;
                     }
                     let tier = db().get(*card).tier;
+                    if tier == 0 {
+                        return;
+                    }
                     for t in c.friendly_where(me.side, |m| m.tier >= tier) {
                         c.buff(t, 2 * me.g(), 2 * me.g());
                     }

@@ -905,6 +905,19 @@ fn tour_group_buffs_minions_of_the_played_tier_or_higher() {
 }
 
 #[test]
+fn tour_group_ignores_cards_without_a_tier() {
+    // User 11-30: a card without a Tier (Blood Gem) does not trigger it.
+    let t1 = plain(|d| d.tier == 1);
+    let mut g = game(141);
+    set_board(&mut g, 0, &[TOUR_GROUP, t1]);
+    let before = stats(&g, 0);
+    give(&mut g, 0, "BG20_GEM");
+    cast_on(&mut g, 0, 1);
+    let after = stats(&g, 0);
+    assert_eq!(after[0], before[0], "Tour Group itself not buffed by a tierless card");
+}
+
+#[test]
 fn voidpriest_copies_discarded_cards_three_times_per_turn() {
     let mut g = game(42);
     set_board(&mut g, 0, &[VOIDPRIEST]);
