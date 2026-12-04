@@ -479,6 +479,9 @@ impl Game {
         for h in pl.hand.iter_mut() {
             if let Item::Minion(m) = &mut h.item {
                 expire_temp(m);
+                // An Activate used, then returned to the hand, is usable on a later turn
+                // (report 12-01).
+                m.activations = 0;
             }
             if !h.held {
                 h.locked = h.locked.saturating_sub(1);

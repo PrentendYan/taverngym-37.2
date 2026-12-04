@@ -1,0 +1,26 @@
+//! Player reports of 12-01.
+
+mod common;
+use common::*;
+
+/// Player report 12-01 (zzl, turn 12): Timewarped Engineer, Activated and then returned to the
+/// hand by Repeat Customer, still could not Activate on the next turn after being played again.
+/// The once-per-turn use is reset at the start of each turn for minions in the hand too.
+#[test]
+fn activate_used_then_returned_to_hand_is_usable_next_turn() {
+    let mut g = game(1201);
+    g.players[0].gold = 10;
+    set_board(&mut g, 0, &["PREVIEW_211"]);
+    assert!(g.can_activate(0, 0));
+    g.apply(0, Action::Activate(0)).unwrap();
+    assert!(!g.can_activate(0, 0), "once per turn");
+    give(&mut g, 0, "BGS_Treasures_034");
+    cast_on(&mut g, 0, 0);
+    assert!(g.players[0].board.is_empty());
+    end_turn_all(&mut g);
+    g.players[0].gold = 10;
+    let hand = g.players[0].hand.iter().position(|h| h.item.card() == cid("PREVIEW_211")).unwrap();
+    g.apply(0, Action::Play { hand, pos: 0 }).unwrap();
+    assert_eq!(g.players[0].board[0].card, cid("PREVIEW_211"));
+    assert!(g.can_activate(0, 0), "a new turn: the Activate is usable again");
+}
