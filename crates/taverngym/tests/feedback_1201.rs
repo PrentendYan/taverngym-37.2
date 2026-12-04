@@ -46,3 +46,22 @@ fn putricide_creation_gets_the_undead_bonus_once() {
     assert_eq!(buffed.atk, plain.atk + 10);
     assert_eq!(buffed.max_hp, plain.max_hp + 3);
 }
+
+/// Player report 12-01 (zzl, turn 10): the minions in the Tavern could not be put in another
+/// order (user 12-01: add it). `move_shop` reorders the Tavern for free during the turn; it is
+/// not one of the flat actions (bots and the action space stay as they are).
+#[test]
+fn tavern_can_be_reordered() {
+    let mut g = game(1203);
+    let before: Vec<_> = g.players[0].shop.iter().map(|e| e.item.card()).collect();
+    assert!(before.len() >= 3);
+    let gold = g.players[0].gold;
+    g.move_shop(0, 0, 2).unwrap();
+    let after: Vec<_> = g.players[0].shop.iter().map(|e| e.item.card()).collect();
+    assert_eq!(after[2], before[0]);
+    assert_eq!(after[0], before[1]);
+    assert_eq!(after[1], before[2]);
+    assert_eq!(g.players[0].gold, gold);
+    assert!(g.move_shop(0, 0, 9).is_err());
+    assert!(g.move_shop(0, 1, 1).is_err());
+}

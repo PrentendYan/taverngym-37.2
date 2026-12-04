@@ -91,6 +91,11 @@ impl PyGame {
         check_seat(&self.g, p)?;
         Ok(mask_bytes(py, &self.g.legal_mask(p)))
     }
+    /// Reorder `p`'s Tavern (not a flat action); raises ValueError if refused.
+    fn move_shop(&mut self, p: usize, from: usize, to: usize) -> PyResult<()> {
+        check_seat(&self.g, p)?;
+        self.g.move_shop(p, from, to).map_err(PyValueError::new_err)
+    }
     /// Apply a flat action index; raises ValueError if illegal.
     fn step(&mut self, py: Python<'_>, p: usize, action: usize) -> PyResult<()> {
         check_seat(&self.g, p)?;

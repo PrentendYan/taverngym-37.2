@@ -2162,6 +2162,19 @@ impl Game {
         Ok(())
     }
 
+    /// Put a Tavern slot somewhere else in the Tavern (free; user 12-01). Not a flat action:
+    /// the server calls it for a person dragging a Tavern minion.
+    pub fn move_shop(&mut self, p: PlayerId, from: usize, to: usize) -> ActResult {
+        self.check_turn(p)?;
+        let s = &mut self.players[p].shop;
+        if from >= s.len() || to >= s.len() || from == to {
+            return Err("bad move");
+        }
+        let e = s.remove(from);
+        s.insert(to, e);
+        Ok(())
+    }
+
     pub fn refresh(&mut self, p: PlayerId) -> ActResult {
         self.check_turn(p)?;
         let price = self.refresh_price(p);
