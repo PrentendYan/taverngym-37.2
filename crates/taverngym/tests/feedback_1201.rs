@@ -24,3 +24,25 @@ fn activate_used_then_returned_to_hand_is_usable_next_turn() {
     assert_eq!(g.players[0].board[0].card, cid("PREVIEW_211"));
     assert!(g.can_activate(0, 0), "a new turn: the Activate is usable again");
 }
+
+/// Player report 12-01 (我是区, turn 12): Putricide's Creation got the "your Undead have +X
+/// Attack" bonus twice (502 Attack with +247, the other Undead at base + 247), from the Hero
+/// Power and from Festergut alike. The Creation's two cards add their printed stats; the
+/// player's bonuses apply once, to the Creation itself.
+#[test]
+fn putricide_creation_gets_the_undead_bonus_once() {
+    let mut g = game(1202);
+    let build = |g: &mut Game| {
+        g.with_recruit(0, |c| {
+            let mut template = c.new_minion(0, cid("BG25_HERO_100pt"));
+            template.attached = vec![cid("BG25_005"), cid("BG_ICC_094")];
+            taverngym::content::fresh_copy(c, 0, &template).unwrap()
+        })
+    };
+    let plain = build(&mut g);
+    g.players[0].stats.undead_atk = 10;
+    g.players[0].stats.undead_hp = 3;
+    let buffed = build(&mut g);
+    assert_eq!(buffed.atk, plain.atk + 10);
+    assert_eq!(buffed.max_hp, plain.max_hp + 3);
+}

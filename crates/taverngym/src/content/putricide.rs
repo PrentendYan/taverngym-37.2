@@ -145,11 +145,15 @@ pub fn picked(c: &mut Ctx, side: Side, step1: bool, card: CardId) {
 }
 
 fn assemble(c: &mut Ctx, side: Side, base: CardId, part: CardId) -> Minion {
-    let (a, b) = (c.new_minion(side, base), c.new_minion(side, part));
+    // The two cards' own stats: the player's bonuses ("your Undead have +X Attack") apply once,
+    // to the Creation below, not also to the cards it is made of (report 12-01).
+    let (a, b) = (printed(c, base), printed(c, part));
     let mut m = c.new_minion(side, cid(CREATION));
+    // `set_stats` replaces the 1/1: the Creation's own bonuses (already counted in
+    // `pbonus_*`) are added back.
     m.set_stats(
-        a.atk.saturating_add(b.atk),
-        a.max_hp.saturating_add(b.max_hp),
+        a.atk.saturating_add(b.atk).saturating_add(m.pbonus_atk),
+        a.max_hp.saturating_add(b.max_hp).saturating_add(m.pbonus_hp),
     );
     m.give(a.kw);
     m.give(b.kw);
@@ -158,6 +162,19 @@ fn assemble(c: &mut Ctx, side: Side, base: CardId, part: CardId) -> Minion {
     }
     m.attached.push(base);
     m.attached.push(part);
+    m
+}
+
+/// A card as a minion without the player's bonuses.
+fn printed(c: &mut Ctx, card: CardId) -> Minion {
+    let mut m = Minion::new(c.g.alloc_eid(), card);
+    if let Some(s) = script(card) {
+        m.give(s.innate);
+        m.bonus_kw = Kw::NONE;
+        if let Some(f) = s.on_create {
+            f(&mut m);
+        }
+    }
     m
 }
 
