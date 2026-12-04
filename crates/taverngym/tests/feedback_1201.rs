@@ -65,3 +65,20 @@ fn tavern_can_be_reordered() {
     assert!(g.move_shop(0, 0, 9).is_err());
     assert!(g.move_shop(0, 1, 1).is_err());
 }
+
+/// User 12-04: Blood Gems that other minions play on Tenacious Thorn-witch count toward its
+/// Mission too (a gem from the hand counts once, not twice).
+#[test]
+fn thorn_witch_counts_gems_played_on_it_by_effects() {
+    let mut g = game(1204);
+    set_board(&mut g, 0, &["PREVIEW_056"]);
+    let me = g.players[0].board[0].eid;
+    g.with_recruit(0, |c| taverngym::content::gems_on(c, 0, me, 3));
+    assert_eq!(g.players[0].board[0].counter, 3, "effect gems count");
+    give(&mut g, 0, "BG20_GEM");
+    cast_on(&mut g, 0, 0);
+    assert_eq!(g.players[0].board[0].counter, 4, "a hand gem counts once");
+    give(&mut g, 0, "BG28_897");
+    cast_on(&mut g, 0, 0);
+    assert_eq!(g.players[0].board[0].counter, 5, "other spells cast on it still count");
+}

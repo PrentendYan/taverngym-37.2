@@ -1167,19 +1167,24 @@ fn new_minions() -> Vec<(&'static str, Script)> {
             },
         ),
         // Tenacious Thorn-witch: Mission: once 8 spells are cast on this, your Blood Gems give
-        // +2/+3 more this game.
+        // +2/+3 more this game. Every Blood Gem played on it counts, also one another minion
+        // plays (user 12-04); a Blood Gem cast from the hand counts once, as the gem.
         (
             "PREVIEW_056",
             Script {
                 on_event: Some(|c, me, e| {
-                    if matches!(e, Event::SpellCast { side, target, .. }
-                        if *side == me.side && *target == me.eid)
-                        && mission(c, me, 1, 8)
-                    {
+                    let counts = match e {
+                        Event::GemPlayed { side, target } => *side == me.side && *target == me.eid,
+                        Event::SpellCast { side, target, card, .. } => {
+                            *side == me.side && *target == me.eid && !is_blood_gem(*card)
+                        }
+                        _ => false,
+                    };
+                    if counts && mission(c, me, 1, 8) {
                         gem_bonus(c, me.side, 2 * me.g(), 3 * me.g());
                     }
                 }),
-                listens: ev::SPELL_CAST,
+                listens: ev::SPELL_CAST | ev::GEM_PLAYED,
                 ..E
             },
         ),
