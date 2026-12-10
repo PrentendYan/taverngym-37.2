@@ -108,7 +108,13 @@ fn zerus_offer(c: &mut Ctx, me: Me) {
         return;
     }
     let own = db().normal_of(me.card);
-    let cands = minor_timewarp(c, |d| d.kind == crate::cards::CardKind::Minion && d.cid != own);
+    // Never Timewarped Sr. Scout or a minion with a Mission (patch 37.2.1).
+    let cands = minor_timewarp(c, |d| {
+        d.kind == crate::cards::CardKind::Minion
+            && d.cid != own
+            && d.id != "PREVIEW_133"
+            && super::preview::mission_goal(d.cid).is_none()
+    });
     let cards = c
         .g
         .rng

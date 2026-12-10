@@ -1601,7 +1601,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 start_of_turn: Some(|c, me| {
                     let tier = c.tier(me.side);
                     for _ in 0..5 {
-                        let Some(s) = c.random_spell(|d| d.tier <= tier) else {
+                        let Some(s) = super::random_spell_to_cast(c, |d| d.tier <= tier) else {
                             return;
                         };
                         let spec = effect_target_spec(s).unwrap_or(TargetSpec::None);

@@ -50,6 +50,13 @@ fn power_of() -> Script {
 }
 
 /// Pool minions (in the lobby, copies left) matching `f`.
+/// Timewarped Sr. Scout's Discover Tier after `turns` on the board: 2, +2 a turn, up to 6 (7 once
+/// Tier 7 is unlocked, patch 37.2.1).
+fn sr_scout_tier(c: &Ctx, side: Side, turns: i32) -> u8 {
+    let top = if c.player_ref(side).is_some_and(|p| p.tier7) { 7 } else { 6 };
+    turns.saturating_mul(2).saturating_add(2).clamp(2, top) as u8
+}
+
 fn pool_where(c: &Ctx, f: impl Fn(&CardDef) -> bool) -> Vec<CardId> {
     // Never the minion doing the discovering.
     let own = c.generating_minion();
@@ -752,8 +759,9 @@ fn minions_b() -> Vec<(&'static str, Script)> {
         // (`soldier_stat_gain`).
         ("PREVIEW_132", E),
         // Timewarped Sr. Scout: when you sell this, Discover a Tier 2 minion with a Dark Gift; the
-        // Tier goes up 2 each turn on the board (user 11-27; up to 6; golden: two Discovers);
-        // at the end of your turn, like Patient Scout (user 11-29).
+        // Tier goes up 2 each turn on the board (user 11-27; up to 6, up to 7 once Tier 7 is
+        // unlocked (patch 37.2.1); golden: two Discovers); at the end of your turn, like Patient
+        // Scout (user 11-29).
         (
             "PREVIEW_133",
             Script {
@@ -763,7 +771,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                     }
                 }),
                 on_sell: Some(|c, me| {
-                    let t = me.data.saturating_mul(2).saturating_add(2).clamp(2, 6) as u8;
+                    let t = sr_scout_tier(c, me.side, me.data);
                     for _ in 0..me.g() {
                         let cands = pool_where(c, |d| d.tier == t);
                         discover_gifted(c, me.side, me.card, cands);
@@ -774,7 +782,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                 }),
                 // "When you sell this, Discover a Tier 2 minion with a Dark Gift. (Improves each
                 // turn!)"
-                shown: Some(|_, sh| vec![sh.counter().saturating_mul(2).saturating_add(2).clamp(2, 6)]),
+                shown: Some(|c, sh| vec![i32::from(sr_scout_tier(c, sh.side, sh.counter()))]),
                 ..E
             },
         ),

@@ -1966,3 +1966,15 @@ pub fn gem_bonus(c: &mut Ctx, side: Side, a: i32, h: i32) {
         p.stats.gem_hp = p.stats.gem_hp.saturating_add(h);
     }
 }
+
+/// Tumultuous Growth: effects that cast random Tavern spells never cast it (patch 37.2.1).
+pub const TUMULTUOUS_GROWTH: &str = "PREVIEW_074";
+
+/// A random Tavern spell for an effect that casts it (Yogg-Saron's Puzzle Box and Wheel, ...):
+/// never Tumultuous Growth (patch 37.2.1).
+pub fn random_spell_to_cast(
+    c: &mut Ctx,
+    f: impl Fn(&crate::cards::CardDef) -> bool,
+) -> Option<CardId> {
+    c.random_spell(|d| d.id != TUMULTUOUS_GROWTH && f(d))
+}
