@@ -244,6 +244,9 @@ const PATCH_37_STALE: [&str; 9] = [
     "R3-004", "R3-005", "R3-013", "R5-010", "R5-013", "R6-000", "R6-011", "R6-015", "R7-006",
 ];
 
+/// Tasks on cards whose 37.2.2 data changed (Lurking Leviathan 3/9, ...): stale labels.
+const PATCH_3722_STALE: [&str; 5] = ["R3-009", "R3-012", "R3-018", "R5-003", "R5-021"];
+
 #[test]
 fn tavernbench_rule_tasks_match_their_labels() {
     let src = include_str!("data/tavernbench_rules.json");
@@ -259,6 +262,7 @@ fn tavernbench_rule_tasks_match_their_labels() {
         .iter()
         .filter(|t| !STALE_37_2.contains(&t["id"].as_str().unwrap_or("")))
         .filter(|t| !PATCH_37_STALE.contains(&t["id"].as_str().unwrap_or("")))
+        .filter(|t| !PATCH_3722_STALE.contains(&t["id"].as_str().unwrap_or("")))
         .filter_map(|t| run(t).err().map(|e| format!("{}: {e}", t["id"])))
         .collect();
     assert!(

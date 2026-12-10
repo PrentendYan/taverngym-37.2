@@ -120,13 +120,13 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 on_event: Some(|c, me, e| {
                     if hero_hit(me, e).is_some() {
                         c.rewind_hero_damage(me.side);
-                        // 37.0.2: +2/+2 -> +1/+2.
+                        // 37.0.2: +2/+2 -> +1/+2; 37.2.2: +1/+2 -> +1/+1.
                         let k = me.g();
                         // Turn totals: Attack under Ashen's id, Health under its Golden id
                         // (`apply_tavern_buffs`).
                         c.add_turn_data(me.side, crate::cardid!("BG32_873"), k);
-                        c.add_turn_data(me.side, crate::cardid!("BG32_873_G"), 2 * k);
-                        c.buff_tavern_temp(me.side, k, 2 * k);
+                        c.add_turn_data(me.side, crate::cardid!("BG32_873_G"), k);
+                        c.buff_tavern_temp(me.side, k, k);
                     }
                 }),
                 listens: ev::HERO_DAMAGED,
@@ -217,14 +217,14 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Devilish Distractor (37.2): whenever you cast a spell on this, minions in the Tavern
-        // +1/+1 (+2/+2) this game.
+        // Devilish Distractor (37.2; 37.2.2: +1/+2, was +1/+1): whenever you cast a spell on
+        // this, minions in the Tavern +1/+2 (+2/+4) this game.
         (
             "BG36_762",
             Script {
                 on_event: Some(|c, me, e| {
                     if aimed_at_me(c, me, e) {
-                        tavern_this_game(c, me.side, me.g(), me.g());
+                        tavern_this_game(c, me.side, me.g(), 2 * me.g());
                     }
                 }),
                 listens: ev::SPELL_CAST,

@@ -231,11 +231,11 @@ fn scaling_cards_show_their_current_numbers() {
     let up = &v["board"][0];
     assert_eq!(up["live_text"], true);
     assert!(
-        up["text"].as_str().unwrap().contains("+6/+6"),
+        up["text"].as_str().unwrap().contains("+9/+6"),
         "{}",
         up["text"]
     );
-    assert!(up["text_zh"].as_str().unwrap().contains("+6/+6"));
+    assert!(up["text_zh"].as_str().unwrap().contains("+9/+6"));
     let scout = &v["board"][1];
     assert!(
         scout["text"].as_str().unwrap().contains("Tier 4"),

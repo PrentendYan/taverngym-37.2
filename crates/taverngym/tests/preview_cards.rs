@@ -140,11 +140,11 @@ fn goldrinns_blessing_reaches_beasts_in_play_and_in_hand() {
     give(&mut g, 0, "PREVIEW_066");
     give(&mut g, 0, "PREVIEW_069");
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0), vec![(2, 2), (1, 1)]);
+    assert_eq!(stats(&g, 0), vec![(3, 3), (1, 1)]);
     let h = g.players[0].hand[0].item.as_minion().unwrap();
-    assert_eq!((h.atk, h.hp), (2, 2));
+    assert_eq!((h.atk, h.hp), (3, 3));
     // A Beast made later has it too.
-    assert_eq!(minion(&mut g, 0, "PREVIEW_066").atk, 2);
+    assert_eq!(minion(&mut g, 0, "PREVIEW_066").atk, 3);
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn unholy_ritual_gives_an_undead_a_skeleton_deathrattle() {
     let e = c.boards[0][0].eid;
     c.destroy(e);
     c.resolve_deaths();
-    assert_eq!(c.boards[0].len(), 2, "two 1/1 Skeletons");
+    assert_eq!(c.boards[0].len(), 1, "one 1/1 Skeleton (37.2.2)");
 }
 
 #[test]
@@ -256,7 +256,7 @@ fn saronite_colossus_feeds_on_excess_summons() {
     g.with_recruit(0, |c| {
         c.summon_card(0, 7, cid(SKELETON), 2);
     });
-    assert_eq!(stats(&g, 0)[0], (4 + 20, 6 + 20));
+    assert_eq!(stats(&g, 0)[0], (4 + 24, 6 + 24));
 }
 
 #[test]
@@ -303,7 +303,7 @@ fn imp_erial_and_loti_missions_progress_in_combat() {
         "a random Golden Demon"
     );
     assert_eq!(hand[1].tier, 7, "a random Tier 7 minion");
-    assert!(g.players[0].board[0].counter >= 5 && g.players[0].board[1].counter >= 60);
+    assert!(g.players[0].board[0].counter >= 5 && g.players[0].board[1].counter >= 40);
 }
 
 #[test]
@@ -442,14 +442,14 @@ fn squirky_extra_reaches_goldrinns_blessing() {
     let mut g = game(25);
     squirky_on(&mut g, false, &["PREVIEW_066", SKELETON], "PREVIEW_069");
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0)[1..], [(1 + 1 + 3, 1 + 1 + 3), (1, 1)]);
+    assert_eq!(stats(&g, 0)[1..], [(1 + 2 + 3, 1 + 2 + 3), (1, 1)]);
     let st = &g.players[0].stats;
-    assert_eq!((st.beast_atk, st.beast_hp), (4, 4));
+    assert_eq!((st.beast_atk, st.beast_hp), (5, 5));
     // A Beast made later has it too; another Blessing is not improved.
-    assert_eq!(minion(&mut g, 0, "PREVIEW_066").atk, 5);
+    assert_eq!(minion(&mut g, 0, "PREVIEW_066").atk, 6);
     give(&mut g, 0, "PREVIEW_069");
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0)[1], (6, 6));
+    assert_eq!(stats(&g, 0)[1], (8, 8));
 }
 
 #[test]
@@ -457,7 +457,7 @@ fn golden_squirky_doubles_the_extra_on_goldrinns_blessing() {
     let mut g = game(26);
     squirky_on(&mut g, true, &["PREVIEW_066"], "PREVIEW_069");
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0)[1], (1 + 1 + 6, 1 + 1 + 6));
+    assert_eq!(stats(&g, 0)[1], (1 + 2 + 6, 1 + 2 + 6));
 }
 
 #[test]

@@ -475,9 +475,10 @@ pub struct SideState {
     pub stored: std::collections::HashMap<EntityId, Vec<Minion>>,
     /// Full death snapshots only when Timewarped Radio Star can copy a dead killer.
     pub dead_copies: std::collections::HashMap<EntityId, Minion>,
-    /// Humming Bird / Goldrinn: stats your Beasts have for the rest of this combat (also
-    /// later summons, even after the source dies).
-    pub beast_atk_aura: i32,
+    /// Humming Bird (37.2.2: all your minions, was Beasts): Attack your minions have for the
+    /// rest of this combat (also later summons, even after the source dies).
+    pub minion_atk_aura: i32,
+    /// Stats your Beasts have for the rest of this combat (also later summons).
     pub beast_hp_aura: i32,
 }
 
@@ -986,10 +987,12 @@ impl<'g> Ctx<'g> {
             }
         }
         let eid = m.eid;
-        let aura = if self.combat && m.is(Races::BEAST) {
-            (self.cs[side].beast_atk_aura, self.cs[side].beast_hp_aura)
-        } else {
+        let aura = if !self.combat {
             (0, 0)
+        } else if m.is(Races::BEAST) {
+            (self.cs[side].minion_atk_aura, self.cs[side].beast_hp_aura)
+        } else {
+            (self.cs[side].minion_atk_aura, 0)
         };
         // Entering the board is no stat gain: a Mishmash starts watching here, and an
         // Amalgam is noted with the stats it comes with (also when it was here before).
@@ -5508,17 +5511,17 @@ fn bonus_of(
         atk += g * st.hero_damage_taken as i64;
         hp += 2 * g * st.hero_damage_taken as i64;
     }
-    // Ancestral Automaton: +3/+2 for each other Automaton summoned this game (its own summon,
-    // counter = 1, excluded).
+    // Ancestral Automaton: +4/+2 for each other Automaton summoned this game (its own summon,
+    // counter = 1, excluded; 37.2.2: was +3/+2).
     if normal == crate::cardid!("BG_TTN_401") {
         let n = (st.automatons_summoned as i64 - i64::from(m.counter.clamp(0, 1))).max(0);
-        atk += 3 * g * n;
+        atk += 4 * g * n;
         hp += 2 * g * n;
     }
-    // Timewarped Duke: +4/+4 for each card you've discarded this game.
+    // Timewarped Duke: +3/+3 for each card you've discarded this game (37.2.2: was +4/+4).
     if normal == crate::cardid!("PREVIEW_114") {
-        atk += 4 * g * st.cards_discarded as i64;
-        hp += 4 * g * st.cards_discarded as i64;
+        atk += 3 * g * st.cards_discarded as i64;
+        hp += 3 * g * st.cards_discarded as i64;
     }
     if normal == crate::cardid!("BG36_372") && health <= 15 {
         atk += 30 * g;

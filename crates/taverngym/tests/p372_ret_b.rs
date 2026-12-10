@@ -282,17 +282,17 @@ fn nether_drake_buffs_dragons_and_improves() {
     let mut g = game(12);
     set_board(&mut g, 0, &[NETHER_DRAKE, SKELETON]);
     eot(&mut g);
-    assert_eq!(stats(&g, 0), vec![(6, 14), (1, 1)]);
+    assert_eq!(stats(&g, 0), vec![(6, 13), (1, 1)]);
     eot(&mut g);
-    assert_eq!(stats(&g, 0)[0], (10, 18));
+    assert_eq!(stats(&g, 0)[0], (10, 15));
     eot(&mut g);
-    assert_eq!(stats(&g, 0)[0], (16, 24));
-    // Golden: +4/+4, then +8/+8.
+    assert_eq!(stats(&g, 0)[0], (16, 18));
+    // Golden: +4/+2, then +8/+4.
     set_board(&mut g, 0, &["BG24_003_G"]);
     let (a, h) = stats(&g, 0)[0];
     eot(&mut g);
     eot(&mut g);
-    assert_eq!(stats(&g, 0)[0], (a + 12, h + 12));
+    assert_eq!(stats(&g, 0)[0], (a + 12, h + 6));
 }
 
 #[test]
@@ -417,11 +417,11 @@ fn thundering_abomination_grows_on_undead_summons() {
     set_board(&mut g, 0, &[ABOMINATION]);
     give(&mut g, 0, SKELETON);
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0)[0], (4, 8));
+    assert_eq!(stats(&g, 0)[0], (5, 9));
     give(&mut g, 0, MANASABER); // a Beast: no
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0)[0], (4, 8));
-    // Full board: +6/+6 for an Undead that doesn't fit, nothing for a Beast.
+    assert_eq!(stats(&g, 0)[0], (5, 9));
+    // Full board: +9/+9 for an Undead that doesn't fit, nothing for a Beast.
     set_board(
         &mut g,
         0,
@@ -439,7 +439,7 @@ fn thundering_abomination_grows_on_undead_summons() {
         c.summon_card(0, 7, cid(SKELETON), 1);
         c.summon_card(0, 7, cid(CUBLING), 1);
     });
-    assert_eq!(stats(&g, 0)[0], (2 + 6, 6 + 6));
+    assert_eq!(stats(&g, 0)[0], (2 + 9, 6 + 9));
     // Permanent in combat.
     set_board(&mut g, 0, &[ABOMINATION]);
     bag(&mut g);
@@ -447,7 +447,7 @@ fn thundering_abomination_grows_on_undead_summons() {
         let mut c = combat_ctx(&mut g);
         c.summon_card(0, 1, cid(SKELETON), 1);
     }
-    assert_eq!(stats(&g, 0)[0], (4, 8));
+    assert_eq!(stats(&g, 0)[0], (5, 9));
 }
 
 #[test]
@@ -463,14 +463,14 @@ fn catacomb_crasher_buffs_permanently_on_excess_summons() {
     g.with_recruit(0, |c| {
         c.summon_card(0, 7, cid(CUBLING), 2);
     });
-    assert_eq!(stats(&g, 0)[0], (4 + 4, 10 + 4));
-    assert_eq!(stats(&g, 0)[6], (1 + 4, 1 + 4));
+    assert_eq!(stats(&g, 0)[0], (4 + 6, 10 + 4));
+    assert_eq!(stats(&g, 0)[6], (1 + 6, 1 + 4));
     bag(&mut g);
     {
         let mut c = combat_ctx(&mut g);
         c.summon_card(0, 7, cid(CUBLING), 1);
     }
-    assert_eq!(stats(&g, 0)[0], (10, 16), "kept after combat");
+    assert_eq!(stats(&g, 0)[0], (13, 16), "kept after combat");
 }
 
 #[test]

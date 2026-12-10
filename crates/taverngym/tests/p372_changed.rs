@@ -78,11 +78,15 @@ fn sindorei_straight_shot_removes_every_bonus_keyword_from_its_target() {
     let target = c.boards[1][0].eid;
     taverngym::combat::attack_now(&mut c, 0, shot);
     let t = c.minion(target).expect("the target survives");
-    for k in Kw::BONUS {
+    // 37.2.2: only Taunt, Reborn and Resilient are removed.
+    for k in [Kw::TAUNT, Kw::REBORN, Kw::RESILIENT] {
         assert!(!t.has(k), "{k:?} removed");
     }
-    assert!(t.has(Kw::CLEAVE), "not a Bonus Keyword: kept");
-    assert_eq!(t.hp, 100 - 3, "no Divine Shield left to stop the hit");
+    for k in [Kw::VENOMOUS, Kw::WINDFURY, Kw::CLEAVE] {
+        assert!(t.has(k), "{k:?} kept");
+    }
+    assert!(!t.has(Kw::DIVINE_SHIELD), "the kept Divine Shield stops the hit");
+    assert_eq!(t.hp, 100);
 }
 
 #[test]
@@ -91,9 +95,9 @@ fn treasure_parrot_mission_pays_one_golden_touch() {
     set_board(&mut g, 0, &["BG36_763"]); // 5/5
     set_board(&mut g, 1, &["BG36_345"]);
     g.players[1].board[0].set_stats(1, 200);
-    g.players[0].board[0].counter = 30;
+    g.players[0].board[0].counter = 25;
     g.simulate_combat(0, Some(1), None);
-    assert!(g.players[0].board[0].counter >= 35);
+    assert!(g.players[0].board[0].counter >= 30);
     let touches = hand_ids(&g, 0).iter().filter(|x| *x == "BG28_830").count();
     assert_eq!(touches, 1, "a Mission completes once");
     assert!(def("BG36_763").text.starts_with("Mission:"));
@@ -226,19 +230,19 @@ fn lurking_leviathan_gives_two_attack_and_improves_by_two() {
     g.cfg.triple_copies = 99;
     set_board(&mut g, 0, &["BG35_602"]);
     let base = def("BG26_800").atk;
-    for (k, expect) in [(0, base + 2), (1, base + 4)] {
+    for (k, expect) in [(0, base + 3), (1, base + 6)] {
         give(&mut g, 0, "BG26_800");
         play_last(&mut g, 0);
         assert_eq!(g.players[0].board[k + 1].atk, expect);
     }
     let d = def("BG35_602");
-    assert_eq!((d.atk, d.hp), (3, 8));
+    assert_eq!((d.atk, d.hp), (3, 9));
 }
 
 #[test]
 fn goldrinn_gives_beasts_five_five_for_the_game_wherever_they_are() {
     let d = def("BGS_018");
-    assert_eq!((d.tier, d.atk, d.hp), (6, 5, 5));
+    assert_eq!((d.tier, d.atk, d.hp), (6, 6, 6));
     let mut g = game(37211);
     set_board(&mut g, 0, &["BGS_018", "BG26_800", "BG36_345"]);
     give(&mut g, 0, "BG26_800");
@@ -250,26 +254,26 @@ fn goldrinn_gives_beasts_five_five_for_the_game_wherever_they_are() {
         c.destroy(gold);
         c.resolve_deaths();
         let beast = c.boards[0].iter().find(|m| m.card == cid("BG26_800")).unwrap();
-        assert_eq!((beast.atk, beast.hp), (ba + 5, bh + 5), "in combat");
+        assert_eq!((beast.atk, beast.hp), (ba + 6, bh + 6), "in combat");
         let late = c.new_minion(0, cid("BG26_800"));
         let e = c.summon(0, 0, late).unwrap();
         let m = c.minion(e).unwrap();
-        assert_eq!((m.atk, m.hp), (ba + 5, bh + 5), "summoned later in combat");
+        assert_eq!((m.atk, m.hp), (ba + 6, bh + 6), "summoned later in combat");
     }
-    assert_eq!((g.players[0].stats.beast_atk, g.players[0].stats.beast_hp), (5, 5));
+    assert_eq!((g.players[0].stats.beast_atk, g.players[0].stats.beast_hp), (6, 6));
     let b = &g.players[0].board;
-    assert_eq!((b[1].atk, b[1].hp), (ba + 5, bh + 5), "on the board after combat");
+    assert_eq!((b[1].atk, b[1].hp), (ba + 6, bh + 6), "on the board after combat");
     assert_eq!((b[2].atk, b[2].hp), (na, nh), "not a Beast");
     let h = g.players[0].hand[0].item.as_minion().unwrap();
-    assert_eq!((h.atk, h.hp), (ba + 5, bh + 5), "in the hand");
+    assert_eq!((h.atk, h.hp), (ba + 6, bh + 6), "in the hand");
     let future = minion(&mut g, 0, "BG26_800");
-    assert_eq!((future.atk, future.hp), (ba + 5, bh + 5), "a Beast got later");
+    assert_eq!((future.atk, future.hp), (ba + 6, bh + 6), "a Beast got later");
     // Golden: +10/+10.
     let mut g = game(37212);
     set_board(&mut g, 0, &["TB_BaconUps_085"]);
     let e = g.players[0].board[0].eid;
     g.with_recruit(0, |c| c.trigger_deathrattles(0, e));
-    assert_eq!(g.players[0].stats.beast_atk, 10);
+    assert_eq!(g.players[0].stats.beast_atk, 12);
 }
 
 #[test]
@@ -281,9 +285,9 @@ fn devilish_distractor_gives_the_tavern_one_one() {
     give(&mut g, 0, "BG28_897");
     cast_on(&mut g, 0, 0);
     let st = &g.players[0].stats;
-    assert_eq!((st.tavern_atk, st.tavern_hp), (1, 1));
+    assert_eq!((st.tavern_atk, st.tavern_hp), (1, 2));
     let d = def("BG36_762");
-    assert_eq!((d.atk, d.hp), (5, 8));
+    assert_eq!((d.atk, d.hp), (4, 8));
 }
 
 #[test]
@@ -330,7 +334,7 @@ fn stone_age_slab_activates_for_the_next_minion_bought_this_turn() {
     let (slot, a, h) = first_shop_minion(&g, 0);
     g.apply(0, Action::Buy(slot)).unwrap();
     let m = g.players[0].hand.last().unwrap().item.as_minion().unwrap();
-    assert_eq!((m.atk, m.hp), ((a + 20) * 2, (h + 20) * 2));
+    assert_eq!((m.atk, m.hp), ((a + 30) * 2, (h + 30) * 2));
     // Only the next one.
     g.apply(0, Action::Refresh).unwrap();
     let (slot, a, h) = first_shop_minion(&g, 0);
@@ -435,7 +439,7 @@ fn diremuck_forager_summons_the_best_hand_murloc_once_it_has_space() {
 #[test]
 fn surfing_sylvar_gives_adjacent_two_attack_per_golden_repeat() {
     let d = def("BG32_235");
-    assert_eq!((d.tier, d.atk, d.hp), (3, 2, 4));
+    assert_eq!((d.tier, d.atk, d.hp), (3, 3, 5));
     let mut g = game(37224);
     set_board(&mut g, 0, &["BG36_345", "BG32_235", "BG36_345"]);
     let before = stats(&g, 0);

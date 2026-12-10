@@ -149,8 +149,8 @@ fn ashen_corruptor_gives_the_tavern_1_2() {
     );
     assert_eq!(
         shop_stats(&g, i),
-        (before.0 + 1, before.1 + 2),
-        "+1/+2 (was +2/+2)"
+        (before.0 + 1, before.1 + 1),
+        "+1/+1 (37.2.2, was +1/+2)"
     );
 }
 
@@ -199,11 +199,11 @@ fn unbound_tempest_after_3_elementals() {
     let mut g = game(37009);
     set_board(&mut g, 0, &["BG36_352"]); // 3/9
     g.players[0].shop.clear();
-    put_shop(&mut g, 0, "BG35_602"); // 3/8 (37.2), the highest-Health minion in the Tavern
+    put_shop(&mut g, 0, "BG35_602"); // 3/9 (37.2.2), the highest-Health minion in the Tavern
     for n in 1..=3 {
         give(&mut g, 0, "BGS_115t");
         play_last(&mut g, 0);
-        let want = if n < 3 { (3, 9) } else { (6, 17) };
+        let want = if n < 3 { (3, 9) } else { (6, 18) };
         assert_eq!(stats(&g, 0)[0], want, "after {n} Elementals (3, was 4)");
     }
 }
@@ -332,13 +332,13 @@ fn sanguine_refiner_and_champion_blood_gems_1_1() {
 #[test]
 fn the_last_one_standing_10_10_and_improves() {
     let mut g = game(37019);
-    set_board(&mut g, 0, &["BG34_320"]); // 10/10, all types: it picks itself
+    set_board(&mut g, 0, &["BG34_320"]); // 8/8 (37.2.2), all types: it picks itself
     let e = g.players[0].board[0].eid;
     let rally = script(cid("BG34_320")).unwrap().rally.unwrap();
     g.with_recruit(0, |c| rally(c, me_of("BG34_320", e), 0));
-    assert_eq!(stats(&g, 0)[0], (20, 20), "+10/+10 (was +15/+15)");
+    assert_eq!(stats(&g, 0)[0], (16, 16), "+8/+8 (37.2.2)");
     g.with_recruit(0, |c| rally(c, me_of("BG34_320", e), 0));
-    assert_eq!(stats(&g, 0)[0], (40, 40), "improved: +20/+20");
+    assert_eq!(stats(&g, 0)[0], (32, 32), "improved: +16/+16");
 }
 
 #[test]
@@ -638,7 +638,7 @@ fn gold_mallet_greater_gives_4_4() {
     buy_trinket(&mut g, 0, "BG36_MagicItem_302t");
     g.players[0].hand.clear();
     g.apply(0, Action::EndTurn).unwrap();
-    assert_eq!(stats(&g, 0)[0], (7, 12), "+4/+4 (was +4/+2)");
+    assert_eq!(stats(&g, 0)[0], (7, 13), "+4/+4 (was +4/+2)");
 }
 
 #[test]

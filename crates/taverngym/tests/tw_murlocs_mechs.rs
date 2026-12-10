@@ -5,9 +5,9 @@ mod common;
 use common::*;
 
 const ANNOY: &str = "BG34_Giant_007"; // 6/6 Mech
-const SCOURFIN: &str = "BG34_Giant_017"; // 7/7 Murloc
+const SCOURFIN: &str = "BG34_Giant_017"; // 5/5 Murloc (37.2.2)
 const BASSGILL: &str = "BG34_Giant_071"; // 7/4 Murloc
-const INTERPRETER: &str = "BG34_Giant_120"; // 6/8 Mech
+const INTERPRETER: &str = "BG34_Giant_120"; // 6/6 Mech (37.2.2)
 const MURKY: &str = "BG34_Giant_206"; // 5/5 Murloc
 const MURCULES: &str = "BG34_Giant_207"; // 10/5 Murloc
 const SENSEI: &str = "BG34_Giant_209"; // 6/6 Mech
@@ -19,7 +19,7 @@ const ACOLYTE: &str = "BG34_Giant_591"; // 4/6 Murloc
 const IMMORTAL: &str = "BG34_Giant_597"; // 8/8 Mech
 const MOTHERSHIP: &str = "BG34_Giant_598"; // 5/7 Mech
 const WARGEAR: &str = "BG34_Giant_677"; // 5/5 Magnetic Mech
-const SQUALLFIN: &str = "BG34_PreMadeChamp_049"; // 6/14 Murloc
+const SQUALLFIN: &str = "BG34_PreMadeChamp_049"; // 5/14 Murloc (37.2.2)
 
 /// (attack, health) of the minions in player `p`'s hand, left to right.
 fn hand_stats(g: &Game, p: PlayerId) -> Vec<(i32, i32)> {
@@ -51,8 +51,8 @@ fn scourfin_buffs_and_summons_a_hand_minion() {
         give(&mut g, 0, SENSEI);
         let board = kill_in_combat(&mut g, 0);
         // The hand minion keeps the stats; a copy fights for this combat only.
-        assert_eq!(board, vec![(6 + 7 * k, 6 + 7 * k, false)]);
-        assert_eq!(hand_stats(&g, 0), vec![(6 + 7 * k, 6 + 7 * k)]);
+        assert_eq!(board, vec![(6 + 10 * k, 6 + 10 * k, false)]);
+        assert_eq!(hand_stats(&g, 0), vec![(6 + 10 * k, 6 + 10 * k)]);
         assert_eq!(g.players[0].board.len(), 1);
     }
 }
@@ -64,12 +64,12 @@ fn bassgill_summons_the_highest_health_hand_minions_with_divine_shield() {
         set_board(&mut g, 0, &[id]);
         give(&mut g, 0, MURKY); // 5/5
         give(&mut g, 0, MRRRGLR); // 8/8
-        give(&mut g, 0, SCOURFIN); // 7/7
+        give(&mut g, 0, SCOURFIN); // 5/5
         let board = kill_in_combat(&mut g, 0);
-        let expect = [(8, 8, true), (7, 7, true)];
+        let expect = [(8, 8, true), (5, 5, true)];
         assert_eq!(board, expect[..n].to_vec());
         // The hand is untouched (no Divine Shield on the cards themselves).
-        assert_eq!(hand_stats(&g, 0), vec![(5, 5), (8, 8), (7, 7)]);
+        assert_eq!(hand_stats(&g, 0), vec![(5, 5), (8, 8), (5, 5)]);
         assert!(g.players[0].hand.iter().all(|h| {
             h.item
                 .as_minion()
@@ -84,25 +84,25 @@ fn interpreter_buffs_mechs_on_play_and_once_on_magnetize() {
     set_board(&mut g, 0, &[INTERPRETER, ANNOY, SCOURFIN]);
     give(&mut g, 0, SENSEI);
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0), vec![(9, 11), (9, 9), (7, 7), (9, 9)]);
+    assert_eq!(stats(&g, 0), vec![(12, 12), (12, 12), (5, 5), (12, 12)]);
     // A Murloc is not a Mech.
     give(&mut g, 0, MURKY);
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0)[..2], [(9, 11), (9, 9)]);
+    assert_eq!(stats(&g, 0)[..2], [(12, 12), (12, 12)]);
     // Magnetizing Wargear (6/5) on the Annoy-o-Tron: one trigger, not two.
     give(&mut g, 0, "BG_BOT_563");
     let hand = g.players[0].hand.len() - 1;
     g.apply(0, Action::Magnetize { hand, board: 1 }).unwrap();
     assert_eq!(
         stats(&g, 0),
-        vec![(12, 14), (9 + 6 + 3, 9 + 5 + 3), (7, 7), (12, 12), (5, 5)]
+        vec![(18, 18), (12 + 6 + 6, 12 + 5 + 6), (5, 5), (18, 18), (5, 5)]
     );
-    // Golden: +6/+6.
+    // Golden: +12/+12.
     let mut g = game(702);
     set_board(&mut g, 0, &["BG34_Giant_120_G", ANNOY]);
     give(&mut g, 0, SENSEI);
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0), vec![(18, 22), (12, 12), (12, 12)]);
+    assert_eq!(stats(&g, 0), vec![(24, 24), (18, 18), (18, 18)]);
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn murcules_buffs_the_leftmost_hand_minion_on_a_kill() {
             taverngym::combat::attack_now(&mut c, 0, eid);
             assert!(c.boards[1].is_empty());
         }
-        assert_eq!(hand_stats(&g, 0), vec![(6 + 4 * k, 6 + 4 * k), (8, 8)]);
+        assert_eq!(hand_stats(&g, 0), vec![(6 + 6 * k, 6 + 6 * k), (8, 8)]);
     }
 }
 
@@ -144,7 +144,7 @@ fn sensei_buffs_adjacent_mechs_at_end_of_turn() {
         let s = stats(&g, 0);
         assert_eq!(s[0], (6 + 4 * k, 6 + 8 * k));
         // Not a Mech; not adjacent.
-        assert_eq!(s[2..], [(7, 7), (6, 6)]);
+        assert_eq!(s[2..], [(5, 5), (6, 6)]);
     }
 }
 
@@ -235,7 +235,7 @@ fn painter_improves_on_low_tier_cards() {
         // 37.2: all your minions get +1/+1 (golden +2/+2) per step, improved once.
         let s = stats(&g, 0);
         assert_eq!(s[0], (6 + 2 * k, 6 + 2 * k));
-        assert_eq!(s[2], (7 + 2 * k, 7 + 2 * k));
+        assert_eq!(s[2], (5 + 2 * k, 5 + 2 * k));
         assert_eq!(s[3], (6 + 2 * k, 6 + 2 * k));
     }
 }
@@ -268,7 +268,7 @@ fn mrrrglr_gives_hand_stats_to_adjacent_murlocs() {
         let mut c = combat_ctx(&mut g);
         c.run_board_hook(0, |s| s.start_of_combat, 1, "Start of Combat");
         let s: Vec<(i32, i32)> = c.boards[0].iter().map(|m| (m.atk, m.hp)).collect();
-        assert_eq!(s[0], (7 + 10 * k, 7 + 12 * k));
+        assert_eq!(s[0], (5 + 10 * k, 5 + 12 * k));
         assert_eq!(s[1], (8 * k, 8 * k));
         assert_eq!(s[2], (6, 6));
     }
@@ -282,7 +282,7 @@ fn immortal_gains_adjacent_stats() {
         let mut c = combat_ctx(&mut g);
         c.run_board_hook(0, |s| s.start_of_combat, 1, "Start of Combat");
         let m = &c.boards[0][1];
-        assert_eq!((m.atk, m.hp), (8 * k + 13 * k, 8 * k + 13 * k));
+        assert_eq!((m.atk, m.hp), (8 * k + 11 * k, 8 * k + 11 * k));
     }
 }
 
@@ -320,22 +320,22 @@ fn wargear_multiplies_the_host_stats() {
 #[test]
 fn squallfin_buffs_hand_and_board_after_a_murloc() {
     for (id, base, k) in [
-        (SQUALLFIN, (6, 14), 1),
-        ("BG34_PreMadeChamp_049_G", (12, 28), 2),
+        (SQUALLFIN, (5, 14), 1),
+        ("BG34_PreMadeChamp_049_G", (10, 28), 2),
     ] {
         let mut g = game(713);
         set_board(&mut g, 0, &[id, ANNOY]);
         give(&mut g, 0, SENSEI);
         give(&mut g, 0, SCOURFIN);
         play_last(&mut g, 0);
-        let d = 2 * k;
+        let (da, dh) = (3 * k, 2 * k);
         assert_eq!(
             stats(&g, 0),
-            vec![(base.0 + d, base.1 + d), (6 + d, 6 + d), (7 + d, 7 + d)]
+            vec![(base.0 + da, base.1 + dh), (6 + da, 6 + dh), (5 + da, 5 + dh)]
         );
-        assert_eq!(hand_stats(&g, 0), vec![(6 + d, 6 + d)]);
+        assert_eq!(hand_stats(&g, 0), vec![(6 + da, 6 + dh)]);
         // A Mech doesn't trigger it.
         play_last(&mut g, 0);
-        assert_eq!(stats(&g, 0)[1], (6 + d, 6 + d));
+        assert_eq!(stats(&g, 0)[1], (6 + da, 6 + dh));
     }
 }

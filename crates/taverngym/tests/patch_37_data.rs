@@ -48,7 +48,7 @@ fn patch_37_minion_stats_and_tiers() {
         ("BGFYM_005", (5, 3, 6)),     // Harbinger Aph'lass Tier 6 -> 5
         ("BG36_362", (4, 6, 3)),      // Sacrificial Wrathguard 5/3 -> 6/3
         ("BG36_733", (6, 5, 10)),     // Eredar Escapist 6/8 -> 5/10
-        ("BG32_873", (4, 4, 8)),      // Ashen Corruptor 6/6 -> 4/8
+        ("BG32_873", (4, 8, 8)),      // Ashen Corruptor 4/8 -> 8/8 (37.2.2)
         ("BG36_241", (6, 9, 7)),      // Crimson Vindicator 8/9 -> 9/7
         ("BG28_707", (5, 6, 6)),      // Living Azerite 8/6 -> 6/6
         ("BG31_810", (6, 8, 8)),      // Ultraviolet Ascendant 6/6 -> 8/8
@@ -65,7 +65,7 @@ fn patch_37_minion_stats_and_tiers() {
         ("BG36_333", (7, 13, 17)),    // Jailbird Juggernaut 6/15 -> 13/17
         ("BG27_017", (7, 11, 11)),    // Obsidian Ravager 7/7 -> 11/11
         ("BG34_145", (7, 17, 23)),    // Futurefin 7/13 -> 17/23
-        ("BG34_320", (7, 10, 10)),    // The Last One Standing 15/15 -> 10/10
+        ("BG34_320", (7, 8, 8)),      // The Last One Standing 15/15 -> 10/10 -> 8/8 (37.2.2)
         ("BG27_016", (7, 12, 12)),    // Champion of Sargeras 8/8 -> 12/12
         ("BG34_322", (7, 15, 30)),    // Stalwart Kodo 16/32 -> 15/30
         ("BG36_206", (5, 4, 5)),      // Snarky Shark Tier 4 -> 5 (37.0.3)

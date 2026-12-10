@@ -113,14 +113,14 @@ fn ancestral_automaton_grows_with_each_other_automaton_summoned() {
     assert_eq!(g.players[0].stats.automatons_summoned, 1);
     // The one in hand counts the summoned one.
     let h = g.players[0].hand[0].item.as_minion().unwrap();
-    assert_eq!((h.atk, h.hp), (6, 6));
+    assert_eq!((h.atk, h.hp), (7, 6));
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0), vec![(6, 6), (6, 6)]);
-    // Wherever it is: a fresh one (Tavern, hand) has +6/+4; a Golden one twice that.
+    assert_eq!(stats(&g, 0), vec![(7, 6), (7, 6)]);
+    // Wherever it is: a fresh one (Tavern, hand) has +8/+4; a Golden one twice that.
     let m = minion(&mut g, 0, AUTOMATON);
-    assert_eq!((m.atk, m.hp), (9, 8));
+    assert_eq!((m.atk, m.hp), (11, 8));
     let gm = g.with_recruit(0, |c| c.new_minion(0, db().golden_of(cid(AUTOMATON))));
-    assert_eq!((gm.atk, gm.hp), (6 + 12, 8 + 8));
+    assert_eq!((gm.atk, gm.hp), (6 + 16, 8 + 8));
     // Summoned in combat (Auto Assembler) counts this game too.
     set_board(&mut g, 1, &[SKELETON]);
     let asm = minion(&mut g, 0, ASSEMBLER);
@@ -133,12 +133,12 @@ fn ancestral_automaton_grows_with_each_other_automaton_summoned() {
         let a = c.boards[0][0].clone();
         assert_eq!(a.card, cid(AUTOMATON));
         // Two others summoned before it.
-        assert_eq!((a.atk, a.hp), (3 + 6, 4 + 4));
+        assert_eq!((a.atk, a.hp), (3 + 8, 4 + 4));
         // The two in the warband now count it.
-        assert_eq!((c.boards[0][1].atk, c.boards[0][1].hp), (9, 8));
+        assert_eq!((c.boards[0][1].atk, c.boards[0][1].hp), (11, 8));
     }
     assert_eq!(g.players[0].stats.automatons_summoned, 3);
-    assert_eq!(stats(&g, 0)[1..], [(9, 8), (9, 8)]);
+    assert_eq!(stats(&g, 0)[1..], [(11, 8), (11, 8)]);
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn batty_terrorguard_feeds_another_demon_after_a_tavern_spell() {
     assert_eq!(shop_minions(&g), before - 1);
     let pup = &g.players[0].board[1];
     assert!(
-        pup.atk > 7 && pup.hp > 7,
+        pup.atk > 5 && pup.hp > 5,
         "the other Demon ate a Tavern minion"
     );
     assert_eq!(
@@ -281,11 +281,12 @@ fn earthsong_shaman_gems_the_warband_once_plus_per_bonus_keyword() {
     set_board(&mut g, 0, &[EARTHSONG, ALLEYCAT]);
     // Windfury is a Bonus Keyword: two passes.
     eot(&mut g);
-    assert_eq!(stats(&g, 0), vec![(4 + 2, 5 + 2), (1 + 2, 1 + 2)]);
+    // 37.2.2: on its other minions only.
+    assert_eq!(stats(&g, 0), vec![(4, 8), (1 + 2, 1 + 2)]);
     let e = g.players[0].board[0].eid;
     g.with_recruit(0, |c| c.give_kw(e, Kw::TAUNT));
     eot(&mut g);
-    assert_eq!(stats(&g, 0), vec![(9, 10), (6, 6)]);
+    assert_eq!(stats(&g, 0), vec![(4, 8), (6, 6)]);
 }
 
 #[test]
@@ -519,8 +520,8 @@ fn void_pup_trainer_buffs_low_tier_tavern_minions_this_game() {
             (m.atk, m.hp)
         })
         .collect();
-    assert_eq!(s, vec![(4, 4), (3, 6)]);
-    assert_eq!(g.players[0].stats.tavern_tier, vec![(3, 3, 3)]);
+    assert_eq!(s, vec![(6, 6), (3, 6)]);
+    assert_eq!(g.players[0].stats.tavern_tier, vec![(3, 5, 5)]);
     // Minions offered later have it too.
     g.players[0].gold = 10;
     g.apply(0, Action::Refresh).unwrap();
@@ -529,7 +530,7 @@ fn void_pup_trainer_buffs_low_tier_tavern_minions_this_game() {
         if let Some(m) = s.item.as_minion() {
             let d = db().get(m.card);
             if m.tier <= 3 {
-                assert_eq!((m.atk, m.hp), (d.atk + 3, d.hp + 3), "{}", d.name);
+                assert_eq!((m.atk, m.hp), (d.atk + 5, d.hp + 5), "{}", d.name);
                 seen += 1;
             } else {
                 assert_eq!((m.atk, m.hp), (d.atk, d.hp), "{}", d.name);

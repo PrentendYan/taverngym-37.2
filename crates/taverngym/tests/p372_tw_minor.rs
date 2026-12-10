@@ -272,7 +272,7 @@ fn clan_trainer_doubles_the_two_lowest_attack_minions() {
         m.hp = h;
         m.max_hp = h;
     }
-    g.players[0].gold = 2;
+    g.players[0].gold = 3;
     activate(&mut g, 0, 0, None);
     assert_eq!(g.players[0].gold, 0);
     assert_eq!(stats(&g, 0), vec![(4, 4), (2, 4), (9, 9), (4, 10)]);
@@ -293,7 +293,7 @@ fn contortionist_rally_improves_tavern_spells_for_the_game() {
     // A Banana now gives +3/+3.
     give(&mut g, 0, BANANA);
     cast_on(&mut g, 0, 0);
-    assert_eq!(stats(&g, 0)[0], (3 + 3, 5 + 3));
+    assert_eq!(stats(&g, 0)[0], (4 + 3, 8 + 3));
 }
 
 #[test]
@@ -343,9 +343,9 @@ fn duke_grows_with_each_discarded_card_wherever_it_is() {
         taverngym::recruit::discard_card(c, 0, a);
         taverngym::recruit::discard_card(c, 0, b);
     });
-    assert_eq!(stats(&g, 0)[0], (4 + 8, 4 + 8));
+    assert_eq!(stats(&g, 0)[0], (3 + 6, 3 + 6));
     let held = g.players[0].hand[0].item.as_minion().unwrap();
-    assert_eq!((held.atk, held.hp), (12, 12));
+    assert_eq!((held.atk, held.hp), (9, 9));
 }
 
 #[test]
@@ -418,7 +418,7 @@ fn morchie_discovers_two_cost_minor_timewarp_minions() {
     let mut g = game(16);
     g.turn = 6;
     set_board(&mut g, 0, &[MORCHIE]);
-    g.players[0].gold = 4;
+    g.players[0].gold = 2;
     activate(&mut g, 0, 0, None);
     assert_eq!(g.players[0].gold, 0);
     let opts = discover_options(&g, 0);
@@ -455,7 +455,7 @@ fn muscle_o_tron_doubles_after_three_mechs() {
 fn mycologist_discovers_a_spell_and_a_murloc_taught_it() {
     let mut g = game(18);
     set_board(&mut g, 0, &[MYCOLOGIST]);
-    g.players[0].gold = 1;
+    g.players[0].gold = 2;
     activate(&mut g, 0, 0, None);
     let opts = discover_options(&g, 0);
     let spell = opts[0].card();
@@ -561,7 +561,7 @@ fn recyclebot_sold_gives_a_satellite_with_its_stats_and_keywords() {
     g.apply(0, Action::Sell(0)).unwrap();
     let m = g.players[0].hand[0].item.as_minion().unwrap();
     assert_eq!(m.card, cid(SATELLITE));
-    assert_eq!((m.atk, m.max_hp), (9, 10));
+    assert_eq!((m.atk, m.max_hp), (9, 8));
     assert!(m.kw.has(Kw::TAUNT) && m.kw.has(Kw::MAGNETIC));
 }
 
@@ -606,7 +606,7 @@ fn rot_reacts_twice_per_turn_to_spells_cast_on_it() {
         give(&mut g, 0, BANANA);
         cast_on(&mut g, 0, 0);
     }
-    assert_eq!(stats(&g, 0)[0], (5 + 6, 6 + 6));
+    assert_eq!(stats(&g, 0)[0], (9, 10));
     assert_eq!(g.players[0].board[0].counter, 2);
     end_turn_all(&mut g);
     assert_eq!(g.players[0].board[0].counter, 0);
@@ -663,7 +663,7 @@ fn soldier_gives_its_stat_gains_to_the_deity() {
     let before = deity(&g);
     give(&mut g, 0, BANANA);
     cast_on(&mut g, 0, 0);
-    assert_eq!(stats(&g, 0)[0], (6, 8));
+    assert_eq!(stats(&g, 0)[0], (7, 9));
     assert_eq!(deity(&g), (before.0 + 2, before.1 + 2));
 }
 

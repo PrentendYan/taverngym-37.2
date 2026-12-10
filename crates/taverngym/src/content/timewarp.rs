@@ -38,6 +38,40 @@ pub fn type_in_lobby(d: &CardDef, lobby: Races) -> bool {
         || d.races.intersects(lobby)
 }
 
+/// Heroes whose Hero Power makes Timewarped Clan Trainer and Timewarped Skipper unavailable
+/// (37.2.2): Vaughn, Reno, Zerek, Eternus, Mirok, Sylvanas.
+const POWER_BAN_TRAINER_SKIPPER: [&str; 6] = [
+    "BG26_HERO_104",
+    "TB_BaconShop_HERO_41",
+    "BG31_HERO_005",
+    "PREVIEW_301",
+    "BG34_HERO_004",
+    "BG23_HERO_306",
+];
+/// Heroes whose Hero Power makes Timewarped Future Fighter unavailable (37.2.2): Vaughn, Reno,
+/// Zerek, Sylvanas, Gallywix, Millhouse, Flurgl, Kael'thas, Sindragosa.
+const POWER_BAN_FUTURE_FIGHTER: [&str; 9] = [
+    "BG26_HERO_104",
+    "TB_BaconShop_HERO_41",
+    "BG31_HERO_005",
+    "BG23_HERO_306",
+    "TB_BaconShop_HERO_10",
+    "TB_BaconShop_HERO_49",
+    "TB_BaconShop_HERO_55",
+    "TB_BaconShop_HERO_60",
+    "TB_BaconShop_HERO_27",
+];
+
+/// "When your Hero Power is from <hero>": any of the player's Hero Powers (the hero's own or a
+/// second one) is the Hero Power of one of `heroes`.
+fn power_from_any(pl: &crate::state::Player, heroes: &[&str]) -> bool {
+    heroes.iter().any(|h| {
+        db().find(h)
+            .and_then(|d| db().get(d).hero_power)
+            .is_some_and(|hp| pl.has_power_id(hp))
+    })
+}
+
 /// Card-specific offer conditions (Developer Insight).
 /// Not implemented on purpose: "Jungle King / Tamuzo only if you summoned a minion in the previous
 /// combat" -- they follow the Beast type rule alone.
@@ -49,16 +83,26 @@ fn card_ok(c: &Ctx, side: Side, d: &CardDef) -> bool {
     let hero = pl.hero.map(|h| db().get(h).id.as_str()).unwrap_or("");
     let has = |f: fn(&Minion) -> bool| board.iter().any(f);
     match d.id.as_str() {
-        // Timewarped Skipper: not for heroes whose minions sell or cost differently.
-        "BG34_Giant_072" => ![
-            "TB_BaconShop_HERO_10",
-            "TB_BaconShop_HERO_49",
-            "TB_BaconShop_HERO_27",
-            "TB_BaconShop_HERO_55",
-            "BG26_HERO_101",
-            "TB_BaconShop_HERO_60",
-        ]
-        .contains(&hero),
+        // Timewarped Skipper: not for heroes whose minions sell or cost differently; 37.2.2:
+        // nor with a Hero Power from Vaughn, Reno, Zerek, Eternus, Mirok or Sylvanas.
+        "BG34_Giant_072" => {
+            ![
+                "TB_BaconShop_HERO_10",
+                "TB_BaconShop_HERO_49",
+                "TB_BaconShop_HERO_27",
+                "TB_BaconShop_HERO_55",
+                "BG26_HERO_101",
+                "TB_BaconShop_HERO_60",
+            ]
+            .contains(&hero)
+                && !power_from_any(pl, &POWER_BAN_TRAINER_SKIPPER)
+        }
+        // Timewarped Clan Trainer (37.2.2): not with a Hero Power from Vaughn, Reno, Zerek,
+        // Eternus, Mirok or Sylvanas.
+        "PREVIEW_110" => !power_from_any(pl, &POWER_BAN_TRAINER_SKIPPER),
+        // Timewarped Future Fighter (37.2.2): not with a Hero Power from Vaughn, Reno, Zerek,
+        // Sylvanas, Gallywix, Millhouse, Flurgl, Kael'thas or Sindragosa.
+        "PREVIEW_215" => !power_from_any(pl, &POWER_BAN_FUTURE_FIGHTER),
         // Timewarped Lei: the hero needs a Buddy.
         "BG34_Giant_602" => c.owner[side]
             .and_then(|p| super::buddies_c::power_buddy(c, p))
@@ -181,6 +225,11 @@ fn eligible(
         .filter(|d| card_ok(c, side, d))
         .collect();
     (cands, most)
+}
+
+/// Every card a visit (Minor or Major) could offer this player now (tests, views).
+pub fn eligible_cards(c: &mut Ctx, side: Side, major: bool) -> Vec<CardId> {
+    eligible(c, side, major, false).0.into_iter().map(|d| d.cid).collect()
 }
 
 /// Minions for a Discover from the Timewarp ("Discover a 2-Cost minion from the Minor Timewarp",

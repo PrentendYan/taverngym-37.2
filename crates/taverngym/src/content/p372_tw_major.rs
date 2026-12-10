@@ -310,27 +310,16 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Cage Gnawer: whenever another friendly Beast attacks, cast Goldrinn's
-        // Blessing (golden: twice).
+        // Timewarped Cage Gnawer: Avenge (3): cast Goldrinn's Blessing (golden: twice). 37.2.2:
+        // was "whenever another friendly Beast attacks".
         (
             CAGE_GNAWER,
             Script {
-                on_event: Some(|c, me, e| {
-                    let Event::Attacks { attacker, .. } = e else {
-                        return;
-                    };
-                    if *attacker == me.eid
-                        || !c.boards[me.side]
-                            .iter()
-                            .any(|m| m.eid == *attacker && m.is(Races::BEAST))
-                    {
-                        return;
-                    }
+                avenge: Some((3, 3, |c, me| {
                     for _ in 0..me.g() {
                         c.you_cast(me.side, cid(BLESSING), 0, 0, 0);
                     }
-                }),
-                listens: ev::ATTACKS,
+                })),
                 ..E
             },
         ),
@@ -355,19 +344,19 @@ fn minions_a() -> Vec<(&'static str, Script)> {
         // Timewarped Concierge: Tavern spells that give stats cost (1) (golden: (2)) less
         // (`Game::spell_price`, `concierge_discount`).
         (CONCIERGE, E),
-        // Timewarped Converter: Deathrattle: give your Deity +4/+4 (golden: +8/+8), improved (by
-        // the base) by each card you've discarded this game.
+        // Timewarped Converter: Deathrattle: give your Deity +3/+3 (golden: +6/+6), improved (by
+        // the base) by each card you've discarded this game. 37.2.2: was +4/+4.
         (
             CONVERTER,
             Script {
                 deathrattle: Some(|c, me| {
                     let n = c.player_ref(me.side).map_or(0, |p| p.stats.cards_discarded);
-                    let k = 4 * me.g() * (1 + n);
+                    let k = 3 * me.g() * (1 + n);
                     buff_deity(c, me.side, k, k);
                 }),
                 shown: Some(|c, sh| {
                     let n = c.player_ref(sh.side).map_or(0, |p| p.stats.cards_discarded);
-                    let k = 4 * sh.g() * (1 + n);
+                    let k = 3 * sh.g() * (1 + n);
                     vec![k, k]
                 }),
                 ..E
@@ -539,7 +528,7 @@ fn minions_a() -> Vec<(&'static str, Script)> {
             },
         ),
         // Timewarped K'Thir: Activate (0): discard all cards in your hand; give your minions
-        // +5/+5 (golden: +10/+10) for each card discarded.
+        // +3/+3 (golden: +6/+6) for each card discarded. 37.2.2: was +5/+5.
         (
             KTHIR,
             Script {
@@ -554,7 +543,7 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                             n += 1;
                         }
                     }
-                    let k = 5 * me.g() * n;
+                    let k = 3 * me.g() * n;
                     if k > 0 {
                         for t in c.friendly(me.side) {
                             c.buff(t, k, k);
@@ -625,8 +614,8 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Mosher: Resilient. Activate (1): give another Demon +15 (golden: +30)
-        // Health and Resilient ("another Demon": Tavern Demons too).
+        // Timewarped Mosher: Resilient. Activate (1): give another Demon +30 (golden: +60)
+        // Health and Resilient ("another Demon": Tavern Demons too). 37.2.2: was +15.
         (
             MOSHER,
             Script {
@@ -634,7 +623,7 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                     1,
                     TargetSpec::FriendlyRaceOther(Races::DEMON),
                     |c, me, t| {
-                        c.buff(t, 0, 15 * me.g());
+                        c.buff(t, 0, 30 * me.g());
                         c.give_kw(t, Kw::RESILIENT);
                     },
                 )),
@@ -790,8 +779,8 @@ fn minions_b() -> Vec<(&'static str, Script)> {
             },
         ),
         // Timewarped Sabercat: whenever a friendly Deathrattle minion dies, your Tavern spells
-        // give an extra +1 (golden: +2) Attack this game (a printed Deathrattle, as Shackled
-        // Shade).
+        // give an extra +2 (golden: +4) Attack this game (a printed Deathrattle, as Shackled
+        // Shade). 37.2.2: was +1.
         (
             SABERCAT,
             Script {
@@ -802,7 +791,7 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                         && *side == me.side
                         && died_with_deathrattle(c, *side, *eid, *card)
                     {
-                        let g = me.g();
+                        let g = 2 * me.g();
                         c.bump_player_stat(me.side, |st| {
                             st.spell_atk = st.spell_atk.saturating_add(g)
                         });
@@ -876,19 +865,15 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Spawn of N'Zoth: Deathrattle: give this minion's maximum stats (its Attack
-        // and maximum Health; golden: twice) to your Deity.
+        // Timewarped Spawn of N'Zoth: Deathrattle: give this minion's maximum Attack (golden:
+        // twice) to your Deity.
         (
             SPAWN,
             Script {
+                // 37.2.2: only the maximum Attack (was maximum stats).
                 deathrattle: Some(|c, me| {
-                    if let Some((a, h)) = c.deathrattle_stats(me.side, me.eid) {
-                        buff_deity(
-                            c,
-                            me.side,
-                            a.saturating_mul(me.g()),
-                            h.saturating_mul(me.g()),
-                        );
+                    if let Some((a, _)) = c.deathrattle_stats(me.side, me.eid) {
+                        buff_deity(c, me.side, a.saturating_mul(me.g()), 0);
                     }
                 }),
                 ..E

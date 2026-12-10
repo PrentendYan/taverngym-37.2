@@ -48,7 +48,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Ancestral Automaton: +3/+2 (+6/+4) for each other Automaton you've summoned this game,
+        // Ancestral Automaton: +4/+2 (+8/+4; 37.2.2, was +3/+2) for each other Automaton you've summoned this game,
         // wherever it is (`PlayerStats::automatons_summoned`, applied in `engine::bonus_of`). Its
         // own summon is counted (counter = 1) and is not part of its own bonus. An exact copy
         // (Teron's Rapid Reanimation) already has counter = 1 and is one more summon too.
@@ -167,7 +167,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             },
         ),
         // Earthsong Shaman: Windfury. End of turn, this plays 1 (2) Blood Gems on each of your
-        // minions; repeat once for each Bonus Keyword this has (its own Windfury counts).
+        // other minions (37.2.2: was all your minions); repeat once for each Bonus Keyword this
+        // has (its own Windfury counts).
         (
             "BG35_431",
             Script {
@@ -177,7 +178,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     };
                     let passes = 1 + bonus_keywords(kw).count_bonus();
                     for _ in 0..passes {
-                        for t in c.friendly(me.side) {
+                        for t in c.friendly(me.side).into_iter().filter(|t| *t != me.eid) {
                             gems_on(c, me.side, t, me.g());
                         }
                     }
@@ -292,7 +293,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Reverber Drake: Battlecry: cast Echoing Roar on a friendly Dragon (golden: twice).
+        // Reverber Drake: Battlecry: cast Echoing Roar on a friendly minion (golden: twice;
+        // 37.2.2: any friendly minion, was a friendly Dragon).
         (
             "BG31_300",
             Script {
@@ -304,7 +306,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         c.you_cast(me.side, cid(ECHOING_ROAR), 0, t, 0);
                     }
                 }),
-                battlecry_target: TargetSpec::FriendlyRaceOther(Races::DRAGON),
+                battlecry_target: TargetSpec::FriendlyOther,
                 ..E
             },
         ),
@@ -335,13 +337,14 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Void Pup Trainer: Battlecry: minions in the Tavern from Tier 3 and below have +3/+3
-        // (+6/+6) this game (`PlayerStats::tavern_tier`, applied in `recruit::tavern_aura`).
+        // Void Pup Trainer: Battlecry: minions in the Tavern from Tier 3 and below have +5/+5
+        // (+10/+10) this game (`PlayerStats::tavern_tier`, applied in `recruit::tavern_aura`;
+        // 37.2.2: was +3/+3).
         (
             "BG35_152",
             Script {
                 battlecry: Some(|c, me, _| {
-                    let k = 3 * me.g();
+                    let k = 5 * me.g();
                     if let Some(p) = c.player(me.side) {
                         p.stats.tavern_tier.push((3, k, k));
                         p.stats.tavern_buffed = true;

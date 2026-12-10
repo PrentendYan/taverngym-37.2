@@ -443,11 +443,11 @@ fn amalgam_named_timewarp_minions_are_every_type_in_play() {
     // A Beast buff: Goldrinn's Blessing (your Beasts have +1/+1 this game).
     give(&mut g, 0, "PREVIEW_069");
     play_last(&mut g, 0);
-    assert_eq!(stats(&g, 0), vec![(6, 7), (11, 13)]);
+    assert_eq!(stats(&g, 0), vec![(7, 8), (12, 14)]);
     // A Murloc buff: Deepwater Clan (a minion +2/+2, then your Murlocs +2/+2).
     give(&mut g, 0, "BG35_149");
     cast_on(&mut g, 0, 0);
-    assert_eq!(stats(&g, 0), vec![(6 + 4, 7 + 4), (11 + 2, 13 + 2)]);
+    assert_eq!(stats(&g, 0), vec![(7 + 4, 8 + 4), (12 + 2, 14 + 2)]);
     // Tavern auras of any type: Elementals and "Murlocs in the Tavern have +2/+3".
     g.players[0].stats.tavern_elemental_atk = 1;
     g.players[0].stats.tavern_elemental_hp = 1;
@@ -482,11 +482,11 @@ fn the_view_shows_gained_deathrattles() {
     assert_eq!(plain["gained_dr"].as_array().unwrap().len(), 0);
 }
 
-/// Armor of the two new heroes (official hero select screen): Vanessa 15, Eternus 18.
+/// Armor of the two new heroes: Vanessa 15, Eternus 15 (37.2.2, was 18).
 #[test]
 fn the_new_heroes_have_their_official_armor() {
     assert_eq!(db().get(cid("PREVIEW_300")).armor, 15, "Vanessa the Ringleader");
-    assert_eq!(db().get(cid("PREVIEW_301")).armor, 18, "Eternus");
+    assert_eq!(db().get(cid("PREVIEW_301")).armor, 15, "Eternus");
 }
 
 /// The view names what an action set off in the recruit phase: Disguised Graverobber destroys
@@ -558,9 +558,9 @@ fn improving_cards_show_their_current_numbers() {
         .map(|c| format!("{} {}: {}", c.id, c.name, c.text))
         .collect();
     assert!(missing.is_empty(), "no live text:\n{}", missing.join("\n"));
-    // Eclectic Musician: +3/+3, improved twice -> +9/+9; Hammer Hero: +1/+1 -> +3/+3.
+    // Eclectic Musician: +4/+3 (37.2.2), improved twice -> +12/+9; Hammer Hero: +1/+1 -> +3/+3.
     let mut g = game(71);
-    for (id, base) in [("PREVIEW_015", 3), ("PREVIEW_028", 1)] {
+    for (id, base) in [("PREVIEW_015", (4, 3)), ("PREVIEW_028", (1, 1))] {
         set_board(&mut g, 0, &[id]);
         g.players[0].board[0].counter = 2;
         let m = g.players[0].board[0].clone();
@@ -576,9 +576,9 @@ fn improving_cards_show_their_current_numbers() {
                 taverngym::debug::live_text(c, &sh)
             })
             .expect("live text");
-        let k = base * 3;
-        assert!(en.contains(&format!("+{k}/+{k}")), "{id}: {en}");
-        assert!(zh.contains(&format!("+{k}/+{k}")), "{id}: {zh}");
+        let (ka, kh) = (base.0 * 3, base.1 * 3);
+        assert!(en.contains(&format!("+{ka}/+{kh}")), "{id}: {en}");
+        assert!(zh.contains(&format!("+{ka}/+{kh}")), "{id}: {zh}");
     }
     // Musician end of turn really improves: the counter the text reads grows.
     set_board(&mut g, 0, &["PREVIEW_015"]);
@@ -592,8 +592,7 @@ fn improving_cards_show_their_current_numbers() {
 /// 36.6.3) and stays in, for Mech lobbies.
 #[test]
 fn the_official_37_2_removed_minions_are_out_and_conveyor_construct_stays() {
-    const REMOVED: [&str; 108] = [
-        "Air Baller",
+    const REMOVED: [&str; 106] = [
         "Auto Accelerator",
         "Auto Reveille",
         "Azsharan Cutlassier",
@@ -653,7 +652,6 @@ fn the_official_37_2_removed_minions_are_out_and_conveyor_construct_stays() {
         "Ichoron the Protector",
         "Insatiable Ur'zul",
         "Kelp Keeper",
-        "Leyline Surfacer",
         "Lichling Hoarder",
         "Living Prison",
         "Lurking Lionfish",

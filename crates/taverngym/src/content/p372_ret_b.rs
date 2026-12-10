@@ -206,21 +206,22 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Nether Drake: at the end of your turn, give your Dragons +2/+2 and improve this
-        // (counter = improvements in normal steps: base x (1 + counter), golden x (2 + counter)).
+        // Nether Drake: at the end of your turn, give your Dragons +2/+1 and improve this
+        // (counter = improvements in normal steps: base x (1 + counter), golden x (2 + counter);
+        // 37.2.2: +2/+1, was +2/+2).
         (
             "BG24_003",
             Script {
                 end_of_turn: Some(|c, me| {
-                    let k = 2 * (me.g() + c.minion(me.eid).map_or(0, |m| m.counter));
-                    buff_race(c, me.side, Races::DRAGON, k, k);
+                    let n = me.g() + c.minion(me.eid).map_or(0, |m| m.counter);
+                    buff_race(c, me.side, Races::DRAGON, 2 * n, n);
                     c.counter_perm(me.side, me.eid, me.g());
                 }),
                 flags: flag::IMPROVES,
-                // "At the end of your turn, give your Dragons +2/+2 and improve this."
+                // "At the end of your turn, give your Dragons +2/+1 and improve this."
                 shown: Some(|_, sh| {
-                    let k = 2 * sh.g().saturating_add(sh.counter());
-                    vec![k, k]
+                    let n = sh.g().saturating_add(sh.counter());
+                    vec![2 * n, n]
                 }),
                 ..E
             },
@@ -354,8 +355,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Thundering Abomination: whenever you summon an Undead, gain +2/+2 (+4/+4)
-        // permanently; +6/+6 (+12/+12) instead if it doesn't fit. Playing an Undead counts
+        // Thundering Abomination: whenever you summon an Undead, gain +3/+3 (+6/+6)
+        // permanently; +9/+9 (+18/+18) instead if it doesn't fit (37.2.2: was +2/+2, +6/+6). Playing an Undead counts
         // as summoning it (engine convention); summoning this one doesn't.
         (
             "BG30_124",
@@ -366,14 +367,14 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                             && *eid != me.eid
                             && c.minion(*eid).is_some_and(|m| m.is(Races::UNDEAD)) =>
                     {
-                        c.buff_perm(me.side, me.eid, 2 * me.g(), 2 * me.g());
+                        c.buff_perm(me.side, me.eid, 3 * me.g(), 3 * me.g());
                     }
                     Event::ExcessSummon { side }
                         if *side == me.side
                             && c.excess_card
                                 .is_some_and(|k| db().get(k).races.intersects(Races::UNDEAD)) =>
                     {
-                        c.buff_perm(me.side, me.eid, 6 * me.g(), 6 * me.g());
+                        c.buff_perm(me.side, me.eid, 9 * me.g(), 9 * me.g());
                     }
                     _ => {}
                 }),
@@ -382,14 +383,14 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
             },
         ),
         // Catacomb Crasher: whenever you would summon an excess minion, give your minions
-        // +2/+2 (+4/+4) permanently.
+        // +3/+2 (+6/+4) permanently (37.2.2: was +2/+2).
         (
             "BG30_129",
             Script {
                 on_event: Some(|c, me, e| {
                     if matches!(e, Event::ExcessSummon { side } if *side == me.side) {
                         for t in c.friendly(me.side) {
-                            c.buff_perm(me.side, t, 2 * me.g(), 2 * me.g());
+                            c.buff_perm(me.side, t, 3 * me.g(), 2 * me.g());
                         }
                     }
                 }),

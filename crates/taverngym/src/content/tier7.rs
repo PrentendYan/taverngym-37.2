@@ -173,8 +173,9 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // The Last One Standing: Rally: give a friendly minion of each type +10/+10
-        // (+20/+20) permanently and improve this. 37.0.2: was +15/+15 with no improvement.
+        // The Last One Standing: Rally: give a friendly minion of each type +8/+8
+        // (+16/+16) permanently and improve this. 37.0.2: was +15/+15 with no improvement;
+        // 37.2.2: was +10/+10.
         // Each improvement adds the base again (Spark Snapper convention: counter_perm).
         (
             "BG34_320",
@@ -184,15 +185,15 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         .g()
                         .saturating_add(c.minion(me.eid).map_or(0, |m| m.counter));
                     for (t, _) in one_minion_per_type(c, me.side, |_| true) {
-                        c.buff_perm(me.side, t, 10 * k, 10 * k);
+                        c.buff_perm(me.side, t, 8 * k, 8 * k);
                     }
                     c.counter_perm(me.side, me.eid, me.g());
                 }),
                 flags: flag::IMPROVES,
-                // "Rally: Give a friendly minion of each type +10/+10 permanently and improve
+                // "Rally: Give a friendly minion of each type +8/+8 permanently and improve
                 // this." (golden: "..., twice": the number is per trigger)
                 shown: Some(|_, sh| {
-                    let k = 10 * sh.g().saturating_add(sh.counter()) / sh.g().max(1);
+                    let k = 8 * sh.g().saturating_add(sh.counter()) / sh.g().max(1);
                     vec![k, k]
                 }),
                 ..E
@@ -235,7 +236,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Stone Age Slab (37.2): Activate (0): give the next minion you buy this turn +20/+20 and
+        // Stone Age Slab (37.2; 37.2.2: +30/+30, was +20/+20): Activate (0): give the next minion
+        // you buy this turn +30/+30 and
         // double (triple) its stats. counter = 1 while that is waiting for the next buy (this
         // turn only; Activate is once per turn).
         (
@@ -265,7 +267,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         m.counter = 0;
                     }
                     let mult = if me.golden { 3 } else { 2 };
-                    c.buff(*eid, 20, 20);
+                    c.buff(*eid, 30, 30);
                     c.multiply_stats(*eid, mult, mult, false);
                 }),
                 listens: ev::BOUGHT,

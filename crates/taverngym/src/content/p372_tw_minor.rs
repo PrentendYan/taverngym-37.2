@@ -122,8 +122,12 @@ pub fn note_sold(m: &Minion) {
     SOLD.with(|s| s.set(Some((m.atk, m.max_hp, m.kw))));
 }
 
-/// Engine hook (`Ctx::stats_changed`): Timewarped Soldier gives what it gains to your Deity.
+/// Engine hook (`Ctx::stats_changed`): Timewarped Soldier gives what it gains to your Deity,
+/// outside of combat only (37.2.2).
 pub fn soldier_stat_gain(c: &mut Ctx, eid: EntityId, atk: i32, hp: i32) {
+    if c.combat {
+        return;
+    }
     let Some((side, i)) = c.locate(eid) else {
         return;
     };
@@ -269,12 +273,12 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Clan Trainer: Activate (2): double the stats of your two (four) lowest-Attack
-        // minions (this one included; ties random).
+        // Timewarped Clan Trainer: Activate (3): double the stats of your two (four) lowest-Attack
+        // minions (this one included; ties random). 37.2.2: Activate (3), was (2).
         (
             "PREVIEW_110",
             Script {
-                activate: Some((2, TargetSpec::None, |c, me, _| {
+                activate: Some((3, TargetSpec::None, |c, me, _| {
                     let mut ms: Vec<(EntityId, i32)> = c.boards[me.side]
                         .iter()
                         .filter(|m| m.alive())
@@ -451,12 +455,13 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Morchie: Activate (4): Discover a 2-Cost minion from the Minor Timewarp (the
-        // cards a visit would offer this player: `timewarp::discover_minions`).
+        // Timewarped Morchie: Activate (2): Discover a 2-Cost minion from the Minor Timewarp (the
+        // cards a visit would offer this player: `timewarp::discover_minions`). 37.2.2: Activate
+        // (2), was (4).
         (
             "PREVIEW_118",
             Script {
-                activate: Some((4, TargetSpec::None, |c, me, _| {
+                activate: Some((2, TargetSpec::None, |c, me, _| {
                     for _ in 0..me.g() {
                         let cands = super::timewarp::discover_minions(c, me.side, false, 2, 3);
                         let options = cands
@@ -496,12 +501,12 @@ fn minions_a() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Mycologist: Activate (1): Discover a Tavern spell and get a 1/1 Murloc (a
-        // Magicfin Apprentice) taught that spell.
+        // Timewarped Mycologist: Activate (2): Discover a Tavern spell and get a 1/1 Murloc (a
+        // Magicfin Apprentice) taught that spell. 37.2.2: Activate (2), was (1).
         (
             "PREVIEW_120",
             Script {
-                activate: Some((1, TargetSpec::None, |c, me, _| {
+                activate: Some((2, TargetSpec::None, |c, me, _| {
                     let tier = c.tier(me.side);
                     for _ in 0..me.g() {
                         c.discover_spell(me.side, me.card, 3, |d| d.tier <= tier);
@@ -608,8 +613,9 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Recyclebot: when you sell this, get a Magnetic Satellite with this minion's
-        // Bonus Keywords and stats (`note_sold`).
+        // Timewarped Recyclebot: when you sell this, get 2 Magnetic Satellites with this minion's
+        // Bonus Keywords and stats (`note_sold`). 37.2.2: 2 Satellites (was 1); the golden one
+        // gives 2 Golden Satellites. Each Satellite has the sold minion's stats.
         (
             "PREVIEW_126",
             Script {
@@ -617,15 +623,19 @@ fn minions_b() -> Vec<(&'static str, Script)> {
                     let Some((a, h, kw)) = SOLD.with(|s| s.get()) else {
                         return;
                     };
-                    let mut m = c.new_minion(me.side, cid(SATELLITE));
-                    m.set_stats(
-                        a.max(0).saturating_mul(me.g()),
-                        h.max(1).saturating_mul(me.g()),
-                    );
-                    for k in bonus_of(kw) {
-                        m.give(k);
+                    let card = if me.golden {
+                        db().golden_of(cid(SATELLITE))
+                    } else {
+                        cid(SATELLITE)
+                    };
+                    for _ in 0..2 {
+                        let mut m = c.new_minion(me.side, card);
+                        m.set_stats(a.max(0), h.max(1));
+                        for k in bonus_of(kw) {
+                            m.give(k);
+                        }
+                        c.add_to_hand(me.side, Item::Minion(m));
                     }
-                    c.add_to_hand(me.side, Item::Minion(m));
                 }),
                 ..E
             },

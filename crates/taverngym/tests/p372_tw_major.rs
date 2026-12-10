@@ -231,8 +231,9 @@ fn cage_gnawer_casts_blessing_when_a_beast_attacks() {
             });
         }
     });
-    assert_eq!(g.players[0].stats.beast_atk, 1);
-    assert_eq!(g.players[0].stats.beast_hp, 1);
+    // 37.2.2: an Avenge (3) now, not on attacks (tests/patch_3722.rs).
+    assert_eq!(g.players[0].stats.beast_atk, 0);
+    assert_eq!(g.players[0].stats.beast_hp, 0);
 }
 
 #[test]
@@ -271,7 +272,7 @@ fn converter_buffs_the_deity_by_discards() {
     let before = deity(&g, 0);
     trigger_dr(&mut g, 0, 0);
     let after = deity(&g, 0);
-    assert_eq!((after.0 - before.0, after.1 - before.1), (12, 12));
+    assert_eq!((after.0 - before.0, after.1 - before.1), (9, 9));
 }
 
 #[test]
@@ -509,7 +510,7 @@ fn kthir_discards_the_hand_for_stats() {
     }
     g.apply(0, Action::Activate(0)).unwrap();
     assert!(g.players[0].hand.is_empty());
-    assert_eq!(stats(&g, 0)[1], (16, 16));
+    assert_eq!(stats(&g, 0)[1], (10, 10));
     assert_eq!(g.players[0].stats.cards_discarded, 3);
 }
 
@@ -575,7 +576,7 @@ fn mosher_gives_a_demon_health_and_resilient() {
     g.apply(0, Action::Activate(0)).unwrap();
     let t = eid(&g, 0, 1);
     answer_target(&mut g, 0, t);
-    assert_eq!(g.players[0].board[1].hp, hp + 15);
+    assert_eq!(g.players[0].board[1].hp, hp + 30);
     assert!(g.players[0].board[1].has(Kw::RESILIENT));
 }
 
@@ -776,7 +777,7 @@ fn sabercat_grows_tavern_spells_on_deathrattle_deaths() {
         c.destroy(s);
         c.resolve_deaths();
     });
-    assert_eq!(g.players[0].stats.spell_atk, 1);
+    assert_eq!(g.players[0].stats.spell_atk, 2);
 }
 
 #[test]
@@ -824,7 +825,7 @@ fn spawn_of_nzoth_gives_its_stats_to_the_deity() {
     let before = deity(&g, 0);
     trigger_dr(&mut g, 0, 0);
     let after = deity(&g, 0);
-    assert_eq!((after.0 - before.0, after.1 - before.1), (9, 7));
+    assert_eq!((after.0 - before.0, after.1 - before.1), (9, 0));
 }
 
 #[test]

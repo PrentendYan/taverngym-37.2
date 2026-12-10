@@ -78,13 +78,14 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Saurolisk: after you trigger a Deathrattle, gain +4/+3 (+8/+6) permanently.
+        // Timewarped Saurolisk: after you trigger a Deathrattle, gain +5/+4 (+10/+8) permanently
+        // (37.2.2: was +4/+3).
         (
             "BG34_Giant_202",
             Script {
                 on_event: Some(|c, me, e| {
                     if matches!(e, Event::DeathrattleTriggered { side, .. } if *side == me.side) {
-                        c.buff_perm(me.side, me.eid, 4 * me.g(), 3 * me.g());
+                        c.buff_perm(me.side, me.eid, 5 * me.g(), 4 * me.g());
                     }
                 }),
                 listens: ev::DEATHRATTLE,
@@ -318,7 +319,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Hyena: whenever a friendly Beast dies, gain +2/+3 (+4/+6) permanently.
+        // Timewarped Hyena: whenever a friendly Beast dies, gain +3/+4 (+6/+8) permanently
+        // (37.2.2: was +2/+3).
         (
             "BG34_Giant_581",
             Script {
@@ -327,7 +329,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         && *side == me.side
                         && races.intersects(Races::BEAST)
                     {
-                        c.buff_perm(me.side, me.eid, 2 * me.g(), 3 * me.g());
+                        c.buff_perm(me.side, me.eid, 3 * me.g(), 4 * me.g());
                     }
                 }),
                 listens: ev::DIED,
@@ -389,7 +391,8 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                 ..E
             },
         ),
-        // Timewarped Jungle King: Stealth. After you summon a Beast, give it +4/+3 (+8/+6);
+        // Timewarped Jungle King: Stealth. After you summon a Beast, give it +4/+4 (+8/+8;
+        // 37.2.2: was +4/+3);
         // improves (by the base amount) after you cast a spell. Playing a Beast counts as
         // summoning it; the King doesn't buff itself; any spell cast from hand improves it
         // while it is on the board.
@@ -404,7 +407,7 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                         let k = me
                             .g()
                             .saturating_add(c.minion(me.eid).map_or(0, |m| m.counter));
-                        c.buff(*eid, k.saturating_mul(4), k.saturating_mul(3));
+                        c.buff(*eid, k.saturating_mul(4), k.saturating_mul(4));
                     }
                     Event::SpellCast { side, .. } if *side == me.side => {
                         c.counter_perm(me.side, me.eid, me.g());
@@ -412,10 +415,10 @@ pub fn scripts() -> Vec<(&'static str, Script)> {
                     _ => {}
                 }),
                 listens: ev::SUMMONED | ev::SPELL_CAST,
-                // "After you summon a Beast, give it +4/+3. Improves after you cast a spell."
+                // "After you summon a Beast, give it +4/+4. Improves after you cast a spell."
                 shown: Some(|_, sh| {
                     let k = sh.g().saturating_add(sh.counter());
-                    vec![k.saturating_mul(4), k.saturating_mul(3)]
+                    vec![k.saturating_mul(4), k.saturating_mul(4)]
                 }),
                 flags: flag::IMPROVES,
                 ..E

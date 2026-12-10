@@ -99,14 +99,14 @@ fn crypt_crawler_counts_friendly_deaths() {
     set_board(&mut g, 1, &[SKELETON]);
     {
         let mut c = combat_ctx(&mut g);
-        for _ in 0..18 {
+        for _ in 0..15 {
             let m = c.new_minion(0, cid(SKELETON));
             let e = c.summon(0, 1, m).unwrap();
             c.destroy(e);
             c.resolve_deaths();
         }
     }
-    check(&g, 0, 18, 18);
+    check(&g, 0, 15, 15);
 }
 
 #[test]
@@ -114,16 +114,17 @@ fn greymist_infiltrator_counts_damage_taken() {
     let mut g = game(3705);
     set_board(&mut g, 0, &["PREVIEW_027"]);
     set_board(&mut g, 1, &[SKELETON]);
-    g.players[0].board[0].set_stats(1, 500);
-    g.players[1].board[0].set_stats(4, 500);
+    // 37.2.2: it counts the damage it deals.
+    g.players[0].board[0].set_stats(3, 500);
+    g.players[1].board[0].set_stats(1, 500);
     {
         let mut c = combat_ctx(&mut g);
         let (me, foe) = (c.boards[0][0].eid, c.boards[1][0].eid);
         for _ in 0..5 {
-            taverngym::combat::do_attack(&mut c, 1, foe, me);
+            taverngym::combat::do_attack(&mut c, 0, me, foe);
         }
     }
-    check(&g, 0, 20, 20);
+    check(&g, 0, 15, 15);
 }
 
 #[test]
@@ -153,11 +154,11 @@ fn loti_counts_damage_dealt() {
     {
         let mut c = combat_ctx(&mut g);
         let (me, foe) = (c.boards[0][0].eid, c.boards[1][0].eid);
-        for _ in 0..6 {
+        for _ in 0..4 {
             taverngym::combat::do_attack(&mut c, 0, me, foe);
         }
     }
-    check(&g, 0, 60, 60);
+    check(&g, 0, 40, 40);
 }
 
 #[test]
@@ -202,7 +203,7 @@ fn treasure_parrot_counts_damage_dealt() {
     let mut g = game(3711);
     set_board(&mut g, 0, &["BG36_763"]);
     set_board(&mut g, 1, &[SKELETON]);
-    g.players[0].board[0].set_stats(7, 500);
+    g.players[0].board[0].set_stats(6, 500);
     g.players[1].board[0].set_stats(1, 500);
     {
         let mut c = combat_ctx(&mut g);
@@ -211,7 +212,7 @@ fn treasure_parrot_counts_damage_dealt() {
             taverngym::combat::do_attack(&mut c, 0, me, foe);
         }
     }
-    check(&g, 0, 35, 35);
+    check(&g, 0, 30, 30);
 }
 
 #[test]

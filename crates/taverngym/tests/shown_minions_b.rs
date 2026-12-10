@@ -257,7 +257,7 @@ fn gold_counters_show_the_gold_left() {
     );
     assert_eq!(
         board_text(&mut g, 2).as_deref(),
-        Some("After you spend 9 Gold, get a random Bounty. (5 Gold left!)")
+        Some("After you spend 10 Gold, get a random Bounty. (6 Gold left!)")
     );
     // 7 Gold spent: the 6-Gold Escapee fired and starts again from 1, the 5-Gold Courier
     // from 2.
@@ -275,7 +275,7 @@ fn gold_counters_show_the_gold_left() {
     );
     assert_eq!(
         board_text(&mut g, 2).as_deref(),
-        Some("After you spend 9 Gold, get a random Bounty. (2 Gold left!)")
+        Some("After you spend 10 Gold, get a random Bounty. (3 Gold left!)")
     );
     // The normal Escapee prints "1 turns sooner".
     set_board(&mut g, 0, &[ESCAPEE]);

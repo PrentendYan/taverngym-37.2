@@ -156,7 +156,7 @@ fn geomancer_golden_gets_two_gems() {
 
 #[test]
 fn hyena_gains_2_3_permanently() {
-    for (id, a, h) in [(HYENA, 2, 3), ("BG34_Giant_581_G", 4, 6)] {
+    for (id, a, h) in [(HYENA, 3, 4), ("BG34_Giant_581_G", 6, 8)] {
         let mut g = game(5);
         set_board(&mut g, 0, &[id, ALLEYCAT]);
         let base = stats(&g, 0)[0];
@@ -183,7 +183,7 @@ fn lubber_tavern_spells_give_an_extra_2_2() {
 
 #[test]
 fn rewinder_gives_demons_2_health() {
-    for (id, x) in [(REWINDER, 2), ("BG34_Giant_300_G", 4)] {
+    for (id, x) in [(REWINDER, 1), ("BG34_Giant_300_G", 2)] {
         let mut g = game(7);
         set_board(&mut g, 0, &[id, "BG34_Giant_583", SKELETON]);
         let before = stats(&g, 0);
@@ -201,12 +201,12 @@ fn rewinder_gives_demons_2_health() {
             "{id}"
         );
     }
-    assert_eq!(db().get(cid(REWINDER)).hp, 6);
+    assert_eq!(db().get(cid(REWINDER)).hp, 7);
 }
 
 #[test]
 fn saurolisk_gains_4_3_after_a_deathrattle() {
-    for (id, a, h) in [(SAUROLISK, 4, 3), ("BG34_Giant_202_G", 8, 6)] {
+    for (id, a, h) in [(SAUROLISK, 5, 4), ("BG34_Giant_202_G", 10, 8)] {
         let mut g = game(8);
         set_board(&mut g, 0, &[id, BUSKER]);
         let base = stats(&g, 0)[0];
@@ -218,7 +218,7 @@ fn saurolisk_gains_4_3_after_a_deathrattle() {
         }
         assert_eq!(stats(&g, 0)[0], (base.0 + a, base.1 + h), "{id}");
     }
-    assert_eq!(db().get(cid(SAUROLISK)).hp, 3);
+    assert_eq!(db().get(cid(SAUROLISK)).hp, 4);
 }
 
 #[test]
@@ -270,7 +270,7 @@ fn whelp_smuggler_is_a_dragon_and_gives_health_on_attack_gain() {
 
 #[test]
 fn bandit_activates_to_discard_any_card() {
-    for (id, n) in [(BANDIT, 4), ("BG34_PreMadeChamp_078_G", 8)] {
+    for (id, n) in [(BANDIT, 3), ("BG34_PreMadeChamp_078_G", 6)] {
         let mut g = game(12);
         set_board(&mut g, 0, &[id, SKELETON]);
         let base = stats(&g, 0);
@@ -292,7 +292,7 @@ fn bandit_activates_to_discard_any_card() {
     set_board(&mut g, 0, &[BANDIT]);
     give(&mut g, 0, GEM);
     end_turn_all(&mut g);
-    assert_eq!(stats(&g, 0), vec![(7, 13)]);
+    assert_eq!(stats(&g, 0), vec![(8, 14)]);
     assert_eq!(g.players[0].hand.len(), 1);
 }
 
@@ -372,7 +372,7 @@ fn collector_shields_with_another_golden_minion() {
 
 #[test]
 fn goldrinn_casts_goldrinns_blessing_twice() {
-    for (id, n) in [(GOLDRINN, 2), ("BG34_Giant_362_G", 4)] {
+    for (id, n) in [(GOLDRINN, 4), ("BG34_Giant_362_G", 8)] {
         let mut g = game(16);
         set_board(&mut g, 0, &[id, ALLEYCAT]);
         let gold = eid(&g, 0, 0);
@@ -396,10 +396,10 @@ fn impfiltrator_triggers_every_7_gold() {
     g.with_recruit(0, |c| c.spend_gold(0, 6));
     assert_eq!(g.players[0].stats.tavern_atk, 0);
     g.with_recruit(0, |c| c.spend_gold(0, 1));
-    assert_eq!(g.players[0].stats.tavern_atk, 3);
-    assert_eq!(g.players[0].stats.tavern_hp, 3);
+    assert_eq!(g.players[0].stats.tavern_atk, 4);
+    assert_eq!(g.players[0].stats.tavern_hp, 4);
     for (b, a) in before.iter().zip(shop_stats(&g, 0)) {
-        assert_eq!((a.0 - b.0, a.1 - b.1), (3, 3));
+        assert_eq!((a.0 - b.0, a.1 - b.1), (4, 4));
     }
 }
 
@@ -413,7 +413,7 @@ fn lil_quilboar_costs_one_and_gems_your_quilboar() {
     c.destroy(lil);
     c.resolve_deaths();
     let m = c.minion(bandit).unwrap();
-    assert_eq!((m.atk, m.hp, m.gems), (10, 16, 3));
+    assert_eq!((m.atk, m.hp, m.gems), (11, 17, 3));
 }
 
 #[test]
@@ -462,10 +462,10 @@ fn nomi_buffs_the_tavern_5_5() {
     give(&mut g, 0, &elemental.id);
     play_last(&mut g, 0);
     for (b, a) in before.iter().zip(shop_stats(&g, 0)) {
-        assert_eq!((a.0 - b.0, a.1 - b.1), (5, 5));
+        assert_eq!((a.0 - b.0, a.1 - b.1), (6, 6));
     }
-    assert_eq!(g.players[0].stats.tavern_atk, 5);
-    assert_eq!(g.players[0].stats.tavern_hp, 5);
+    assert_eq!(g.players[0].stats.tavern_atk, 6);
+    assert_eq!(g.players[0].stats.tavern_hp, 6);
 }
 
 #[test]
