@@ -5326,6 +5326,9 @@
   },
   "BG32_HERO_001": {
    "armor": 17
+  },
+  "TB_BaconShop_HP_104": {
+   "cost": 0
   }
  }
 }
