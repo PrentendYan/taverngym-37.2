@@ -1989,9 +1989,7 @@
    "kind": "minion",
    "atk": 4,
    "hp": 4,
-   "races": [
-    "QUILBOAR"
-   ],
+   "races": [],
    "keywords": [
     "TRIGGER_VISUAL"
    ]
@@ -2206,9 +2204,7 @@
    "kind": "minion",
    "atk": 3,
    "hp": 6,
-   "races": [
-    "DRAGON"
-   ],
+   "races": [],
    "keywords": [
     "DISCOVER",
     "TRIGGER_VISUAL"
